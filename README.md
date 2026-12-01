@@ -20,6 +20,12 @@ no code was copied into it.
 | [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) | What to do when something does not work |
 | [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) | Running the tests, adding a device or an event |
 
+## Screenshots
+
+![A dashboard with a live camera, its detections and the recorder diagnostics](docs/screenshots/dashboard.png)
+
+![The device page of a recorder, with its cameras nested underneath](docs/screenshots/device.png)
+
 ## Features
 
 - **Cameras** — live RTSP view and JPEG snapshots, main and sub stream, one entity per
@@ -72,13 +78,32 @@ no code was copied into it.
 Copy the folder `custom_components/hikvision_isapi` into the `custom_components` folder of
 your Home Assistant configuration and restart.
 
+The icon next to the integration comes from the `brand` folder inside the integration. Home
+Assistant 2026.3 and newer use it. Older versions read icons from the Home Assistant brands
+CDN, which only knows integrations that ship with core, so they show a placeholder instead.
+
+## Discovery
+
+Home Assistant offers the integration by itself when a device with a Hikvision network card
+asks your DHCP server for an address. This needs the DHCP integration to see the leases,
+which is the normal case when the recorder and Home Assistant share a network. The device
+shows up in *Settings → Devices & Services → Discovered* with its address already filled in;
+you only add the account.
+
+A device with a fixed address, or a network where Home Assistant cannot read the leases, is
+added by hand from *Add integration* and the address typed in.
+
+Each Hikvision device answers for itself, so a house with a recorder and four cameras can
+show five discoveries at once. Approving the recorder is normally enough: the cameras it owns
+appear under it as channels.
+
 ## Configuration
 
 **Settings → Devices & Services → Add integration → Hikvision ISAPI**
 
 | Field | Meaning |
 | --- | --- |
-| Host or IP address | Address of the recorder or camera, with or without `http://` |
+| Device address | The address of the recorder or camera itself, with or without `http://`. It is not the address of Home Assistant. |
 | Username, password | Account that may use ISAPI |
 | Verify the TLS certificate | Turn off only for a device with a self-signed certificate |
 | RTSP port | Port for live view, usually 554 |
@@ -103,6 +128,74 @@ device configuration.
 
 Do not add a recorder twice, and do not add a camera separately when the recorder that owns
 it is already configured. Both entries would compete for the alarm host setting.
+
+## Usage
+
+### On a dashboard
+
+A camera entity shows its last snapshot and opens the live view when you click it. The
+detection sensors turn on while the device reports the detection, and the switches next to
+them turn the detection on and off on the device itself.
+
+```yaml
+type: vertical-stack
+cards:
+  - type: picture-entity
+    entity: camera.front_door
+    camera_view: auto
+    aspect_ratio: "16:9"
+  - type: entities
+    title: Detections
+    state_color: true
+    entities:
+      - binary_sensor.front_door_motion
+      - binary_sensor.front_door_line_crossing
+      - switch.front_door_motion_detection
+```
+
+### In an automation
+
+Every detection is also a device trigger, so an automation does not have to watch an entity
+id that may change. In the automation editor choose the camera as the device and the
+detection as the trigger:
+
+```yaml
+automation:
+  - alias: Front door motion
+    triggers:
+      - trigger: device
+        domain: hikvision_isapi
+        device_id: 3f2c1a9e4b5d6c7e8f90a1b2c3d4e5f6
+        type: motion_detected
+    actions:
+      - action: notify.mobile_app_phone
+        data:
+          message: Motion at the front door
+```
+
+The event entity of the same detection carries the details of the alert (the channel, the
+time, the serial) for automations that need more than "it happened".
+
+### Moving the camera
+
+The PTZ buttons move one step per press. The service keeps the camera moving for as long as
+you say, at the speed you choose:
+
+```yaml
+action: hikvision_isapi.ptz
+data:
+  device_id: 3f2c1a9e4b5d6c7e8f90a1b2c3d4e5f6
+  direction: right
+  speed: 40
+  duration: 2
+```
+
+### When something is wrong
+
+*Settings → Repairs* collects what the integration cannot fix alone: a Home Assistant without
+an address the device can reach, and a device that refuses the alert host. The diagnostic
+sensors on the recorder show the alarm host the device was given, so you can check that it is
+the address you expect.
 
 ## Entities
 

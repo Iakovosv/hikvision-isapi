@@ -40,6 +40,11 @@ Hikvision locks an account for 30 minutes by default.
 the port is not 80. Try `http://192.168.1.64` and `https://192.168.1.64` from a browser. If
 the browser shows a certificate warning, turn off *Verify the TLS certificate*.
 
+**Which address goes in the box?** The address of the device, never the address of Home
+Assistant. The integration calls the device; the device calls Home Assistant back at the
+*Alert URL*, which is a different field further down the same form. A discovery fills the
+device address in for you.
+
 **"Insufficient permission"** — the account is valid but cannot read the device description.
 Use an account with *Remote: Configuration* read access, or the admin account for the first
 setup.

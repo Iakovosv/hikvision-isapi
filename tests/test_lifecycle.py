@@ -30,6 +30,7 @@ ENTRY_DATA = {
 }
 
 ALERT_URL = "http://homeassistant.local:8123/api/hikvision_isapi/alert"
+ALERT_PATH = "/api/hikvision_isapi/alert"
 
 
 @pytest.fixture
@@ -63,21 +64,21 @@ def _host_puts(client: FakeClient) -> list[str]:
 
 async def test_unload_removes_only_our_alarm_host(hass, custom_integrations):
     entry, client = await _setup(hass)
-    assert ALERT_URL in _host_puts(client)[-1]
+    assert ALERT_PATH in _host_puts(client)[-1]
 
     assert await hass.config_entries.async_unload(entry.entry_id)
     await hass.async_block_till_done()
 
     puts = _host_puts(client)
     assert len(puts) == 2, "setup registers the host, unload removes it"
-    assert ALERT_URL not in puts[-1]
+    assert ALERT_PATH not in puts[-1]
     assert "/old/hook" in puts[-1], "the host the device already had is left alone"
 
 
 async def test_unload_does_not_write_when_nothing_to_remove(hass, custom_integrations):
     entry, client = await _setup(hass)
     client.documents["Event/notification/httpHosts"] = client.documents["Event/notification/httpHosts"].replace(
-        ALERT_URL, "/someone/else"
+        ALERT_PATH, "/someone/else"
     )
     before = len(_host_puts(client))
 

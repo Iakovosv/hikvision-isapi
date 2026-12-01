@@ -93,15 +93,35 @@ async def test_alarm_server_registration(hub, fake_client):
 
     path, document = fake_client.writes[-1]
     assert path == "Event/notification/httpHosts"
-    assert "http://homeassistant.local:8123/api/hikvision_isapi/alert" in document
+    assert "<url>/api/hikvision_isapi/alert</url>" in document
+    assert "<hostName>homeassistant.local</hostName>" in document
+    assert "<portNo>8123</portNo>" in document
+    assert "<protocolType>HTTP</protocolType>" in document
     assert document.count("<HttpHostNotification>") == 2
+
+
+async def test_alarm_server_uses_an_ip_when_the_url_has_one(hub, fake_client):
+    assert await hub.async_configure_alarm_server("https://192.168.1.10:8443/api/hikvision_isapi/alert") is True
+
+    _, document = fake_client.writes[-1]
+    assert "<addressingFormatType>ipaddress</addressingFormatType>" in document
+    assert "<ipAddress>192.168.1.10</ipAddress>" in document
+    assert "<portNo>8443</portNo>" in document
+    assert "<protocolType>HTTPS</protocolType>" in document
+
+
+async def test_alarm_server_keeps_an_address_it_cannot_split(hub, fake_client):
+    assert await hub.async_configure_alarm_server("homeassistant.local:8123/api/hikvision_isapi/alert") is True
+
+    _, document = fake_client.writes[-1]
+    assert "<url>homeassistant.local:8123/api/hikvision_isapi/alert</url>" in document
 
 
 async def test_alarm_server_already_registered(hub, fake_client):
     fake_client.documents["Event/notification/httpHosts"] = fake_client.documents[
         "Event/notification/httpHosts"
-    ].replace("/old/hook", "http://homeassistant.local:8123/api/hikvision_isapi/alert")
-    await hub.async_configure_alarm_server("http://homeassistant.local:8123/api/hikvision_isapi/alert")
+    ].replace("/old/hook", "/api/hikvision_isapi/alert")
+    await hub.async_configure_alarm_server("http://192.168.1.2:80/api/hikvision_isapi/alert")
     assert not fake_client.writes
 
 
@@ -149,4 +169,6 @@ async def test_continuous_ptz_and_stop(hub, fake_client):
 async def test_alarm_host_is_remembered(hub, fake_client):
     await hub.async_configure_alarm_server("http://homeassistant.local:8123/api/hikvision_isapi/alert")
     assert hub.alarm_host["protocol_type"] == "HTTP"
-    assert hub.alarm_host["path"] == "http://homeassistant.local:8123/api/hikvision_isapi/alert"
+    assert hub.alarm_host["address"] == "homeassistant.local"
+    assert hub.alarm_host["port_no"] == "8123"
+    assert hub.alarm_host["path"] == "/api/hikvision_isapi/alert"

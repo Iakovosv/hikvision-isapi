@@ -26,6 +26,11 @@ _DEVICE_LINK_KEY = (
 )
 
 
+def _connections(mac: str) -> set[tuple[str, str]]:
+    """The network address of a device, when the device reports one."""
+    return {(dr.CONNECTION_NETWORK_MAC, dr.format_mac(mac))} if mac else set()
+
+
 def device_info(hub: HikvisionHub, camera: Camera, root_device_id: str | None) -> DeviceInfo:
     """Describe a camera, nested under the recorder when there is one."""
     info = DeviceInfo(
@@ -52,6 +57,7 @@ async def async_register_devices(hass: HomeAssistant, entry: ConfigEntry, hub: H
     root = registry.async_get_or_create(
         config_entry_id=entry.entry_id,
         identifiers={(DOMAIN, hub.identity.serial)},
+        connections=_connections(hub.identity.mac),
         name=hub.identity.name,
         manufacturer=MANUFACTURER,
         model=hub.identity.model or None,
