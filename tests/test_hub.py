@@ -1,0 +1,152 @@
+"""Discovery and control logic, exercised against a canned device."""
+
+from __future__ import annotations
+
+import pytest
+
+from custom_components.hikvision_isapi.hub import HikvisionHub
+
+
+@pytest.fixture
+async def hub(fake_client):
+    """A hub that has completed discovery."""
+    hub = HikvisionHub(fake_client)
+    await hub.async_setup()
+    return hub
+
+
+async def test_identity(hub):
+    assert hub.identity.serial == "DS-7608NXI0120260101"
+    assert hub.identity.model == "DS-7608NXI"
+    assert hub.identity.is_recorder is True
+    assert hub.identity.mac == "44-19-B6-00-00-01"
+
+
+async def test_cameras(hub):
+    assert sorted(hub.cameras) == [1, 2, 3]
+
+    front = hub.cameras[1]
+    assert front.name == "Front Door"
+    assert front.serial == "DS-2CD2146G2-ISU20200101"
+    assert front.proxied is True
+    assert front.is_ip is True
+    assert front.ptz is False
+    assert front.main_stream.id == 101
+    assert front.main_stream.codec == "H.264"
+    assert front.main_stream.width == 2688
+    assert front.main_stream.fps == 25
+    assert front.sub_stream.id == 102
+
+    assert hub.cameras[2].ptz is True
+    assert hub.cameras[3].serial == "DS-7608NXI0120260101-A3"
+    assert hub.cameras[3].is_ip is False
+
+
+async def test_events_from_triggers_and_capabilities(hub):
+    front = hub.cameras[1]
+    assert set(front.events) == {"motion", "intrusion", "line_crossing"}
+    assert front.events["motion"].url == "ContentMgmt/InputProxy/channels/1/video/motionDetection"
+    assert front.events["intrusion"].url == "Smart/FieldDetection/1"
+    assert front.events["motion"].notifications == ("center",)
+
+    assert set(hub.cameras[2].events) == {"motion"}
+
+
+async def test_event_states(hub):
+    assert hub.event_states[(1, "motion")] is True
+    assert hub.event_states[(1, "intrusion")] is True
+    assert hub.event_states[(1, "line_crossing")] is False
+
+
+async def test_set_event_state_writes_enabled_flag(hub, fake_client):
+    spec = hub.cameras[1].events["intrusion"]
+    await hub.async_set_event_state(spec, False)
+
+    path, document = fake_client.writes[-1]
+    assert path == "Smart/FieldDetection/1"
+    assert "<enabled>false</enabled>" in document
+    assert hub.event_states[(1, "intrusion")] is False
+
+
+async def test_storage(hub):
+    assert [volume.id for volume in hub.storage] == ["hdd1", "nas1"]
+    assert hub.storage[0].kind == "HDD"
+    assert hub.storage[0].used_percent == 50.0
+    assert hub.storage[1].address == "192.168.1.10"
+
+
+async def test_outputs_and_holiday(hub, fake_client):
+    assert [output.port for output in hub.outputs] == [1]
+    assert hub.outputs[0].state == "off"
+    assert hub.holiday_enabled is False
+
+    await hub.async_set_output(1, True)
+    assert "high" in fake_client.writes[-1][1]
+    assert hub.outputs[0].state == "on"
+
+    await hub.async_set_holiday(True)
+    assert hub.holiday_enabled is True
+
+
+async def test_alarm_server_registration(hub, fake_client):
+    assert await hub.async_configure_alarm_server("http://homeassistant.local:8123/api/hikvision_isapi/alert") is True
+
+    path, document = fake_client.writes[-1]
+    assert path == "Event/notification/httpHosts"
+    assert "http://homeassistant.local:8123/api/hikvision_isapi/alert" in document
+    assert document.count("<HttpHostNotification>") == 2
+
+
+async def test_alarm_server_already_registered(hub, fake_client):
+    fake_client.documents["Event/notification/httpHosts"] = fake_client.documents[
+        "Event/notification/httpHosts"
+    ].replace("/old/hook", "http://homeassistant.local:8123/api/hikvision_isapi/alert")
+    await hub.async_configure_alarm_server("http://homeassistant.local:8123/api/hikvision_isapi/alert")
+    assert not fake_client.writes
+
+
+async def test_stream_source_and_ptz(hub, fake_client):
+    stream = hub.cameras[1].main_stream
+    assert hub.stream_source(stream) == "rtsp://admin:secret@192.168.1.100:554/Streaming/channels/101"
+
+    await hub.async_move_ptz(2, 1, 0, 0, 500)
+    path, document = fake_client.writes[-1]
+    assert path == "PTZCtrl/channels/2/momentary"
+    assert "<pan>1</pan>" in document
+    assert "<duration>500</duration>" in document
+
+
+async def test_snapshot(hub):
+    assert await hub.async_snapshot(hub.cameras[1].main_stream) == b"\xff\xd8\xff\xe0jpeg"
+
+
+async def test_resolve_alert(hub):
+    from custom_components.hikvision_isapi.models import Alert
+
+    camera, key = hub.resolve_alert(Alert(event_type="VMD", state="active", channel=1))
+    assert (camera.channel, key) == (1, "motion")
+
+    camera, key = hub.resolve_alert(
+        Alert(event_type="fielddetection", state="active", serial="DS-2CD2346G2-ISU20200102")
+    )
+    assert camera.channel == 2
+    assert key == "intrusion"
+
+
+async def test_continuous_ptz_and_stop(hub, fake_client):
+    await hub.async_move_ptz(2, 60, 0, 0, 0)
+    path, document = fake_client.writes[-1]
+    assert path == "PTZCtrl/channels/2/continuous"
+    assert "<pan>60</pan>" in document
+    assert "Momentary" not in document
+
+    await hub.async_ptz_stop(2)
+    path, document = fake_client.writes[-1]
+    assert path == "PTZCtrl/channels/2/continuous"
+    assert "<pan>0</pan>" in document
+
+
+async def test_alarm_host_is_remembered(hub, fake_client):
+    await hub.async_configure_alarm_server("http://homeassistant.local:8123/api/hikvision_isapi/alert")
+    assert hub.alarm_host["protocol_type"] == "HTTP"
+    assert hub.alarm_host["path"] == "http://homeassistant.local:8123/api/hikvision_isapi/alert"

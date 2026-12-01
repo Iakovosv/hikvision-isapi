@@ -1,0 +1,195 @@
+# Entities
+
+Every entity this integration creates, when it appears, what its state means and which
+attributes it carries. Unique ids are stable; they are what Home Assistant uses to keep an
+entity attached to its history when a name changes.
+
+Entity names follow Home Assistant's naming rules: an entity inherits the device name unless
+it sets its own name. So `Motion` on the device *Front Door* becomes
+`binary_sensor.front_door_motion`.
+
+## Camera
+
+One camera entity per stream, for stream 1 (main) and stream 2 (sub). Streams 3 and 4 are
+read and reported by the codec sensors, but they get no camera entity.
+
+| Property | Value |
+| --- | --- |
+| Unique id | `<camera serial>_<stream id>`, for example `DS-2CD2346G2-ISU20200102_201` |
+| Name | Device name for the main stream, `Sub Stream` or `Third Stream` for the others |
+| Supported features | `STREAM` |
+| Stream source | `rtsp://user:password@host:554/Streaming/channels/<stream id>` |
+| Still image | `GET /ISAPI/Streaming/channels/<stream id>/picture` |
+
+The credentials are URL encoded, so a password with `@` or `:` still produces a valid RTSP
+URL. The stream id is the one the device itself reported, not a computed value: on a
+recorder, camera 2 stream 1 is `201`.
+
+If the device refuses the snapshot endpoint the entity still plays video; the snapshot is
+logged at debug level only.
+
+## Image
+
+One snapshot entity per camera that has a stream.
+
+| Property | Value |
+| --- | --- |
+| Unique id | `<camera serial>_snapshot` |
+| Name | `Snapshot` |
+| Content type | `image/jpeg` |
+| State | Timestamp of the last image |
+
+The entity fetches a fresh JPEG from the device each time Home Assistant asks for one. When
+an automation has pinned a file with the `hikvision_isapi.update_snapshot` service, the file
+is shown instead. If the pinned file disappears, the entity falls back to the live snapshot
+and logs a warning once.
+
+## Binary sensor
+
+One per detection type per camera, as far as the device reports the detection.
+
+| Property | Value |
+| --- | --- |
+| Unique id | `<camera serial>_<detection key>`, or `<camera serial>_<detection key>_<io port>` for alarm inputs |
+| Name | The detection label, with the port number for alarm inputs |
+| Device class | See the table below |
+| State | `on` while the device reports the event, `off` otherwise |
+| Polling | No. State comes from pushed alerts |
+
+| Detection key | Label | Device class |
+| --- | --- | --- |
+| `motion` | Motion | `motion` |
+| `tamper` | Video Tampering | `tamper` |
+| `video_loss` | Video Loss | `problem` |
+| `scene_change` | Scene Change | `tamper` |
+| `intrusion` | Intrusion | `motion` |
+| `line_crossing` | Line Crossing | `motion` |
+| `region_entrance` | Region Entrance | `motion` |
+| `region_exiting` | Region Exiting | `motion` |
+| `alarm_input` | Alarm Input | `motion` |
+| `pir` | PIR | `motion` |
+| `thermometry` | Thermometry | `heat` |
+
+A sensor turns on when an alert arrives and turns off when the device reports the end of the
+event. If the end never arrives, the sensor is cleared after ten seconds, so a lost packet
+cannot leave a motion sensor on until the next restart.
+
+## Switch
+
+### Detection switch
+
+One per detection type per camera. It reads and writes the enabled flag of that detection on
+the device.
+
+| Property | Value |
+| --- | --- |
+| Unique id | `<camera serial>_<detection key>_enabled` |
+| Name | `<label> detection`, with the port number for alarm inputs |
+| State | `on` when the device has the detection enabled |
+| Polling | Yes, once a minute |
+
+Turning the switch off stops the device from reporting that detection. It does not delete
+the entity, and it does not change the detection sensitivity or the drawn regions.
+
+### Relay output switch
+
+One per relay output the recorder reports.
+
+| Property | Value |
+| --- | --- |
+| Unique id | `<device serial>_output_<port>` |
+| Name | The name the device gives the output |
+| State | `on` when the port reads `on`, `high` or `active` |
+
+Relays control real hardware. An output wired to a door strike or a siren will act when the
+switch is flipped.
+
+### Holiday mode switch
+
+Only on recorders.
+
+| Property | Value |
+| --- | --- |
+| Unique id | `<device serial>_holiday` |
+| Name | `Holiday mode` |
+
+## Button
+
+| Button | Unique id | Purpose |
+| --- | --- | --- |
+| Reboot | `<device serial>_reboot` | Restart the device |
+| Tilt up | `<camera serial>_ptz_up` | Move the camera up one step |
+| Tilt down | `<camera serial>_ptz_down` | Move the camera down one step |
+| Pan left | `<camera serial>_ptz_left` | Move the camera left one step |
+| Pan right | `<camera serial>_ptz_right` | Move the camera right one step |
+| Zoom in | `<camera serial>_ptz_zoom_in` | Zoom in one step |
+| Zoom out | `<camera serial>_ptz_zoom_out` | Zoom out one step |
+| Stop | `<camera serial>_ptz_stop` | Stop a continuous movement |
+
+PTZ buttons only exist for channels the device lists under `PTZCtrl/channels`. A step is 500
+milliseconds at speed 50. For a longer or faster move use the `hikvision_isapi.ptz` service,
+which also accepts `duration: 0` for movement that continues until *Stop* is pressed.
+
+Buttons are in the *Configuration* category, so they are hidden from the default dashboard
+view and can be shown where they are wanted.
+
+## Sensor
+
+### Recording volume
+
+One per HDD or NAS volume, on recorders only.
+
+| Property | Value |
+| --- | --- |
+| Unique id | `<device serial>_storage_<volume id>` |
+| Name | The volume name, for example `HDD1` or `NAS1` |
+| State | The status the device reports, for example `ok`, `unformatted`, `error` |
+
+Attributes: `kind` (`hdd`, `nas`, `dvd`), `capacity_gb`, `free_gb`, `used_percent`,
+`address` (the network path for a NAS volume).
+
+### Stream codec
+
+One per stream, main and sub.
+
+| Property | Value |
+| --- | --- |
+| Unique id | `<camera serial>_<stream id>_codec` |
+| Name | `<stream label> codec`, for example `Main Stream codec` |
+| State | The codec, for example `H.264` or `H.265` |
+
+Attributes: `width`, `height`, `frame_rate`, `enabled`. This is the quickest way to see why
+a stream looks wrong: a sub stream at 640×360 and 5 frames per second explains a lot.
+
+### Alarm host
+
+Four diagnostic sensors that show what the device was told to call. They only exist when the
+integration registered itself as the alarm host.
+
+| Sensor | Unique id suffix | Example state |
+| --- | --- | --- |
+| Alarm server protocol | `_alarm_host_protocol_type` | `HTTP` |
+| Alarm server address | `_alarm_host_address` | `192.168.1.10` |
+| Alarm server port | `_alarm_host_port_no` | `8123` |
+| Alarm server path | `_alarm_host_path` | `http://homeassistant.local:8123/api/hikvision_isapi/alert` |
+
+If these are empty or point at an old address, the device is not delivering events to this
+Home Assistant instance.
+
+## Entity categories
+
+Diagnostic and configuration entities are marked as such, which keeps them out of the way on
+a dashboard:
+
+| Category | Entities |
+| --- | --- |
+| Diagnostic | Stream codec sensors, alarm host sensors |
+| Configuration | Reboot button, PTZ buttons |
+
+Storage sensors are regular sensors: the health of a recording disk is worth an automation.
+
+## Disabled by default
+
+No entity is disabled by default. Every entity the device reports is created and enabled, so
+nothing is silently missing. If a device reports dozens of detections that are not used, they
+can be disabled individually from the entity settings.

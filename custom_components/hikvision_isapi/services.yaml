@@ -1,0 +1,87 @@
+reboot:
+  fields:
+    device_id:
+      required: false
+      selector:
+        device:
+          integration: hikvision_isapi
+          multiple: true
+
+ptz:
+  fields:
+    device_id:
+      required: false
+      selector:
+        device:
+          integration: hikvision_isapi
+          multiple: true
+    direction:
+      required: true
+      selector:
+        select:
+          mode: dropdown
+          options:
+            - up
+            - down
+            - left
+            - right
+            - zoom_in
+            - zoom_out
+            - stop
+    speed:
+      required: false
+      default: 50
+      selector:
+        number:
+          min: 1
+          max: 100
+          unit_of_measurement: "%"
+    duration:
+      required: false
+      default: 500
+      selector:
+        number:
+          min: 0
+          max: 30000
+          unit_of_measurement: ms
+
+isapi_request:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: hikvision_isapi
+    method:
+      required: true
+      default: GET
+      selector:
+        select:
+          mode: dropdown
+          options:
+            - GET
+            - POST
+            - PUT
+    path:
+      required: true
+      example: "/ISAPI/System/deviceInfo"
+      selector:
+        text:
+    payload:
+      required: false
+      example: "<PTZData><pan>0</pan></PTZData>"
+      selector:
+        text:
+          multiline: true
+
+update_snapshot:
+  target:
+    entity:
+      domain: image
+      integration: hikvision_isapi
+  fields:
+    filename:
+      required: true
+      example: "/media/hikvision/front_door.jpg"
+      selector:
+        text:

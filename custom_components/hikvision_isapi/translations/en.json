@@ -1,0 +1,107 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect to the device",
+        "description": "Enter the address and an account that may use the ISAPI interface.",
+        "data": {
+          "host": "Host or IP address",
+          "username": "Username",
+          "password": "Password",
+          "verify_ssl": "Verify the TLS certificate",
+          "rtsp_port": "RTSP port",
+          "alarm_server": "Register Home Assistant as the alert server",
+          "alert_url": "Alert URL (optional, empty uses the Home Assistant URL)"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Reauthenticate",
+        "description": "The device at {host} no longer accepts the stored password.",
+        "data": {
+          "password": "Password"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Could not reach the device",
+      "invalid_auth": "The device rejected the credentials",
+      "unknown": "Unexpected error"
+    },
+    "abort": {
+      "already_configured": "This device is already configured",
+      "reauth_successful": "Authentication was updated",
+      "reauth_failed": "Could not find the entry to reauthenticate"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Options",
+        "data": {
+          "rtsp_port": "RTSP port",
+          "alarm_server": "Register Home Assistant as the alert server",
+          "alert_url": "Alert URL (optional, empty uses the Home Assistant URL)"
+        }
+      }
+    }
+  },
+  "entity": {
+    "image": {
+      "snapshot": {
+        "name": "Snapshot"
+      }
+    }
+  },
+  "services": {
+    "reboot": {
+      "name": "Reboot",
+      "description": "Restart a Hikvision device."
+    },
+    "ptz": {
+      "name": "PTZ move",
+      "description": "Move a PTZ camera, or stop it.",
+      "fields": {
+        "direction": {
+          "name": "Direction",
+          "description": "Where to move, or stop to halt continuous movement."
+        },
+        "speed": {
+          "name": "Speed",
+          "description": "Movement speed from 1 to 100."
+        },
+        "duration": {
+          "name": "Duration",
+          "description": "How long to move in milliseconds. Zero keeps moving until a stop command."
+        }
+      }
+    },
+    "isapi_request": {
+      "name": "ISAPI request",
+      "description": "Send a hand written request to the device and return the answer.",
+      "fields": {
+        "method": {
+          "name": "HTTP method",
+          "description": "GET reads, PUT and POST change the device."
+        },
+        "path": {
+          "name": "ISAPI path",
+          "description": "Path such as /ISAPI/System/deviceInfo."
+        },
+        "payload": {
+          "name": "Request payload",
+          "description": "XML body for PUT and POST."
+        }
+      }
+    },
+    "update_snapshot": {
+      "name": "Update snapshot",
+      "description": "Show a snapshot file that an automation saved to disk.",
+      "fields": {
+        "filename": {
+          "name": "Filename",
+          "description": "Full path of the file to display."
+        }
+      }
+    }
+  }
+}

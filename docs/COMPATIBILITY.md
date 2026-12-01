@@ -1,0 +1,84 @@
+# Compatibility
+
+Hikvision firmware is not uniform. The same feature can live on two different endpoints, be
+called three different names, or be missing from a device that otherwise looks identical. The
+integration is written around what a device reports about itself rather than around a list of
+model numbers, so the table below is about protocol capabilities, not about marketing names.
+
+## What each feature needs
+
+| Feature | What the device must answer | If it does not |
+| --- | --- | --- |
+| Setup | `GET /ISAPI/System/deviceInfo` with a serial number | The entry cannot be created |
+| Cameras on a recorder | `ContentMgmt/InputProxy/channels`, or analog channels | A recorder with neither shows no cameras |
+| A plain camera | `System/Video/inputs/channels` | The device is still added as one camera |
+| Live view | A stream in `Streaming/channels` for that channel | No camera entity for that channel |
+| Snapshots | `Streaming/channels/<id>/picture` or the proxy equivalent | Camera entity works, still images are empty |
+| Detection sensors | The detection in `Event/triggers` | No sensor and no switch for that detection |
+| Push events | A callback the device can reach, and the *remote* permission | Sensors stay off, everything else works |
+| Detection switches | Read and write access to the detection document | The switch reports an error when flipped |
+| PTZ | The channel in `PTZCtrl/channels` | No PTZ buttons, the service skips the camera |
+| Relay outputs | `System/IO/outputs` | No output switches |
+| Holiday mode | `System/Holidays` with an `enabled` flag | No holiday switch |
+| Storage sensors | `ContentMgmt/Storage` with volumes | No storage sensors |
+
+## Device classes
+
+| Class | Expected behaviour |
+| --- | --- |
+| NVR with IP cameras | One device entry per camera, nested under the recorder. Full feature set |
+| DVR with analog cameras | One device entry per analog channel. Motion and tamper usually present, smart events usually not |
+| Hybrid recorder | Both of the above on the same device |
+| Standalone IP camera | One device entry, the camera is the device |
+| Camera behind a recorder, added directly | Works, but do not also add the recorder: two entries fight over the alarm host |
+| Door station and intercom | Partially. Alarm inputs and relays are exposed; call handling is not part of ISAPI |
+
+## Permissions
+
+The account used by the integration needs:
+
+| Purpose | Permission |
+| --- | --- |
+| Reading anything | Remote: Live View / Configuration read |
+| Detection switches, holiday mode | Remote: Configuration write |
+| Reboot | Remote: Shutdown/Reboot |
+| Alarm server | Remote: Notification |
+
+A device answers `403` with a sub status when a permission is missing. The integration shows
+that sub status in the log rather than a generic failure, because "the user may not do this"
+and "the device is broken" need different fixes.
+
+## Known limits
+
+- **Detection sensors depend on push.** Without a reachable Home Assistant URL there is no
+  event stream. Nothing polls the detection state, by design: the cost on the device is not
+  worth it.
+- **Long running detections clear after ten seconds** when the device does not repeat them.
+  See [EVENTS.md](EVENTS.md).
+- **Third and fourth streams** are read but only the first two get camera entities. A fourth
+  stream is usually a transcoded copy and rarely useful in a dashboard.
+- **Detection regions and sensitivity** are not editable. Only the enabled flag is exposed.
+- **Recording search and playback** are not implemented.
+- **Two-way audio** is not implemented.
+
+## Reporting a device that does not work
+
+Open an issue with the diagnostics download from **Settings → Devices & Services → Hikvision
+ISAPI → three dot menu → Download diagnostics**. It contains the identity, the cameras, the
+streams, the detected events, the storage and the output ports, with the password removed.
+That file usually makes the difference between a guess and a fix.
+
+Useful extras, when the diagnostics are not enough:
+
+```yaml
+action:
+  - service: hikvision_isapi.isapi_request
+    target:
+      device_id: <your device id>
+    data:
+      method: GET
+      path: /ISAPI/Event/triggers
+    response_variable: triggers
+```
+
+Paste the response into the issue, after checking that it contains no personal information.

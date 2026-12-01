@@ -1,0 +1,68 @@
+blueprint:
+  name: Hikvision ISAPI - save a snapshot when a detection fires
+  description: >-
+    When a detection sensor of a Hikvision camera turns on, the camera takes a
+    picture, the picture is written to the media folder and the image entity
+    shows it. Tested with a recorder that stores its cameras, and with a single
+    IP camera.
+  domain: automation
+  source_url: https://github.com/Iakovosv/hikvision-isapi/blob/main/blueprints/automation/hikvision_isapi/snapshot_on_detection.yaml
+  input:
+    detection_sensor:
+      name: Detection sensor
+      description: The motion, intrusion or other detection sensor to watch.
+      selector:
+        entity:
+          domain: binary_sensor
+          integration: hikvision_isapi
+    camera:
+      name: Camera
+      description: The camera that should take the picture.
+      selector:
+        entity:
+          domain: camera
+          integration: hikvision_isapi
+    image:
+      name: Snapshot image entity
+      description: The image entity that should display the picture.
+      selector:
+        entity:
+          domain: image
+          integration: hikvision_isapi
+    folder:
+      name: Folder
+      description: Folder the pictures are written to.
+      default: /media/hikvision
+      selector:
+        text:
+
+variables:
+  snapshot_folder: !input folder
+  snapshot_file: >-
+    {{ snapshot_folder }}/{{ trigger.to_state.attributes.friendly_name | slugify }}_{{ now().strftime('%Y-%m-%d_%H-%M-%S') }}.jpg
+
+trigger:
+  - platform: state
+    entity_id: !input detection_sensor
+    to: "on"
+
+condition:
+  - condition: template
+    value_template: "{{ trigger.from_state is none or trigger.from_state.state != 'on' }}"
+
+action:
+  - service: camera.snapshot
+    target:
+      entity_id: !input camera
+    data:
+      filename: "{{ snapshot_file }}"
+  - delay:
+      seconds: 1
+  - service: hikvision_isapi.update_snapshot
+    target:
+      entity_id: !input image
+    data:
+      filename: "{{ snapshot_file }}"
+
+mode: queued
+max: 10

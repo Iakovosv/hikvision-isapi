@@ -1,0 +1,50 @@
+# Repository notes
+
+A Home Assistant custom integration for Hikvision devices, written against the ISAPI HTTP
+interface. Domain `hikvision_isapi`, folder `custom_components/hikvision_isapi`.
+
+## Commands
+
+```bash
+pip install -r requirements.test.txt   # Home Assistant test harness, pytest, ruff
+pytest                                 # 53 tests, no hardware needed
+ruff check . && ruff format --check .  # style and docstrings
+```
+
+## Ground rules
+
+- Only `hub.py` builds ISAPI paths. Platforms call hub methods; they never call the client
+  and never parse XML.
+- `xmlutil.py` uses the standard library parser. Do not add a third party XML dependency; the
+  integration must install without touching the Home Assistant Python environment.
+- Every device read that can legitimately be missing is wrapped, so a device without the
+  feature still sets up.
+- Writes are read-modify-write on the device document. Do not rebuild documents from scratch.
+- Errors a user can act on become `HomeAssistantError`; everything else is logged with the
+  path and the device sub status.
+- No blocking I/O in the event loop.
+
+## Tests
+
+`tests/test_http.py` runs a real aiohttp server on loopback and exercises `api.py` for
+real: Basic, the Digest challenge, error mapping, snapshot bytes. The rest of the suite uses
+the fake client in `tests/conftest.py` with recorded documents for a recorder (two
+proxy cameras), a standalone camera, storage, relays, holiday mode and event triggers. Assert
+on the documents the integration sends (`client.writes`) and on entity state, not on internal
+attributes alone. `asyncio_mode = "auto"` is set, so async tests need no decorator.
+
+## Gotchas
+
+- `CameraEntityFeature` and the camera entity name rules changed across Home Assistant
+  releases; `camera.py` sets the stream attribute as `stream_info` because `stream` is a
+  property of `Camera`.
+- `ImageEntity.__init__` takes the `hass` object; it is passed from the coordinator.
+- `DeviceInfo` moved modules and `via_device` became `via_device_id`; `device.py` inspects the
+  signature instead of pinning one spelling.
+- The alert endpoint is unauthenticated by necessity; it must never raise on a bad body.
+
+## Documentation
+
+`docs/` explains architecture, entities, services, events, endpoints, compatibility,
+troubleshooting and development. When behaviour changes, update the matching document in the
+same commit; the docs are part of the deliverable, not an afterthought.

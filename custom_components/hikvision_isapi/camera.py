@@ -1,0 +1,61 @@
+"""Camera platform: live view and snapshots."""
+
+from __future__ import annotations
+
+import logging
+
+from homeassistant.components.camera import Camera, CameraEntityFeature
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.entity_platform import AddEntitiesCallback
+
+from .api import IsapiError
+from .entity import CameraScoped
+from .models import Camera as CameraModel
+from .models import Stream
+from .runtime import HikvisionRuntime
+
+_LOGGER = logging.getLogger(__name__)
+
+PARALLEL_UPDATES = 1
+
+
+async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback) -> None:
+    """Create one camera entity per exposed stream."""
+    runtime: HikvisionRuntime = entry.runtime_data
+    entities = [
+        CameraView(runtime, camera, stream)
+        for camera in runtime.hub.cameras.values()
+        for index, stream in sorted(camera.streams.items())
+        if index <= 2
+    ]
+    async_add_entities(entities)
+
+
+class CameraView(CameraScoped, Camera):
+    """A stream of a Hikvision camera."""
+
+    _attr_has_entity_name = True
+    _attr_supported_features = CameraEntityFeature.STREAM
+
+    def __init__(self, runtime: HikvisionRuntime, camera: CameraModel, stream: Stream) -> None:
+        """Initialise the camera entity."""
+        Camera.__init__(self)
+        CameraScoped.__init__(self, runtime, camera)
+        self.stream_info = stream
+        self._attr_unique_id = f"{camera.serial}_{stream.id}"
+        self._attr_name = None if stream.index == 1 else stream.label
+        self._attr_brand = camera.model or None
+        self._attr_model = camera.model or None
+
+    async def stream_source(self) -> str | None:
+        """Return the RTSP source."""
+        return self.hub.stream_source(self.stream_info)
+
+    async def async_camera_image(self, width: int | None = None, height: int | None = None) -> bytes | None:
+        """Return a still image."""
+        try:
+            return await self.hub.async_snapshot(self.stream_info)
+        except IsapiError as err:
+            _LOGGER.debug("Snapshot for %s failed: %s", self.entity_id, err)
+            return None

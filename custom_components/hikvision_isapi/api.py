@@ -1,0 +1,254 @@
+"""Transport layer for the Hikvision ISAPI HTTP interface."""
+
+from __future__ import annotations
+
+import logging
+from http import HTTPStatus
+
+import aiohttp
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.aiohttp_client import async_create_clientsession, async_get_clientsession
+
+from .const import DEFAULT_TIMEOUT
+from .xmlutil import load
+
+_LOGGER = logging.getLogger(__name__)
+
+CONTENT_TYPE_XML = "application/xml"
+CONTENT_TYPE_TEXT = "text/plain"
+
+
+class IsapiError(Exception):
+    """Base error for anything that goes wrong while talking to the device."""
+
+    def __init__(self, message: str, *, status: int | None = None, sub_status: str | None = None) -> None:
+        super().__init__(message)
+        self.status = status
+        self.sub_status = sub_status
+
+
+class IsapiAuthError(IsapiError):
+    """The device rejected the credentials."""
+
+
+class IsapiLockedError(IsapiAuthError):
+    """The account is temporarily locked after too many failed logins."""
+
+
+class IsapiForbiddenError(IsapiError):
+    """The account is valid but lacks the permission for this call."""
+
+
+class IsapiConnectionError(IsapiError):
+    """The device could not be reached."""
+
+
+def _sub_status(body: str) -> str:
+    """Extract the ISAPI sub status code from an error document."""
+    try:
+        data = load(body)
+    except Exception:  # noqa: BLE001 - error bodies are not always valid XML
+        return ""
+    status = data.get("ResponseStatus") if isinstance(data, dict) else None
+    if not isinstance(status, dict):
+        return ""
+    sub = status.get("subStatusCode", "")
+    if isinstance(sub, dict):
+        sub = sub.get("#text", "")
+    return str(sub)
+
+
+class IsapiClient:
+    """Small async client for the subset of ISAPI this integration needs."""
+
+    def __init__(
+        self,
+        hass: HomeAssistant,
+        host: str,
+        username: str,
+        password: str,
+        *,
+        verify_ssl: bool = True,
+        timeout: int = DEFAULT_TIMEOUT,
+    ) -> None:
+        """Initialise the client."""
+        self.hass = hass
+        self.host = self._normalise(host)
+        self._username = username
+        self._password = password
+        self._verify_ssl = verify_ssl
+        self._timeout = timeout
+        self._mode: str | None = None
+        self._session = async_get_clientsession(hass, verify_ssl=verify_ssl)
+        self._digest_session: aiohttp.ClientSession | None = None
+        self.locked = False
+
+    @property
+    def username(self) -> str:
+        """Account used for both HTTP and RTSP authentication."""
+        return self._username
+
+    @property
+    def password(self) -> str:
+        """Password used for both HTTP and RTSP authentication."""
+        return self._password
+
+    @staticmethod
+    def _normalise(host: str) -> str:
+        host = host.strip().rstrip("/")
+        if not host.startswith(("http://", "https://")):
+            host = f"http://{host}"
+        return host
+
+    def url(self, path: str) -> str:
+        """Build an absolute ISAPI URL."""
+        return f"{self.host}/ISAPI/{path.lstrip('/')}"
+
+    async def close(self) -> None:
+        """Release the dedicated session, if one was created.
+
+        detach() retires the session without touching the connector, which Home
+        Assistant owns and shares between integrations.
+        """
+        if self._digest_session is not None:
+            self._digest_session.detach()
+            self._digest_session = None
+
+    async def _digest(self) -> aiohttp.ClientSession:
+        if self._digest_session is not None:
+            return self._digest_session
+
+        middleware = getattr(aiohttp, "DigestAuthMiddleware", None)
+        # auto_cleanup=False keeps Home Assistant from also closing the session:
+        # this client owns it and closes it in close().
+        if middleware is not None:
+            self._digest_session = async_create_clientsession(
+                self.hass,
+                verify_ssl=self._verify_ssl,
+                auto_cleanup=False,
+                middlewares=[middleware(login=self._username, password=self._password)],
+            )
+        else:  # pragma: no cover - only for aiohttp releases without the middleware
+            self._digest_session = async_create_clientsession(
+                self.hass, verify_ssl=self._verify_ssl, auto_cleanup=False
+            )
+        return self._digest_session
+
+    async def _send(
+        self,
+        method: str,
+        url: str,
+        *,
+        data: str | None = None,
+        params: dict | None = None,
+        digest: bool = False,
+    ) -> tuple[int, bytes]:
+        timeout = aiohttp.ClientTimeout(total=self._timeout)
+        headers = {"Accept": CONTENT_TYPE_XML}
+        if data is not None:
+            headers["Content-Type"] = CONTENT_TYPE_XML
+
+        try:
+            if digest:
+                session = await self._digest()
+                auth = (
+                    None
+                    if getattr(aiohttp, "DigestAuthMiddleware", None)
+                    else aiohttp.DigestAuth(self._username, self._password)
+                )
+            else:
+                session = self._session
+                auth = aiohttp.BasicAuth(self._username, self._password)
+
+            async with session.request(
+                method, url, data=data, params=params, headers=headers, auth=auth, timeout=timeout
+            ) as response:
+                body = await response.read()
+                return response.status, body
+        except (TimeoutError, aiohttp.ClientError, OSError) as err:
+            raise IsapiConnectionError(f"Cannot reach {self.host}: {err}") from err
+
+    async def _dispatch(
+        self,
+        method: str,
+        url: str,
+        *,
+        data: str | None = None,
+        params: dict | None = None,
+    ) -> bytes:
+        digest = self._mode == "digest"
+        status, body = await self._send(method, url, data=data, params=params, digest=digest)
+
+        # A 401 carrying a ResponseStatus document is the device rejecting the
+        # credentials, not asking for Digest, so there is nothing to negotiate.
+        challenged = status == HTTPStatus.UNAUTHORIZED and not _sub_status(body.decode("utf-8", "replace"))
+        if challenged and self._mode is None:
+            status, body = await self._send(method, url, data=data, params=params, digest=True)
+            if status < HTTPStatus.BAD_REQUEST:
+                self._mode = "digest"
+
+        if status >= HTTPStatus.BAD_REQUEST:
+            self._raise_for_status(status, body, url)
+
+        if self._mode is None:
+            self._mode = "basic"
+        return body
+
+    def _raise_for_status(self, status: int, body: bytes, url: str) -> None:
+        text = body.decode("utf-8", errors="replace")
+        sub = _sub_status(text)
+        if status == HTTPStatus.UNAUTHORIZED:
+            self.locked = "lock" in sub.lower()
+            error = IsapiLockedError if self.locked else IsapiAuthError
+            raise error(
+                f"Device rejected the credentials for {url} ({sub or 'unauthorized'})",
+                status=status,
+                sub_status=sub,
+            )
+        if status == HTTPStatus.FORBIDDEN:
+            raise IsapiForbiddenError(f"Device refused {url} ({sub or 'forbidden'})", status=status, sub_status=sub)
+        raise IsapiError(f"Device returned HTTP {status} for {url} ({sub or 'error'})", status=status, sub_status=sub)
+
+    async def get(self, path: str, **params: str) -> dict:
+        """GET an ISAPI resource and parse the XML body."""
+        body = await self._dispatch("GET", self.url(path), params=params or None)
+        try:
+            return load(body)
+        except Exception as err:  # noqa: BLE001
+            raise IsapiError(f"Invalid XML from {path}: {err}") from err
+
+    async def get_text(self, path: str) -> str:
+        """GET an ISAPI resource as text, without parsing."""
+        body = await self._dispatch("GET", self.url(path))
+        return body.decode("utf-8", errors="replace")
+
+    async def get_bytes(self, path: str, **params: str) -> bytes:
+        """GET binary content such as a JPEG snapshot."""
+        return await self._dispatch("GET", self.url(path), params=params or None)
+
+    async def put(self, path: str, data: str) -> dict:
+        """PUT an XML document and parse the response."""
+        body = await self._dispatch("PUT", self.url(path), data=data)
+        try:
+            return load(body)
+        except Exception:  # noqa: BLE001 - some devices answer with an empty body
+            return {}
+
+    async def request(self, method: str, path: str, payload: str | None = None) -> str:
+        """Send an arbitrary ISAPI request and return the body as text."""
+        body = await self._dispatch(method, self.path_url(path), data=payload)
+        return body.decode("utf-8", errors="replace")
+
+    def path_url(self, path: str) -> str:
+        """Build an absolute URL from a path the user typed."""
+        cleaned = path.strip()
+        if cleaned.lower().startswith(("http://", "https://")):
+            return cleaned
+        cleaned = cleaned.lstrip("/")
+        if cleaned.lower().startswith("isapi/"):
+            cleaned = cleaned[6:]
+        return self.url(cleaned)
+
+    async def probe(self) -> dict:
+        """Fetch deviceInfo, which doubles as a credentials check."""
+        return await self.get("System/deviceInfo")

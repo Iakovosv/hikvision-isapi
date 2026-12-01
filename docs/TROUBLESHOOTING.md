@@ -1,0 +1,125 @@
+# Troubleshooting
+
+Work from the top down: most problems are one of four things — the wrong password, a
+permission the account does not have, an unreachable callback URL, or a device that does not
+report the feature.
+
+## First, look at the log
+
+**Settings → System → Logs**, filter on `hikvision_isapi`. Every failure is logged with the
+path that was called and the sub status the device returned, which is usually specific enough
+to name the problem:
+
+| Sub status | Meaning |
+| --- | --- |
+| `badAuthorization` | Wrong user name or password |
+| `notSupport` | The endpoint exists but this firmware does not implement it |
+| `invalidOperation` | The device refuses this action in its current state |
+| `invalidXMLContent` | The body was rejected; usually a field the firmware does not accept |
+| `riskPassword` | The password is too weak for this firmware |
+| `noPermission` | The account may not do this |
+
+## Setup fails
+
+**"The device rejected the credentials"** — the user name or password is wrong, or the
+account is locked after repeated failures. Unlock it in the device web UI and try again.
+Hikvision locks an account for 30 minutes by default.
+
+**"Could not reach the device"** — the address is wrong, the device is on another network, or
+the port is not 80. Try `http://192.168.1.64` and `https://192.168.1.64` from a browser. If
+the browser shows a certificate warning, turn off *Verify the TLS certificate*.
+
+**"Insufficient permission"** — the account is valid but cannot read the device description.
+Use an account with *Remote: Configuration* read access, or the admin account for the first
+setup.
+
+**"This device is already configured"** — the serial number is already in use. Remove the old
+entry instead of adding a second one.
+
+## No cameras
+
+**A recorder shows no cameras.** Check `GET /ISAPI/ContentMgmt/InputProxy/channels` through
+the `isapi_request` service. If it returns an empty list, the cameras were added to the
+recorder through another protocol, or the account cannot read the channel list.
+
+**A camera shows no camera entity.** Check `GET /ISAPI/Streaming/channels`. A channel without
+a stream entry gets no camera entity, though its detection entities still exist.
+
+## No detection sensors or switches
+
+The device must report the detection in `GET /ISAPI/Event/triggers`. If the list is empty,
+the account cannot read it or the device keeps its triggers somewhere the integration does
+not read.
+
+Some devices only list a detection after it has been configured in the web UI at least once.
+Enable motion detection on the device, save, then reload the integration.
+
+## No push events
+
+This is the most common problem, and it is almost always the callback URL.
+
+1. **Is the URL reachable?** Open
+   `http://<your-home-assistant>:8123/api/hikvision_isapi/alert` from a browser. A `405` or
+   `400` means Home Assistant is there and the endpoint exists. A timeout means the device
+   will not reach it either.
+2. **Is the URL set?** **Settings → System → Network** → internal URL, or the *Alert URL*
+   option on the integration. A `http://homeassistant.local:8123` that the device cannot
+   resolve is a classic.
+3. **Did the device accept it?** The four *Alarm server* diagnostic sensors show what the
+   device was given. If they are empty, the integration did not register; check the log for
+   *refused the alarm server configuration*.
+4. **Is the host slot free?** Devices accept three alarm hosts. When all three are taken the
+   last one is replaced, which can remove a host someone else configured. Look under
+   *Configuration → Network → Advanced → HTTP listening* on the device.
+5. **Is the permission there?** The account needs *Remote: Notification*.
+6. **Is the device behind a different subnet or VLAN?** Push needs a route from the device to
+   Home Assistant, not the other way round.
+
+If push cannot work in your network, the detection switches still work and the bus event
+simply never fires.
+
+## A detection sensor turns off too quickly
+
+The integration clears a sensor ten seconds after the last active alert, so a lost end-of-
+event packet cannot leave a sensor on forever. A device that sends one alert and never
+repeats it will look like a ten second detection. Use the `hikvision_isapi_event` bus event
+when exact duration matters, or the device's own alarm output.
+
+## A detection switch does not change anything
+
+Flipping a detection switch writes to the device. If the device refuses, the switch reports
+an error and stays where it was. Check the log for the sub status. A `403` means the account
+cannot write that detection; `notSupport` means this firmware keeps the setting elsewhere.
+
+## No snapshots
+
+`GET /ISAPI/Streaming/channels/<id>/picture` is the usual path, with the proxy path as
+fallback. A device that returns an XML error document instead of a JPEG gives an empty image.
+Check the stream id: on a recorder, camera 2 main stream is `201`, not `2`.
+
+## PTZ does nothing
+
+The channel must appear in `GET /ISAPI/PTZCtrl/channels`. If it does, the buttons exist. If a
+button does nothing, the camera is probably in a preset tour or a privacy position, or the
+account lacks PTZ control rights. The service and the buttons report the device error.
+
+A camera that moves continuously and will not stop: call `hikvision_isapi.ptz` with
+`direction: stop`. That sends zero speeds on the continuous endpoint.
+
+## Storage or output sensors are missing
+
+Both are recorder features. A plain camera has no storage volumes and no relay outputs, and
+gets neither sensor.
+
+## The device is slow or the log is full of timeouts
+
+Every poll is one request per detection plus storage and outputs. On a small device with many
+cameras this adds up. Reduce the number of enabled detections, or accept the default 60
+second interval; there is no option to change it, because a shorter interval is almost never
+a good idea on Hikvision hardware.
+
+## Nothing helps
+
+Download diagnostics: **Settings → Devices & Services → Hikvision ISAPI → three dot menu →
+Download diagnostics**. The file has the identity, cameras, streams, events, storage and
+outputs, without the password. Attach it to an issue.

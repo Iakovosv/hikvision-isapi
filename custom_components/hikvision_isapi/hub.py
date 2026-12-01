@@ -1,0 +1,674 @@
+"""Discovery and control of a Hikvision device over ISAPI."""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+from contextlib import suppress
+from typing import Any
+from urllib.parse import quote
+
+from .api import IsapiClient, IsapiError
+from .const import (
+    DEFAULT_RTSP_PORT,
+    EVENT_KIND_BY_ALIAS,
+    FAMILY_BASIC,
+    FAMILY_IO,
+    FAMILY_PIR,
+    FAMILY_THERMAL,
+)
+from .models import Alert, Camera, EventChannel, Identity, IoOutput, StorageVolume, Stream
+from .xmlutil import ISAPI_NS, as_bool, as_int, as_list, dig, parse, serialize, set_text
+
+_LOGGER = logging.getLogger(__name__)
+
+MAX_PARALLEL = 4
+MAX_ALARM_HOSTS = 3
+
+
+class HikvisionHub:
+    """Everything the entities need to know about one device."""
+
+    def __init__(self, client: IsapiClient, *, rtsp_port: int = DEFAULT_RTSP_PORT) -> None:
+        """Initialise the hub."""
+        self.client = client
+        self.rtsp_port = rtsp_port
+        self.identity: Identity | None = None
+        self.cameras: dict[int, Camera] = {}
+        self.storage: list[StorageVolume] = []
+        self.outputs: list[IoOutput] = []
+        self.holiday_enabled = False
+        self.event_states: dict[tuple[int, str], bool] = {}
+        self.alarm_host: dict[str, str] = {}
+
+    @property
+    def serial(self) -> str:
+        """Device serial number, empty until discovery ran."""
+        return self.identity.serial if self.identity else ""
+
+    @property
+    def is_recorder(self) -> bool:
+        """Whether the device aggregates other cameras."""
+        return bool(self.identity and self.identity.is_recorder)
+
+    async def async_setup(self) -> None:
+        """Read the topology and the current state of the device."""
+        await self.async_load_identity()
+        await self.async_load_cameras()
+        await self.async_load_events()
+        await self.async_load_storage()
+        await self.async_load_outputs()
+        await self.async_load_holiday()
+
+    async def async_update(self) -> None:
+        """Refresh everything that changes at runtime."""
+        await self.async_load_storage()
+        await self.async_load_outputs()
+        await self.async_refresh_event_states()
+
+    # ------------------------------------------------------------------ identity
+
+    async def async_load_identity(self) -> None:
+        """Read the device description and detect whether it is a recorder."""
+        data = await self.client.get("System/deviceInfo")
+        info = dig(data, "DeviceInfo", {})
+        if not isinstance(info, dict):
+            raise IsapiError("Device did not return a deviceInfo document")
+
+        capabilities = await self._capabilities()
+        proxy_channels = await self._probe_proxy_channels()
+
+        self.identity = Identity(
+            serial=str(dig(info, "serialNumber", "") or ""),
+            name=str(dig(info, "deviceName", "") or "Hikvision"),
+            model=str(dig(info, "model", "") or ""),
+            firmware=str(dig(info, "firmwareVersion", "") or ""),
+            mac=str(dig(info, "macAddress", "") or "").upper(),
+            device_type=str(dig(info, "deviceType", "") or ""),
+            is_recorder=bool(proxy_channels) or as_bool(dig(capabilities, "DeviceCap.isSupportInputProxy", False)),
+        )
+
+    async def _capabilities(self) -> dict:
+        try:
+            return await self.client.get("System/capabilities")
+        except IsapiError:
+            return {}
+
+    async def _probe_proxy_channels(self) -> list[dict]:
+        try:
+            data = await self.client.get("ContentMgmt/InputProxy/channels")
+        except IsapiError:
+            return []
+        return as_list(dig(data, "InputProxyChannelList.InputProxyChannel", []))
+
+    # ------------------------------------------------------------------- cameras
+
+    async def async_load_cameras(self) -> None:
+        """Build the camera list, with streams, PTZ support and events."""
+        assert self.identity is not None
+        cameras: dict[int, Camera] = {}
+
+        if self.identity.is_recorder:
+            for item in await self._probe_proxy_channels():
+                camera = self._proxy_camera(item)
+                if camera is not None:
+                    cameras[camera.channel] = camera
+            for camera in await self._analog_cameras():
+                cameras.setdefault(camera.channel, camera)
+        else:
+            cameras[1] = Camera(
+                channel=1,
+                name=self.identity.name,
+                serial=self.identity.serial,
+                model=self.identity.model,
+                firmware=self.identity.firmware,
+                is_ip=True,
+                proxied=False,
+            )
+
+        streams = await self._streams()
+        ptz_channels = await self._ptz_channels()
+        for camera in cameras.values():
+            camera.streams = streams.get(camera.channel, {})
+            camera.ptz = camera.channel in ptz_channels
+
+        self.cameras = cameras
+
+    def _proxy_camera(self, item: dict) -> Camera | None:
+        channel = as_int(item.get("id"))
+        if not channel:
+            return None
+        source = dig(item, "sourceInputPortDescriptor", {})
+        if not isinstance(source, dict):
+            source = {}
+        serial = str(source.get("serialNumber", "") or "") or f"{self.serial}-VI{channel}"
+        return Camera(
+            channel=channel,
+            name=str(item.get("name") or source.get("deviceName") or f"Channel {channel}"),
+            serial=serial,
+            model=str(source.get("model", "") or ""),
+            firmware=str(source.get("firmwareVersion", "") or ""),
+            is_ip=True,
+            proxied=True,
+        )
+
+    async def _analog_cameras(self) -> list[Camera]:
+        try:
+            data = await self.client.get("System/Video/inputs/channels")
+        except IsapiError:
+            return []
+        cameras = []
+        for item in as_list(dig(data, "VideoInputChannelList.VideoInputChannel", [])):
+            channel = as_int(item.get("id"))
+            if not channel:
+                continue
+            cameras.append(
+                Camera(
+                    channel=channel,
+                    name=str(item.get("name") or f"Channel {channel}"),
+                    serial=f"{self.serial}-A{channel}",
+                    model=str(item.get("resDesc", "") or ""),
+                    firmware="",
+                    is_ip=False,
+                    proxied=False,
+                )
+            )
+        return cameras
+
+    async def _streams(self) -> dict[int, dict[int, Stream]]:
+        try:
+            data = await self.client.get("Streaming/channels")
+        except IsapiError:
+            return {}
+
+        result: dict[int, dict[int, Stream]] = {}
+        for item in as_list(dig(data, "StreamingChannelList.StreamingChannel", [])):
+            stream = self._stream(item)
+            if stream is None:
+                continue
+            result.setdefault(stream.channel, {})[stream.index] = stream
+        return result
+
+    @staticmethod
+    def _stream(item: dict) -> Stream | None:
+        stream_id = as_int(item.get("id"))
+        if not stream_id:
+            return None
+        return Stream(
+            id=stream_id,
+            channel=stream_id // 100,
+            index=stream_id % 100,
+            codec=str(dig(item, "Video.videoCodecType", "") or ""),
+            width=as_int(dig(item, "Video.videoResolutionWidth", 0)),
+            height=as_int(dig(item, "Video.videoResolutionHeight", 0)),
+            fps=as_int(dig(item, "Video.maxFrameRate", 0)) // 100,
+            enabled=as_bool(dig(item, "Video.enabled", True), True),
+        )
+
+    async def _ptz_channels(self) -> set[int]:
+        try:
+            data = await self.client.get("PTZCtrl/channels")
+        except IsapiError:
+            return set()
+        channels = set()
+        for item in as_list(dig(data, "PTZChannelList.PTZChannel", [])):
+            channel = as_int(item.get("id"))
+            if channel:
+                channels.add(channel)
+        return channels
+
+    # -------------------------------------------------------------------- events
+
+    async def async_load_events(self) -> None:
+        """Attach the detection types each camera reports to that camera."""
+        triggers = await self._trigger_list()
+        specs = self._specs_from_triggers(triggers)
+        await self._complete_from_channel_capabilities(specs)
+
+        for camera in self.cameras.values():
+            camera.events = {key: spec for (channel, key), spec in specs.items() if channel == camera.channel}
+        await self.async_refresh_event_states()
+
+    async def _trigger_list(self) -> list[dict]:
+        try:
+            data = await self.client.get("Event/triggers")
+        except IsapiError:
+            return []
+        return as_list(
+            dig(data, "EventNotification.EventTriggerList.EventTrigger")
+            or dig(data, "EventTriggerList.EventTrigger", [])
+        )
+
+    def _specs_from_triggers(self, triggers: list[dict]) -> dict[tuple[int, str], EventChannel]:
+        specs: dict[tuple[int, str], EventChannel] = {}
+        for trigger in triggers:
+            spec = self._spec_from_trigger(trigger)
+            if spec is not None:
+                specs[(spec.channel, spec.key)] = spec
+        return specs
+
+    def _spec_from_trigger(self, trigger: dict) -> EventChannel | None:
+        if not isinstance(trigger, dict):
+            return None
+        raw_types = as_list(trigger.get("eventType")) or [trigger.get("id")]
+        kind = None
+        for raw in raw_types:
+            if isinstance(raw, dict):
+                raw = raw.get("#text")
+            kind = self._kind(str(raw or ""))
+            if kind is not None:
+                break
+        if kind is None:
+            return None
+
+        channel = as_int(trigger.get("videoInputChannelID"))
+        if not channel:
+            channel = as_int(trigger.get("dynVideoInputChannelID"))
+        io_port = as_int(trigger.get("inputIOPortID"))
+        if kind.family == FAMILY_IO and not io_port:
+            io_port = as_int(trigger.get("dynInputIOPortID"))
+        if not channel and not io_port:
+            channel = self._channel_from_id(trigger.get("id"))
+
+        camera = self.cameras.get(channel)
+        if kind.family == FAMILY_IO:
+            proxied = bool(trigger.get("dynInputIOPortID"))
+        elif camera is not None:
+            proxied = camera.proxied
+        else:
+            proxied = bool(trigger.get("dynVideoInputChannelID"))
+
+        notifications = []
+        for entry in as_list(dig(trigger, "EventTriggerNotificationList.EventTriggerNotification", [])):
+            method = entry.get("notificationMethod") if isinstance(entry, dict) else entry
+            if method:
+                notifications.append(str(method))
+
+        return EventChannel(
+            key=kind.key,
+            channel=channel,
+            io_port=io_port,
+            url=self._event_url(kind.key, channel, io_port, proxied),
+            proxied=proxied,
+            notifications=tuple(notifications),
+        )
+
+    @staticmethod
+    def _kind(raw: str):
+        """Map a device event name onto a known detection type."""
+        value = raw.strip().lower()
+        kind = EVENT_KIND_BY_ALIAS.get(value)
+        if kind is not None:
+            return kind
+        if "-" in value:
+            return EVENT_KIND_BY_ALIAS.get(value.split("-", 1)[0])
+        return None
+
+    @staticmethod
+    def _channel_from_id(raw: Any) -> int:
+        if isinstance(raw, list):
+            raw = raw[0] if raw else None
+        if isinstance(raw, dict):
+            raw = raw.get("#text")
+        if not raw or "-" not in str(raw):
+            return 0
+        return as_int(str(raw).rsplit("-", 1)[1])
+
+    @staticmethod
+    def _event_url(key: str, channel: int, io_port: int, proxied: bool) -> str:
+        kind = EVENT_KIND_BY_ALIAS[key]
+        if kind.family == FAMILY_BASIC:
+            prefix = (
+                f"ContentMgmt/InputProxy/channels/{channel}/video"
+                if proxied
+                else f"System/Video/inputs/channels/{channel}"
+            )
+            return f"{prefix}/{kind.slug}"
+        if kind.family == FAMILY_IO:
+            return f"ContentMgmt/IOProxy/{kind.slug}/{io_port}" if proxied else f"System/IO/{kind.slug}/{io_port}"
+        if kind.family == FAMILY_PIR:
+            return kind.slug
+        if kind.family == FAMILY_THERMAL:
+            return f"Thermal/channels/{channel}/{kind.slug}"
+        return f"Smart/{kind.slug}/{channel}"
+
+    async def _complete_from_channel_capabilities(self, specs: dict[tuple[int, str], EventChannel]) -> None:
+        """Ask the device which events each channel supports and fill the gaps."""
+        try:
+            data = await self.client.get("Event/channels/capabilities")
+        except IsapiError:
+            return
+
+        prefixes = await self._trigger_prefixes()
+        pending: list[tuple[int, str]] = []
+        for entry in as_list(dig(data, "ChannelEventCapList.ChannelEventCap", [])):
+            if not isinstance(entry, dict):
+                continue
+            channel = as_int(entry.get("channelID"))
+            if not channel:
+                continue
+            for name in self._capability_names(entry):
+                kind = self._kind(name)
+                if kind is None or (channel, kind.key) in specs:
+                    continue
+                pending.append((channel, name))
+
+        semaphore = asyncio.Semaphore(MAX_PARALLEL)
+
+        async def load(channel: int, name: str) -> EventChannel | None:
+            kind = self._kind(name)
+            if kind is None:
+                return None
+            prefix = prefixes.get(name.lower()) or prefixes.get(kind.key) or name
+            async with semaphore:
+                with suppress(IsapiError):
+                    data = await self.client.get(f"Event/triggers/{prefix}-{channel}")
+                    trigger = dig(data, "EventTrigger", {})
+                    if isinstance(trigger, dict) and trigger:
+                        return self._spec_from_trigger({**trigger, "videoInputChannelID": channel})
+            camera = self.cameras.get(channel)
+            proxied = camera.proxied if camera is not None else False
+            return EventChannel(
+                key=kind.key,
+                channel=channel,
+                io_port=0,
+                url=self._event_url(kind.key, channel, 0, proxied),
+                proxied=proxied,
+                notifications=("center",),
+            )
+
+        for spec in await asyncio.gather(*(load(channel, name) for channel, name in pending)):
+            if spec is not None:
+                specs.setdefault((spec.channel, spec.key), spec)
+
+    @staticmethod
+    def _capability_names(entry: dict) -> list[str]:
+        raw = entry.get("eventType")
+        if isinstance(raw, dict):
+            raw = raw.get("@opt") or raw.get("#text") or ""
+        return [name.strip() for name in str(raw or "").split(",") if name.strip()]
+
+    async def _trigger_prefixes(self) -> dict[str, str]:
+        """Map lower-cased event names to the id prefix the device uses."""
+        prefixes: dict[str, str] = {}
+        for trigger in await self._trigger_list():
+            if not isinstance(trigger, dict):
+                continue
+            raw_id = str(trigger.get("id", "") or "")
+            if "-" not in raw_id:
+                continue
+            prefix = raw_id.rsplit("-", 1)[0]
+            raw_type = trigger.get("eventType")
+            if isinstance(raw_type, list):
+                raw_type = raw_type[0] if raw_type else None
+            if isinstance(raw_type, dict):
+                raw_type = raw_type.get("#text")
+            if raw_type:
+                prefixes[str(raw_type).lower()] = prefix
+                kind = self._kind(str(raw_type))
+                if kind is not None:
+                    prefixes.setdefault(kind.key, prefix)
+        return prefixes
+
+    async def async_refresh_event_states(self) -> None:
+        """Read the enabled flag of every known detection."""
+        specs = [spec for camera in self.cameras.values() for spec in camera.events.values()]
+        if not specs:
+            return
+        semaphore = asyncio.Semaphore(MAX_PARALLEL)
+
+        async def read(spec: EventChannel) -> tuple[tuple[int, str], bool] | None:
+            async with semaphore:
+                try:
+                    data = await self.client.get(spec.url)
+                except IsapiError:
+                    return None
+            return (spec.channel, spec.key), self._enabled_from(data)
+
+        for result in await asyncio.gather(*(read(spec) for spec in specs)):
+            if result is not None:
+                self.event_states[result[0]] = result[1]
+
+    @staticmethod
+    def _enabled_from(data: dict) -> bool:
+        root = next(iter(data.values()), None) if isinstance(data, dict) else None
+        if isinstance(root, dict) and "enabled" in root:
+            return as_bool(root.get("enabled"), True)
+        return True
+
+    async def async_set_event_state(self, spec: EventChannel, enabled: bool) -> None:
+        """Flip the enabled flag of one detection type."""
+        document = await self.client.get_text(spec.url)
+        element = parse(document)
+        if not set_text(element, "enabled", "true" if enabled else "false"):
+            raise IsapiError(f"{spec.url} has no enabled flag to change")
+        await self.client.put(spec.url, serialize(element))
+        self.event_states[(spec.channel, spec.key)] = enabled
+
+    # ------------------------------------------------------------------- storage
+
+    async def async_load_storage(self) -> None:
+        """Read the recording volumes of a recorder."""
+        try:
+            data = await self.client.get("ContentMgmt/Storage")
+        except IsapiError:
+            self.storage = []
+            return
+
+        volumes: list[StorageVolume] = []
+        storage = dig(data, "Storage", {})
+        if not isinstance(storage, dict):
+            storage = {}
+        for kind, name_key in (("hdd", "hddName"), ("nas", "nasName")):
+            for item in as_list(storage.get(kind, [])):
+                if not isinstance(item, dict):
+                    continue
+                index = item.get("id") or item.get("@id") or len(volumes) + 1
+                volumes.append(
+                    StorageVolume(
+                        id=f"{kind}{index}",
+                        name=str(item.get(name_key) or f"{kind.upper()} {index}".strip()),
+                        kind=kind.upper(),
+                        status=str(item.get("status", "") or "unknown"),
+                        capacity_mb=as_int(item.get("capacity")),
+                        free_mb=as_int(item.get("freeSpace")),
+                        address=str(item.get("ipAddress", "") or ""),
+                    )
+                )
+        self.storage = volumes
+
+    # ------------------------------------------------------------------- outputs
+
+    async def async_load_outputs(self) -> None:
+        """Read the relay outputs of a recorder."""
+        try:
+            data = await self.client.get("System/IO/outputs")
+        except IsapiError:
+            self.outputs = []
+            return
+
+        outputs = []
+        for item in as_list(dig(data, "IOOutputPortList.IOOutputPort", [])):
+            if not isinstance(item, dict):
+                continue
+            port = as_int(item.get("id"))
+            if not port:
+                continue
+            outputs.append(
+                IoOutput(
+                    port=port,
+                    name=str(item.get("name") or f"Output {port}"),
+                    state=str(item.get("IOState", "") or "off").lower(),
+                )
+            )
+        self.outputs = outputs
+
+    async def async_set_output(self, port: int, turn_on: bool) -> None:
+        """Pulse a relay output on or off."""
+        state = "high" if turn_on else "low"
+        body = f'<IOPortData version="2.0" xmlns="{ISAPI_NS}"><outputState>{state}</outputState></IOPortData>'
+        await self.client.put(f"System/IO/outputs/{port}/trigger", body)
+        for output in self.outputs:
+            if output.port == port:
+                output.state = "on" if turn_on else "off"
+
+    # ------------------------------------------------------------------- holiday
+
+    async def async_load_holiday(self) -> None:
+        """Read the holiday schedule flag."""
+        try:
+            data = await self.client.get("System/Holidays")
+        except IsapiError:
+            return
+        holiday = dig(data, "Holiday", {})
+        if isinstance(holiday, dict) and "enabled" in holiday:
+            self.holiday_enabled = as_bool(holiday.get("enabled"))
+
+    async def async_set_holiday(self, enabled: bool) -> None:
+        """Enable or disable the recorder holiday schedule."""
+        document = await self.client.get_text("System/Holidays")
+        element = parse(document)
+        if not set_text(element, "enabled", "true" if enabled else "false"):
+            raise IsapiError("System/Holidays has no enabled flag to change")
+        await self.client.put("System/Holidays", serialize(element))
+        self.holiday_enabled = enabled
+
+    # --------------------------------------------------------------- alarm server
+
+    async def async_configure_alarm_server(self, callback_url: str) -> bool:
+        """Register this Home Assistant instance as an alert host."""
+        try:
+            data = await self.client.get("Event/notification/httpHosts")
+        except IsapiError:
+            return False
+
+        hosts = as_list(dig(data, "HttpHostNotificationList.HttpHostNotification", []))
+        hosts = [host for host in hosts if isinstance(host, dict)]
+
+        for host in hosts:
+            if str(host.get("url", "")).startswith(callback_url):
+                self._remember_alarm_host(host)
+                return True
+
+        if len(hosts) >= MAX_ALARM_HOSTS:
+            hosts = hosts[:-1]
+        hosts.append(
+            {
+                "id": str(max((as_int(host.get("id")) for host in hosts), default=0) + 1),
+                "url": callback_url,
+                "protocolType": "HTTP",
+                "parameterFormatType": "XML",
+                "addressingFormatType": "ipaddress",
+                "ipAddress": "",
+                "portNo": "",
+                "httpAuthenticationMethod": "none",
+            }
+        )
+        await self.client.put("Event/notification/httpHosts", self._hosts_document(hosts))
+        self._remember_alarm_host(hosts[-1])
+        return True
+
+    def _remember_alarm_host(self, host: dict) -> None:
+        """Keep the registered alarm host so it can be shown as diagnostic state."""
+        self.alarm_host = {
+            "protocol_type": str(host.get("protocolType", "")),
+            "address": str(host.get("ipAddress") or host.get("hostName") or ""),
+            "port_no": str(host.get("portNo", "")),
+            "path": str(host.get("url", "")),
+        }
+
+    @staticmethod
+    def _hosts_document(hosts: list[dict]) -> str:
+        entries = []
+        for host in hosts:
+            fields = "".join(
+                f"<{key}>{host[key]}</{key}>"
+                for key in (
+                    "id",
+                    "url",
+                    "protocolType",
+                    "parameterFormatType",
+                    "addressingFormatType",
+                    "ipAddress",
+                    "portNo",
+                    "httpAuthenticationMethod",
+                )
+                if host.get(key) is not None
+            )
+            entries.append(f"<HttpHostNotification>{fields}</HttpHostNotification>")
+        return (
+            f'<HttpHostNotificationList version="2.0" xmlns="{ISAPI_NS}">{"".join(entries)}</HttpHostNotificationList>'
+        )
+
+    # ------------------------------------------------------------------- actions
+
+    async def async_reboot(self) -> None:
+        """Reboot the device."""
+        await self.client.put("System/reboot", f'<Reboot version="2.0" xmlns="{ISAPI_NS}"><mode>full</mode></Reboot>')
+
+    async def async_move_ptz(self, channel: int, pan: int, tilt: int, zoom: int, duration_ms: int = 500) -> None:
+        """Move a PTZ camera.
+
+        A duration of zero switches to continuous movement, which runs until a
+        stop command arrives.
+        """
+        speeds = f"<pan>{pan}</pan><tilt>{tilt}</tilt><zoom>{zoom}</zoom>"
+        if duration_ms <= 0:
+            await self.client.put(
+                f"PTZCtrl/channels/{channel}/continuous",
+                f'<PTZData version="2.0" xmlns="{ISAPI_NS}">{speeds}</PTZData>',
+            )
+            return
+        await self.client.put(
+            f"PTZCtrl/channels/{channel}/momentary",
+            f'<PTZData version="2.0" xmlns="{ISAPI_NS}">{speeds}'
+            f"<Momentary><duration>{duration_ms}</duration></Momentary></PTZData>",
+        )
+
+    async def async_ptz_stop(self, channel: int) -> None:
+        """Stop a camera that is moving continuously."""
+        await self.async_move_ptz(channel, 0, 0, 0, 0)
+
+    async def async_snapshot(self, stream: Stream) -> bytes:
+        """Fetch a JPEG still image for a stream."""
+        params = {}
+        if stream.width and stream.height:
+            params = {
+                "videoResolutionWidth": str(stream.width),
+                "videoResolutionHeight": str(stream.height),
+            }
+
+        paths = (
+            f"Streaming/channels/{stream.id}/picture",
+            f"ContentMgmt/StreamingProxy/channels/{stream.id}/picture",
+        )
+        for path in paths:
+            with suppress(IsapiError):
+                data = await self.client.get_bytes(path, **params)
+                if data and not data.startswith(b"<?xml"):
+                    return data
+        raise IsapiError(f"No snapshot available for stream {stream.id}")
+
+    def stream_source(self, stream: Stream) -> str:
+        """Build the RTSP URL Home Assistant hands to the stream worker."""
+        host = self.client.host.split("://", 1)[-1].split("/", 1)[0]
+        host = host.split(":", 1)[0]
+        user = quote(self.client.username, safe="")
+        password = quote(self.client.password, safe="")
+        return f"rtsp://{user}:{password}@{host}:{self.rtsp_port}/Streaming/channels/{stream.id}"
+
+    # --------------------------------------------------------------------- alerts
+
+    def resolve_alert(self, alert: Alert) -> tuple[Camera | None, str | None]:
+        """Find the camera and detection key an incoming alert belongs to."""
+        kind = self._kind(alert.event_type)
+        if kind is None:
+            return None, None
+        camera = self.cameras.get(alert.channel)
+        if camera is None:
+            camera = next((item for item in self.cameras.values() if item.serial == alert.serial), None)
+        if camera is None and len(self.cameras) == 1:
+            camera = next(iter(self.cameras.values()))
+        if camera is None or kind.key not in camera.events:
+            return camera, kind.key
+        return camera, kind.key
