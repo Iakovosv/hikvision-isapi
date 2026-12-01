@@ -8,6 +8,7 @@ import pytest
 from homeassistant import config_entries
 from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_USERNAME
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.helpers.service_info.dhcp import DhcpServiceInfo
 
 from custom_components.hikvision_isapi.api import IsapiAuthError
 from custom_components.hikvision_isapi.const import DOMAIN
@@ -70,6 +71,42 @@ async def test_second_entry_is_rejected(hass, custom_integrations):
         result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
         result = await hass.config_entries.flow.async_configure(result["flow_id"], USER_INPUT)
         await hass.async_block_till_done()
+
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "already_configured"
+
+
+async def test_dhcp_discovery_offers_the_found_address(hass, custom_integrations):
+    with patch("custom_components.hikvision_isapi.config_flow.IsapiClient", FakeClient):
+        result = await hass.config_entries.flow.async_init(
+            DOMAIN,
+            context={"source": config_entries.SOURCE_DHCP},
+            data=DhcpServiceInfo(ip="192.168.1.64", hostname="hikvision", macaddress="4419b6aabbcc"),
+        )
+        assert result["type"] is FlowResultType.FORM
+        assert result["step_id"] == "discovered"
+        assert result["description_placeholders"] == {"host": "192.168.1.64"}
+
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {**USER_INPUT, CONF_HOST: "192.168.1.64"}
+        )
+        await hass.async_block_till_done()
+
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["data"][CONF_HOST] == "192.168.1.64"
+
+
+async def test_dhcp_discovery_ignores_a_known_address(hass, custom_integrations):
+    with patch("custom_components.hikvision_isapi.config_flow.IsapiClient", FakeClient):
+        result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
+        await hass.config_entries.flow.async_configure(result["flow_id"], USER_INPUT)
+        await hass.async_block_till_done()
+
+        result = await hass.config_entries.flow.async_init(
+            DOMAIN,
+            context={"source": config_entries.SOURCE_DHCP},
+            data=DhcpServiceInfo(ip=USER_INPUT[CONF_HOST], hostname="hikvision", macaddress="4419b6aabbcc"),
+        )
 
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "already_configured"

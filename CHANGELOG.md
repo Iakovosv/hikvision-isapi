@@ -4,6 +4,28 @@ All notable changes to this integration are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [semantic versioning](https://semver.org/).
 
+## [0.3.0] - 2026-12-01
+
+### Added
+
+- Discovery: a device with a Hikvision network card that asks the DHCP server for an address
+  is offered in *Discovered*, with the address already filled in.
+- A usage chapter in the README: a dashboard card, a device-trigger automation, the PTZ
+  service, and screenshots of a dashboard and a device page.
+- Devices carry the MAC address they report, so the device page and the DHCP matching have it.
+
+### Changed
+
+- The setup form calls the field *Device address* and says that it is the address of the
+  device, not of Home Assistant. The troubleshooting guide answers the same question.
+
+### Fixed
+
+- The alert host is written the way devices expect it: the scheme, the host name or IP, the
+  port and the path each in their own element. A whole URL in `<url>` is ignored by firmware
+  that validates the host list, so push events never arrived there.
+- The alarm server diagnostic sensors stay readable after an unload instead of going unknown.
+
 ## [0.2.0] - 2026-12-01
 
 ### Added

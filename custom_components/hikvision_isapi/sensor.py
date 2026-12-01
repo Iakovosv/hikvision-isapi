@@ -120,4 +120,4 @@ class AlarmHostSensor(RootScoped, CoordinatorEntity, SensorEntity):
     @property
     def native_value(self) -> str | None:
         """The value the device reports for this field."""
-        return self.hub.alarm_host.get(self.field) or None
+        return (self.hub.alarm_host or {}).get(self.field) or None
