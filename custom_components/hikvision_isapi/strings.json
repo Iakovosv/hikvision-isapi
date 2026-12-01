@@ -314,50 +314,17 @@
   },
   "device_automation": {
     "trigger_type": {
-      "motion_detected": {
-        "name": "Motion detected",
-        "description": "The camera reports motion."
-      },
-      "tamper_detected": {
-        "name": "Video Tampering detected",
-        "description": "The camera reports video tampering."
-      },
-      "video_loss_detected": {
-        "name": "Video Loss detected",
-        "description": "The camera reports video loss."
-      },
-      "scene_change_detected": {
-        "name": "Scene Change detected",
-        "description": "The camera reports scene change."
-      },
-      "intrusion_detected": {
-        "name": "Intrusion detected",
-        "description": "The camera reports intrusion."
-      },
-      "line_crossing_detected": {
-        "name": "Line Crossing detected",
-        "description": "The camera reports line crossing."
-      },
-      "region_entrance_detected": {
-        "name": "Region Entrance detected",
-        "description": "The camera reports region entrance."
-      },
-      "region_exiting_detected": {
-        "name": "Region Exiting detected",
-        "description": "The camera reports region exiting."
-      },
-      "alarm_input_detected": {
-        "name": "Alarm Input detected",
-        "description": "The camera reports alarm input."
-      },
-      "pir_detected": {
-        "name": "PIR detected",
-        "description": "The camera reports pir."
-      },
-      "thermometry_detected": {
-        "name": "Thermometry detected",
-        "description": "The camera reports thermometry."
-      }
+      "motion_detected": "Motion detected",
+      "tamper_detected": "Video Tampering detected",
+      "video_loss_detected": "Video Loss detected",
+      "scene_change_detected": "Scene Change detected",
+      "intrusion_detected": "Intrusion detected",
+      "line_crossing_detected": "Line Crossing detected",
+      "region_entrance_detected": "Region Entrance detected",
+      "region_exiting_detected": "Region Exiting detected",
+      "alarm_input_detected": "Alarm Input detected",
+      "pir_detected": "PIR detected",
+      "thermometry_detected": "Thermometry detected"
     }
   }
 }

@@ -314,50 +314,17 @@
   },
   "device_automation": {
     "trigger_type": {
-      "motion_detected": {
-        "name": "Ανιχνεύθηκε: Κίνηση",
-        "description": "Η κάμερα αναφέρει κίνηση."
-      },
-      "tamper_detected": {
-        "name": "Ανιχνεύθηκε: Παραβίαση κάμερας",
-        "description": "Η κάμερα αναφέρει παραβίαση κάμερας."
-      },
-      "video_loss_detected": {
-        "name": "Ανιχνεύθηκε: Απώλεια εικόνας",
-        "description": "Η κάμερα αναφέρει απώλεια εικόνας."
-      },
-      "scene_change_detected": {
-        "name": "Ανιχνεύθηκε: Αλλαγή σκηνής",
-        "description": "Η κάμερα αναφέρει αλλαγή σκηνής."
-      },
-      "intrusion_detected": {
-        "name": "Ανιχνεύθηκε: Παραβίαση περιοχής",
-        "description": "Η κάμερα αναφέρει παραβίαση περιοχής."
-      },
-      "line_crossing_detected": {
-        "name": "Ανιχνεύθηκε: Διέλευση γραμμής",
-        "description": "Η κάμερα αναφέρει διέλευση γραμμής."
-      },
-      "region_entrance_detected": {
-        "name": "Ανιχνεύθηκε: Είσοδος περιοχής",
-        "description": "Η κάμερα αναφέρει είσοδος περιοχής."
-      },
-      "region_exiting_detected": {
-        "name": "Ανιχνεύθηκε: Έξοδος περιοχής",
-        "description": "Η κάμερα αναφέρει έξοδος περιοχής."
-      },
-      "alarm_input_detected": {
-        "name": "Ανιχνεύθηκε: Είσοδος συναγερμού",
-        "description": "Η κάμερα αναφέρει είσοδος συναγερμού."
-      },
-      "pir_detected": {
-        "name": "Ανιχνεύθηκε: Ανιχνευτής PIR",
-        "description": "Η κάμερα αναφέρει ανιχνευτής pir."
-      },
-      "thermometry_detected": {
-        "name": "Ανιχνεύθηκε: Θερμομέτρηση",
-        "description": "Η κάμερα αναφέρει θερμομέτρηση."
-      }
+      "motion_detected": "Ανιχνεύθηκε: Κίνηση",
+      "tamper_detected": "Ανιχνεύθηκε: Παραβίαση κάμερας",
+      "video_loss_detected": "Ανιχνεύθηκε: Απώλεια εικόνας",
+      "scene_change_detected": "Ανιχνεύθηκε: Αλλαγή σκηνής",
+      "intrusion_detected": "Ανιχνεύθηκε: Παραβίαση περιοχής",
+      "line_crossing_detected": "Ανιχνεύθηκε: Διέλευση γραμμής",
+      "region_entrance_detected": "Ανιχνεύθηκε: Είσοδος περιοχής",
+      "region_exiting_detected": "Ανιχνεύθηκε: Έξοδος περιοχής",
+      "alarm_input_detected": "Ανιχνεύθηκε: Είσοδος συναγερμού",
+      "pir_detected": "Ανιχνεύθηκε: Ανιχνευτής PIR",
+      "thermometry_detected": "Ανιχνεύθηκε: Θερμομέτρηση"
     }
   }
 }
