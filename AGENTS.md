@@ -42,6 +42,11 @@ attributes alone. `asyncio_mode = "auto"` is set, so async tests need no decorat
 - `DeviceInfo` moved modules and `via_device` became `via_device_id`; `device.py` inspects the
   signature instead of pinning one spelling.
 - The alert endpoint is unauthenticated by necessity; it must never raise on a bad body.
+- Entity names are translation keys, not strings: a platform sets `_attr_translation_key` and
+  the name lives in `strings.json`. Adding a key means adding it to `strings.json`,
+  `translations/en.json` and `translations/el.json`; hassfest compares the three.
+- The clear callback from `alerts.py` dispatches `(False, None)`; anything listening on an
+  alert signal has to accept a `None` alert.
 
 ## Documentation
 
