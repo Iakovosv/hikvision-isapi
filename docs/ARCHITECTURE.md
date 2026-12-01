@@ -55,6 +55,27 @@ Two failure modes are handled at this stage. `IsapiAuthError` becomes
 retrying forever. Any other `IsapiError` becomes `ConfigEntryNotReady`, which retries setup
 later with backoff. The client is closed in both cases so no session leaks.
 
+## Getting an entry
+
+`config_flow.py` has four entry points, and three of them end in the same form:
+
+| Entry point | How it starts | What it fills in |
+| --- | --- | --- |
+| `user` | *Add integration* by hand | Nothing; the address is typed |
+| `dhcp` | The `dhcp` integration sees a lease request from a known Hikvision MAC prefix | The host from the lease, then hands over to `discovered` |
+| `reconfigure` | *Reconfigure* on an existing entry | Host and credentials of the entry |
+| `options` | *Configure* on an existing entry | RTSP port, alert server, alert URL |
+
+`discovered` is the form both `user` and `dhcp` end in. The difference is one flag: when the
+host came from a lease it is fixed, so the field is shown but not editable and the probe goes
+to the address the device actually has.
+
+The flow probes the device before it creates anything: `GET /ISAPI/System/deviceInfo` with
+the typed credentials. A `401` re-renders the form with *invalid auth*, a `403` with
+*insufficient permission*, a timeout with *cannot connect*, and a serial number that is
+already used with *already configured*. Only a successful probe creates the entry, so an
+entry that exists is an entry that answered.
+
 ## Authentication
 
 The client does not assume an authentication scheme. The first request goes out with HTTP

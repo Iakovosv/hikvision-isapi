@@ -21,6 +21,7 @@ model numbers, so the table below is about protocol capabilities, not about mark
 | Relay outputs | `System/IO/outputs` | No output switches |
 | Holiday mode | `System/Holidays` with an `enabled` flag | No holiday switch |
 | Storage sensors | `ContentMgmt/Storage` with volumes | No storage sensors |
+| Being discovered | A DHCP lease request the Home Assistant `dhcp` integration can see | Add the device by hand; nothing else changes |
 
 ## Device classes
 

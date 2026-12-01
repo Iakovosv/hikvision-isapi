@@ -54,6 +54,14 @@ attributes alone. `asyncio_mode = "auto"` is set, so async tests need no decorat
 - Discovery runs through `async_step_dhcp` and then the shared `discovered` form; the host is
   fixed there, so the address the DHCP lease reported is what gets probed.
 
+## Documentation
+
+`docs/` explains architecture, entities, services, events, endpoints, compatibility,
+troubleshooting, development and the roadmap. When behaviour changes, update the matching
+document in the same commit; the docs are part of the deliverable, not an afterthought. A
+release tag is cut only when `manifest.json`, `CHANGELOG.md` and the tag agree on the same
+version.
+
 ## Screenshots
 
 `docs/screenshots/` holds the images the README shows. They come from a local Home Assistant
@@ -61,8 +69,10 @@ with the integration installed against a stand-in device, never from a real inst
 serial numbers, addresses or names that belong to someone. Take a new one at a width of about
 1280 CSS pixels, keep it under 200 kB, and keep the file names the README uses.
 
-## Documentation
+## Next
 
-`docs/` explains architecture, entities, services, events, endpoints, compatibility,
-troubleshooting and development. When behaviour changes, update the matching document in the
-same commit; the docs are part of the deliverable, not an afterthought.
+`docs/ROADMAP.md` is the list. The item that comes first is **active discovery with SADP**:
+a probe to `239.255.255.250:37020` that every device answers, so a device with a fixed
+address can be found without a DHCP lease. The DHCP path we ship is passive by nature and
+that is why users keep asking for a search button; the answer is SADP, not a network scan.
+Keep the roadmap honest when an item lands: move it out rather than leaving it stale.
