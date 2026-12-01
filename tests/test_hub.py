@@ -110,6 +110,13 @@ async def test_alarm_server_uses_an_ip_when_the_url_has_one(hub, fake_client):
     assert "<protocolType>HTTPS</protocolType>" in document
 
 
+async def test_alarm_server_keeps_an_address_it_cannot_split(hub, fake_client):
+    assert await hub.async_configure_alarm_server("homeassistant.local:8123/api/hikvision_isapi/alert") is True
+
+    _, document = fake_client.writes[-1]
+    assert "<url>homeassistant.local:8123/api/hikvision_isapi/alert</url>" in document
+
+
 async def test_alarm_server_already_registered(hub, fake_client):
     fake_client.documents["Event/notification/httpHosts"] = fake_client.documents[
         "Event/notification/httpHosts"

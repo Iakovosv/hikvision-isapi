@@ -35,6 +35,15 @@ def alarm_host_fields(callback_url: str) -> dict[str, str]:
     """
     parts = urlsplit(callback_url)
     host = parts.hostname or ""
+    if not host:
+        # An address without a scheme leaves nothing to split; keep it whole.
+        return {
+            "url": callback_url,
+            "protocolType": "HTTP",
+            "parameterFormatType": "XML",
+            "addressingFormatType": "ipaddress",
+            "httpAuthenticationMethod": "none",
+        }
     try:
         ipaddress.ip_address(host)
         addressing = {"addressingFormatType": "ipaddress", "ipAddress": host}
