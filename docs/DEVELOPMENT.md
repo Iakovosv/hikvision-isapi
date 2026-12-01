@@ -99,6 +99,22 @@ the two translations have the same shape.
 5. Add the write, if there is one, next to the read.
 6. Add a test that asserts on the document sent, not just on the entity state.
 
+## Adding a device to discovery
+
+Discovery matches on the first six characters of the MAC address, the OUI. The list lives in
+`manifest.json` under `dhcp`:
+
+```json
+"dhcp": [
+  {"macaddress": "040312*"},
+  {"macaddress": "04EECD*"}
+]
+```
+
+Add one entry per prefix, keep the list sorted, and add a test in `tests/test_config_flow.py`
+only when the flow itself changes; the matcher list is data, not behaviour. A device whose
+prefix is missing still works: it is added by hand.
+
 ## Handling firmware differences
 
 Three patterns are used and worth keeping:

@@ -19,6 +19,7 @@ no code was copied into it.
 | [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md) | Which devices work and what each feature needs |
 | [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) | What to do when something does not work |
 | [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) | Running the tests, adding a device or an event |
+| [docs/ROADMAP.md](docs/ROADMAP.md) | What is planned next, and what is deliberately out of scope |
 
 ## Screenshots
 

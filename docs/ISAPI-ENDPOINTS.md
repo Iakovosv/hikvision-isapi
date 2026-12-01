@@ -50,9 +50,28 @@ document back. Rebuilding the document from scratch would drop fields the device
 
 **Alarm hosts** are a list. The integration reads the list, adds its own entry, and writes
 the list back, keeping at most three entries because that is what the devices accept. When
-the list is full, the last entry is replaced. Each entry carries `id`, `url`,
-`protocolType: HTTP`, `parameterFormatType: XML`, `addressingFormatType`, `ipAddress`,
-`portNo` and `httpAuthenticationMethod`.
+the list is full, the last entry is replaced.
+
+An entry is split into parts, never one whole URL:
+
+```xml
+<HttpHostNotification>
+  <id>2</id>
+  <url>/api/hikvision_isapi/alert</url>
+  <protocolType>HTTP</protocolType>
+  <parameterFormatType>XML</parameterFormatType>
+  <addressingFormatType>hostname</addressingFormatType>
+  <hostName>homeassistant.local</hostName>
+  <portNo>8123</portNo>
+  <httpAuthenticationMethod>none</httpAuthenticationMethod>
+</HttpHostNotification>
+```
+
+`addressingFormatType` is `ipaddress` with `<ipAddress>` when the host is a literal address,
+and `hostname` with `<hostName>` otherwise. `<url>` holds only the path. Firmware that
+validates the list drops an entry whose `<url>` is a whole URL: the write is accepted, the
+host never registers, and no event ever arrives. A host counts as ours when the split parts
+match, so a host written by an older version is recognised instead of being added twice.
 
 ## Detection endpoints
 
