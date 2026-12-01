@@ -8,6 +8,7 @@ import voluptuous as vol
 from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult, OptionsFlow
 from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_USERNAME, CONF_VERIFY_SSL
 from homeassistant.core import callback
+from homeassistant.helpers.service_info.dhcp import DhcpServiceInfo
 
 from .api import IsapiAuthError, IsapiClient, IsapiError
 from .const import CONF_ALARM_SERVER, CONF_ALERT_URL, CONF_RTSP_PORT, DEFAULT_RTSP_PORT, DOMAIN
@@ -37,8 +38,35 @@ class IsapiConfigFlow(ConfigFlow, domain=DOMAIN):
 
     VERSION = 1
 
+    def __init__(self) -> None:
+        """Start a flow with no discovered address."""
+        self._discovered_host: str | None = None
+
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Ask for the connection details."""
+        return await self._async_connection_step("user", user_input)
+
+    async def async_step_dhcp(self, discovery_info: DhcpServiceInfo) -> ConfigFlowResult:
+        """A recorder or camera with a Hikvision network card asked for a lease."""
+        for entry in self._async_current_entries():
+            if entry.data.get(CONF_HOST) == discovery_info.ip:
+                return self.async_abort(reason="already_configured")
+
+        self._discovered_host = discovery_info.ip
+        self.context["title_placeholders"] = {"host": discovery_info.ip}
+        return await self.async_step_discovered()
+
+    async def async_step_discovered(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Ask for the account of a device found on the network."""
+        return await self._async_connection_step("discovered", user_input, {CONF_HOST: self._discovered_host or ""})
+
+    async def _async_connection_step(
+        self,
+        step_id: str,
+        user_input: dict[str, Any] | None,
+        defaults: dict[str, Any] | None = None,
+    ) -> ConfigFlowResult:
+        """Probe the device with what the user typed and create the entry."""
         errors: dict[str, str] = {}
 
         if user_input is not None:
@@ -55,7 +83,12 @@ class IsapiConfigFlow(ConfigFlow, domain=DOMAIN):
                 self._abort_if_unique_id_configured()
                 return self.async_create_entry(title=identity.name, data=user_input)
 
-        return self.async_show_form(step_id="user", data_schema=_schema(user_input), errors=errors)
+        return self.async_show_form(
+            step_id=step_id,
+            data_schema=_schema(user_input or defaults),
+            errors=errors,
+            description_placeholders={"host": (defaults or {}).get(CONF_HOST, "")},
+        )
 
     async def async_step_reconfigure(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Change the address or the account of an existing entry."""

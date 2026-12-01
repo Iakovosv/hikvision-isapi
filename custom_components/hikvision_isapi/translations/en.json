@@ -5,13 +5,16 @@
         "title": "Connect to the device",
         "description": "Enter the address and an account that may use the ISAPI interface.",
         "data": {
-          "host": "Host or IP address",
+          "host": "Device address",
           "username": "Username",
           "password": "Password",
           "verify_ssl": "Verify the TLS certificate",
           "rtsp_port": "RTSP port",
           "alarm_server": "Register Home Assistant as the alert server",
           "alert_url": "Alert URL (optional, empty uses the Home Assistant URL)"
+        },
+        "data_description": {
+          "host": "The IP address or host name of the recorder or camera. This is not the address of Home Assistant."
         }
       },
       "reauth_confirm": {
@@ -25,10 +28,29 @@
         "title": "Update the connection",
         "description": "Change the address or the account used to reach the device.",
         "data": {
-          "host": "Host or IP address",
+          "host": "Device address",
           "username": "Username",
           "password": "Password",
           "verify_ssl": "Verify the TLS certificate"
+        },
+        "data_description": {
+          "host": "The IP address or host name of the recorder or camera. This is not the address of Home Assistant."
+        }
+      },
+      "discovered": {
+        "title": "Device found",
+        "description": "A Hikvision device answered at {host}. Enter an account that may use the ISAPI interface.",
+        "data": {
+          "host": "Device address",
+          "username": "Username",
+          "password": "Password",
+          "verify_ssl": "Verify the TLS certificate",
+          "rtsp_port": "RTSP port",
+          "alarm_server": "Register Home Assistant as the alert server",
+          "alert_url": "Alert URL (optional, empty uses the Home Assistant URL)"
+        },
+        "data_description": {
+          "host": "The IP address or host name of the recorder or camera. This is not the address of Home Assistant."
         }
       }
     },

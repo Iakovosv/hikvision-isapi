@@ -47,6 +47,19 @@ attributes alone. `asyncio_mode = "auto"` is set, so async tests need no decorat
   `translations/en.json` and `translations/el.json`; hassfest compares the three.
 - The clear callback from `alerts.py` dispatches `(False, None)`; anything listening on an
   alert signal has to accept a `None` alert.
+- An alarm host is four elements, not one URL: `protocolType`, `addressingFormatType` with
+  `ipAddress` or `hostName`, `portNo`, and the path alone in `url`. Firmware that validates
+  the list drops a host whose `url` is a whole URL, so `hub.alarm_host_fields()` splits the
+  callback URL and `_is_alert_host()` compares the split parts.
+- Discovery runs through `async_step_dhcp` and then the shared `discovered` form; the host is
+  fixed there, so the address the DHCP lease reported is what gets probed.
+
+## Screenshots
+
+`docs/screenshots/` holds the images the README shows. They come from a local Home Assistant
+with the integration installed against a stand-in device, never from a real installation: no
+serial numbers, addresses or names that belong to someone. Take a new one at a width of about
+1280 CSS pixels, keep it under 200 kB, and keep the file names the README uses.
 
 ## Documentation
 

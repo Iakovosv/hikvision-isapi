@@ -84,7 +84,7 @@ async def test_cameras_are_nested_under_the_recorder(hass, entry):
 async def test_alarm_server_registered(hass, entry):
     client = entry.runtime_data.hub.client
     assert any(
-        "http://homeassistant.local:8123/api/hikvision_isapi/alert" in document
+        "<hostName>homeassistant.local</hostName>" in document and "<url>/api/hikvision_isapi/alert</url>" in document
         for path, document in client.writes
         if path == "Event/notification/httpHosts"
     )

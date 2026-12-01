@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import asyncio
+import ipaddress
 import logging
 from contextlib import suppress
 from typing import Any
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 
 from .api import IsapiClient, IsapiError
 from .const import (
@@ -24,6 +25,40 @@ _LOGGER = logging.getLogger(__name__)
 
 MAX_PARALLEL = 4
 MAX_ALARM_HOSTS = 3
+
+
+def alarm_host_fields(callback_url: str) -> dict[str, str]:
+    """Split a callback URL into the elements a Hikvision device expects.
+
+    Devices keep the address and the port in their own elements and only the path
+    in <url>; firmware ignores a full URL there.
+    """
+    parts = urlsplit(callback_url)
+    host = parts.hostname or ""
+    try:
+        ipaddress.ip_address(host)
+        addressing = {"addressingFormatType": "ipaddress", "ipAddress": host}
+    except ValueError:
+        addressing = {"addressingFormatType": "hostname", "hostName": host}
+    return {
+        "url": parts.path or "/",
+        "protocolType": (parts.scheme or "http").upper(),
+        "parameterFormatType": "XML",
+        "portNo": str(parts.port or (443 if parts.scheme == "https" else 80)),
+        "httpAuthenticationMethod": "none",
+        **addressing,
+    }
+
+
+def _is_alert_host(host: dict, callback_url: str, fields: dict[str, str]) -> bool:
+    """Whether a host entry is the one this instance registered."""
+    url = str(host.get("url", "")).rstrip("/")
+    if url == callback_url.rstrip("/"):
+        return True  # written by an older version, which stored the whole URL
+    if url != fields["url"].rstrip("/"):
+        return False
+    address = str(host.get("ipAddress") or host.get("hostName") or "").lower()
+    return address == (fields.get("ipAddress") or fields.get("hostName") or "").lower()
 
 
 class HikvisionHub:
@@ -544,9 +579,10 @@ class HikvisionHub:
 
         hosts = as_list(dig(data, "HttpHostNotificationList.HttpHostNotification", []))
         hosts = [host for host in hosts if isinstance(host, dict)]
+        fields = alarm_host_fields(callback_url)
 
         for host in hosts:
-            if str(host.get("url", "")).startswith(callback_url):
+            if _is_alert_host(host, callback_url, fields):
                 self._remember_alarm_host(host)
                 return True
 
@@ -555,13 +591,7 @@ class HikvisionHub:
         hosts.append(
             {
                 "id": str(max((as_int(host.get("id")) for host in hosts), default=0) + 1),
-                "url": callback_url,
-                "protocolType": "HTTP",
-                "parameterFormatType": "XML",
-                "addressingFormatType": "ipaddress",
-                "ipAddress": "",
-                "portNo": "",
-                "httpAuthenticationMethod": "none",
+                **fields,
             }
         )
         await self.client.put("Event/notification/httpHosts", self._hosts_document(hosts))
@@ -581,12 +611,12 @@ class HikvisionHub:
 
         hosts = as_list(dig(data, "HttpHostNotificationList.HttpHostNotification", []))
         hosts = [host for host in hosts if isinstance(host, dict)]
-        remaining = [host for host in hosts if not str(host.get("url", "")).startswith(callback_url)]
+        fields = alarm_host_fields(callback_url)
+        remaining = [host for host in hosts if not _is_alert_host(host, callback_url, fields)]
+        self.alarm_host = {}
         if len(remaining) == len(hosts):
-            self.alarm_host = None
             return False
 
-        self.alarm_host = None
         if not remaining:
             # Some devices reject an empty list; leaving one foreign host alone is
             # better than breaking their configuration.
@@ -616,10 +646,11 @@ class HikvisionHub:
                     "parameterFormatType",
                     "addressingFormatType",
                     "ipAddress",
+                    "hostName",
                     "portNo",
                     "httpAuthenticationMethod",
                 )
-                if host.get(key) is not None
+                if host.get(key) not in (None, "")
             )
             entries.append(f"<HttpHostNotification>{fields}</HttpHostNotification>")
         return (
