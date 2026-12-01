@@ -20,6 +20,16 @@
         "data": {
           "password": "Password"
         }
+      },
+      "reconfigure": {
+        "title": "Update the connection",
+        "description": "Change the address or the account used to reach the device.",
+        "data": {
+          "host": "Host or IP address",
+          "username": "Username",
+          "password": "Password",
+          "verify_ssl": "Verify the TLS certificate"
+        }
       }
     },
     "error": {
@@ -30,7 +40,10 @@
     "abort": {
       "already_configured": "This device is already configured",
       "reauth_successful": "Authentication was updated",
-      "reauth_failed": "Could not find the entry to reauthenticate"
+      "reauth_failed": "Could not find the entry to reauthenticate",
+      "reconfigure_successful": "The connection was updated",
+      "unique_id_mismatch": "That address answers as a different device",
+      "entry_not_found": "The entry no longer exists. Add the device again."
     }
   },
   "options": {
@@ -46,61 +59,304 @@
     }
   },
   "entity": {
+    "binary_sensor": {
+      "motion": {
+        "name": "Motion{suffix}"
+      },
+      "tamper": {
+        "name": "Video Tampering{suffix}"
+      },
+      "video_loss": {
+        "name": "Video Loss{suffix}"
+      },
+      "scene_change": {
+        "name": "Scene Change{suffix}"
+      },
+      "intrusion": {
+        "name": "Intrusion{suffix}"
+      },
+      "line_crossing": {
+        "name": "Line Crossing{suffix}"
+      },
+      "region_entrance": {
+        "name": "Region Entrance{suffix}"
+      },
+      "region_exiting": {
+        "name": "Region Exiting{suffix}"
+      },
+      "alarm_input": {
+        "name": "Alarm Input{suffix}"
+      },
+      "pir": {
+        "name": "PIR{suffix}"
+      },
+      "thermometry": {
+        "name": "Thermometry{suffix}"
+      }
+    },
+    "button": {
+      "up": {
+        "name": "Tilt up"
+      },
+      "down": {
+        "name": "Tilt down"
+      },
+      "left": {
+        "name": "Pan left"
+      },
+      "right": {
+        "name": "Pan right"
+      },
+      "zoom_in": {
+        "name": "Zoom in"
+      },
+      "zoom_out": {
+        "name": "Zoom out"
+      },
+      "stop": {
+        "name": "Stop"
+      },
+      "reboot": {
+        "name": "Reboot"
+      }
+    },
+    "camera": {
+      "stream_2": {
+        "name": "Sub stream"
+      },
+      "stream_3": {
+        "name": "Third stream"
+      },
+      "stream_4": {
+        "name": "Transcoded stream"
+      }
+    },
+    "event": {
+      "motion": {
+        "name": "Motion{suffix} event"
+      },
+      "tamper": {
+        "name": "Video Tampering{suffix} event"
+      },
+      "video_loss": {
+        "name": "Video Loss{suffix} event"
+      },
+      "scene_change": {
+        "name": "Scene Change{suffix} event"
+      },
+      "intrusion": {
+        "name": "Intrusion{suffix} event"
+      },
+      "line_crossing": {
+        "name": "Line Crossing{suffix} event"
+      },
+      "region_entrance": {
+        "name": "Region Entrance{suffix} event"
+      },
+      "region_exiting": {
+        "name": "Region Exiting{suffix} event"
+      },
+      "alarm_input": {
+        "name": "Alarm Input{suffix} event"
+      },
+      "pir": {
+        "name": "PIR{suffix} event"
+      },
+      "thermometry": {
+        "name": "Thermometry{suffix} event"
+      }
+    },
     "image": {
       "snapshot": {
         "name": "Snapshot"
+      }
+    },
+    "sensor": {
+      "codec_1": {
+        "name": "Main stream codec"
+      },
+      "codec_2": {
+        "name": "Sub stream codec"
+      },
+      "codec_3": {
+        "name": "Third stream codec"
+      },
+      "codec_4": {
+        "name": "Transcoded stream codec"
+      },
+      "alarm_protocol": {
+        "name": "Alarm server protocol"
+      },
+      "alarm_address": {
+        "name": "Alarm server address"
+      },
+      "alarm_port": {
+        "name": "Alarm server port"
+      },
+      "alarm_path": {
+        "name": "Alarm server path"
+      }
+    },
+    "switch": {
+      "motion": {
+        "name": "Motion{suffix} detection"
+      },
+      "tamper": {
+        "name": "Video Tampering{suffix} detection"
+      },
+      "video_loss": {
+        "name": "Video Loss{suffix} detection"
+      },
+      "scene_change": {
+        "name": "Scene Change{suffix} detection"
+      },
+      "intrusion": {
+        "name": "Intrusion{suffix} detection"
+      },
+      "line_crossing": {
+        "name": "Line Crossing{suffix} detection"
+      },
+      "region_entrance": {
+        "name": "Region Entrance{suffix} detection"
+      },
+      "region_exiting": {
+        "name": "Region Exiting{suffix} detection"
+      },
+      "alarm_input": {
+        "name": "Alarm Input{suffix} detection"
+      },
+      "pir": {
+        "name": "PIR{suffix} detection"
+      },
+      "thermometry": {
+        "name": "Thermometry{suffix} detection"
+      },
+      "holiday_mode": {
+        "name": "Holiday mode"
       }
     }
   },
   "services": {
     "reboot": {
       "name": "Reboot",
-      "description": "Restart a Hikvision device."
+      "description": "Restart the device.",
+      "fields": {
+        "device_id": {
+          "name": "Device",
+          "description": "Recorder or camera."
+        }
+      }
     },
     "ptz": {
-      "name": "PTZ move",
+      "name": "Move PTZ",
       "description": "Move a PTZ camera, or stop it.",
       "fields": {
+        "device_id": {
+          "name": "Device",
+          "description": "Recorder or camera."
+        },
         "direction": {
           "name": "Direction",
-          "description": "Where to move, or stop to halt continuous movement."
+          "description": "Where to move."
         },
         "speed": {
           "name": "Speed",
-          "description": "Movement speed from 1 to 100."
+          "description": "Percentage of full speed."
         },
         "duration": {
           "name": "Duration",
-          "description": "How long to move in milliseconds. Zero keeps moving until a stop command."
+          "description": "How long to keep moving, in milliseconds."
         }
       }
     },
     "isapi_request": {
       "name": "ISAPI request",
-      "description": "Send a hand written request to the device and return the answer.",
+      "description": "Send a request to the device ISAPI interface.",
       "fields": {
+        "device_id": {
+          "name": "Device",
+          "description": "Device to query."
+        },
         "method": {
-          "name": "HTTP method",
-          "description": "GET reads, PUT and POST change the device."
+          "name": "Method",
+          "description": "HTTP method."
         },
         "path": {
-          "name": "ISAPI path",
-          "description": "Path such as /ISAPI/System/deviceInfo."
+          "name": "Path",
+          "description": "Path below /ISAPI."
         },
         "payload": {
-          "name": "Request payload",
-          "description": "XML body for PUT and POST."
+          "name": "Payload",
+          "description": "XML body for POST and PUT."
         }
       }
     },
     "update_snapshot": {
-      "name": "Update snapshot",
-      "description": "Show a snapshot file that an automation saved to disk.",
+      "name": "Show snapshot",
+      "description": "Show an image file on a snapshot entity.",
       "fields": {
         "filename": {
-          "name": "Filename",
-          "description": "Full path of the file to display."
+          "name": "File",
+          "description": "Path of the image to show."
         }
+      }
+    }
+  },
+  "issues": {
+    "alarm_server_refused": {
+      "title": "The device refused the alert server",
+      "description": "The device at {host} did not accept the alert server settings, so detections are not pushed to Home Assistant. Check that the alert URL is reachable from the device, then reload the integration."
+    },
+    "no_alert_url": {
+      "title": "No address for the device to send alerts to",
+      "description": "Set an internal or external URL in Home Assistant, or fill in the alert URL in the integration options, so the device can deliver detections."
+    }
+  },
+  "device_automation": {
+    "trigger_type": {
+      "motion_detected": {
+        "name": "Motion detected",
+        "description": "The camera reports motion."
+      },
+      "tamper_detected": {
+        "name": "Video Tampering detected",
+        "description": "The camera reports video tampering."
+      },
+      "video_loss_detected": {
+        "name": "Video Loss detected",
+        "description": "The camera reports video loss."
+      },
+      "scene_change_detected": {
+        "name": "Scene Change detected",
+        "description": "The camera reports scene change."
+      },
+      "intrusion_detected": {
+        "name": "Intrusion detected",
+        "description": "The camera reports intrusion."
+      },
+      "line_crossing_detected": {
+        "name": "Line Crossing detected",
+        "description": "The camera reports line crossing."
+      },
+      "region_entrance_detected": {
+        "name": "Region Entrance detected",
+        "description": "The camera reports region entrance."
+      },
+      "region_exiting_detected": {
+        "name": "Region Exiting detected",
+        "description": "The camera reports region exiting."
+      },
+      "alarm_input_detected": {
+        "name": "Alarm Input detected",
+        "description": "The camera reports alarm input."
+      },
+      "pir_detected": {
+        "name": "PIR detected",
+        "description": "The camera reports pir."
+      },
+      "thermometry_detected": {
+        "name": "Thermometry detected",
+        "description": "The camera reports thermometry."
       }
     }
   }

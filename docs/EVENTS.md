@@ -103,6 +103,24 @@ action:
       entity_id: light.porch
 ```
 
+## Device triggers
+
+Every detection is also a device trigger, so an automation can start on the detection without
+naming an entity:
+
+```yaml
+trigger:
+  - platform: device
+    domain: hikvision_isapi
+    device_id: 8f2c...
+    type: motion_detected
+```
+
+The trigger types are the detection keys from the table above with `_detected` appended:
+`motion_detected`, `line_crossing_detected`, `intrusion_detected`, and so on. Alarm inputs are
+left out, because several inputs of one camera share the same type and a trigger could not
+say which one fired.
+
 ## Sensor behaviour
 
 A sensor turns on when an active alert arrives. It turns off in one of two ways:

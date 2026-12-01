@@ -11,8 +11,8 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from .alerts import alert_signal
 from .const import EVENT_KIND_BY_KEY
 from .entity import CameraScoped
+from .models import Alert, EventChannel
 from .models import Camera as CameraModel
-from .models import EventChannel
 from .runtime import HikvisionRuntime
 
 PARALLEL_UPDATES = 0
@@ -40,7 +40,8 @@ class DetectionSensor(CameraScoped, BinarySensorEntity):
         self.spec = spec
         self.kind = EVENT_KIND_BY_KEY[spec.key]
         suffix = f" {spec.io_port}" if spec.io_port else ""
-        self._attr_name = f"{self.kind.label}{suffix}"
+        self._attr_translation_key = self.kind.key
+        self._attr_translation_placeholders = {"suffix": suffix}
         self._attr_unique_id = f"{camera.serial}_{spec.key}{suffix.replace(' ', '_')}"
         self._attr_device_class = self.kind.device_class
         self._attr_is_on = False
@@ -56,7 +57,7 @@ class DetectionSensor(CameraScoped, BinarySensorEntity):
         )
 
     @callback
-    def _handle_alert(self, active: bool) -> None:
+    def _handle_alert(self, active: bool, _alert: Alert | None) -> None:
         """Apply one state change coming from the device."""
         if self._attr_is_on == active:
             return

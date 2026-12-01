@@ -4,6 +4,25 @@ All notable changes to this integration are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [semantic versioning](https://semver.org/).
 
+## [0.2.0] - 2026-12-01
+
+### Added
+
+- Entity names are translated. English and Greek are shipped, so the integration follows the
+  language set in Home Assistant.
+- The alert server registration is removed from the device when the entry is unloaded or
+  reloaded, instead of being left behind.
+- Problems that used to be log lines are now repairs: a device that refuses the alert server,
+  and a Home Assistant instance without a URL to receive alerts on.
+- A reconfigure flow, so the address or the account can be changed without deleting the entry.
+- Event entities for every detection, disabled by default, carrying the device event type and
+  the target.
+- Device triggers, so automations can start on "motion detected" without an entity id.
+
+### Changed
+
+- Entity names now come from `strings.json`, which is what makes the translations possible.
+
 ## [0.1.1] - 2026-12-01
 
 ### Changed

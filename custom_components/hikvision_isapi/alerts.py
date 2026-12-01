@@ -103,7 +103,7 @@ class AlertView(HomeAssistantView):
 
             active = alert.state != "inactive"
             signal = alert_signal(entry_id, camera.channel, key)
-            async_dispatcher_send(self.hass, signal, active)
+            async_dispatcher_send(self.hass, signal, active, alert)
 
             self.hass.bus.async_fire(
                 EVENT_FIRED,
@@ -131,7 +131,7 @@ class AlertView(HomeAssistantView):
         @callback
         def clear(_now: Any) -> None:
             self._pending.pop(signal, None)
-            async_dispatcher_send(self.hass, signal, False)
+            async_dispatcher_send(self.hass, signal, False, None)
 
         self._pending[signal] = async_call_later(self.hass, ALERT_CLEAR_SECONDS, clear)
 

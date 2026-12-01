@@ -19,6 +19,17 @@ to name the problem:
 | `riskPassword` | The password is too weak for this firmware |
 | `noPermission` | The account may not do this |
 
+## Check Repairs first
+
+**Settings → Repairs** carries the two problems that are worth acting on:
+
+| Repair | What it means |
+| --- | --- |
+| *No URL for device alerts* | Home Assistant does not know its own address, so the device has nowhere to post alerts. Set the internal or external URL in **Settings → System → Network**, then reload the entry. |
+| *The device refused the alert server* | The account may not change notifications, or the firmware rejected the address. The message names the device; check the account permissions, then reload. |
+
+Both repairs clear themselves on the next successful setup.
+
 ## Setup fails
 
 **"The device rejected the credentials"** — the user name or password is wrong, or the

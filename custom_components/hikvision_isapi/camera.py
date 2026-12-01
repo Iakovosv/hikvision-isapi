@@ -44,7 +44,10 @@ class CameraView(CameraScoped, Camera):
         CameraScoped.__init__(self, runtime, camera)
         self.stream_info = stream
         self._attr_unique_id = f"{camera.serial}_{stream.id}"
-        self._attr_name = None if stream.index == 1 else stream.label
+        if stream.index == 1:
+            self._attr_name = None
+        else:
+            self._attr_translation_key = f"stream_{stream.index}"
         self._attr_brand = camera.model or None
         self._attr_model = camera.model or None
 

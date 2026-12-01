@@ -17,6 +17,7 @@ DEFAULT_RTSP_PORT: Final = 554
 DEFAULT_TIMEOUT: Final = 20
 DEFAULT_SCAN_INTERVAL: Final = 60
 ALERT_CLEAR_SECONDS: Final = 10
+UNLOAD_TIMEOUT: Final = 10
 
 ALERT_PATH: Final = "/api/hikvision_isapi/alert"
 EVENT_FIRED: Final = f"{DOMAIN}_event"

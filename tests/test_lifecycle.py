@@ -1,0 +1,276 @@
+"""Lifecycle behaviour: alert host cleanup, repairs, reconfigure, events, triggers."""
+
+from __future__ import annotations
+
+import json
+import pathlib
+from datetime import timedelta
+from unittest.mock import patch
+
+import pytest
+from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_USERNAME, CONF_VERIFY_SSL
+from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import issue_registry as ir
+from homeassistant.util import dt as dt_util
+from pytest_homeassistant_custom_component.common import MockConfigEntry, async_fire_time_changed
+
+from custom_components.hikvision_isapi.const import ALERT_CLEAR_SECONDS, DOMAIN, EVENT_KINDS
+from custom_components.hikvision_isapi.device_trigger import async_get_triggers
+
+from .conftest import ALERT_DOCUMENT, DEVICE_INFO, FakeClient
+
+ENTRY_DATA = {
+    CONF_HOST: "192.168.1.100",
+    CONF_USERNAME: "admin",
+    CONF_PASSWORD: "secret",
+    CONF_VERIFY_SSL: True,
+    "rtsp_port": 554,
+    "alarm_server": True,
+}
+
+ALERT_URL = "http://homeassistant.local:8123/api/hikvision_isapi/alert"
+
+
+@pytest.fixture
+def custom_integrations(enable_custom_integrations):
+    """Enable the local integration directory."""
+    return enable_custom_integrations
+
+
+async def _setup(hass, *, base_url: str | None = "http://homeassistant.local:8123", client: FakeClient | None = None):
+    """Add the entry and set it up against a fake device."""
+    hass.config.external_url = base_url
+    hass.config.internal_url = base_url
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        data=dict(ENTRY_DATA),
+        unique_id="DS-7608NXI0120260101",
+        title="Test NVR",
+    )
+    entry.add_to_hass(hass)
+
+    device = client or FakeClient(hass, "http://192.168.1.100", "admin", "secret")
+    with patch("custom_components.hikvision_isapi.IsapiClient", lambda *args, **kwargs: device):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+    return entry, device
+
+
+def _host_puts(client: FakeClient) -> list[str]:
+    return [document for path, document in client.writes if path == "Event/notification/httpHosts"]
+
+
+async def test_unload_removes_only_our_alarm_host(hass, custom_integrations):
+    entry, client = await _setup(hass)
+    assert ALERT_URL in _host_puts(client)[-1]
+
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()
+
+    puts = _host_puts(client)
+    assert len(puts) == 2, "setup registers the host, unload removes it"
+    assert ALERT_URL not in puts[-1]
+    assert "/old/hook" in puts[-1], "the host the device already had is left alone"
+
+
+async def test_unload_does_not_write_when_nothing_to_remove(hass, custom_integrations):
+    entry, client = await _setup(hass)
+    client.documents["Event/notification/httpHosts"] = client.documents["Event/notification/httpHosts"].replace(
+        ALERT_URL, "/someone/else"
+    )
+    before = len(_host_puts(client))
+
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert len(_host_puts(client)) == before
+
+
+async def test_unload_survives_an_unreachable_device(hass, custom_integrations):
+    entry, client = await _setup(hass)
+
+    async def refuse(path, data):
+        raise OSError("device is gone")
+
+    client.put = refuse
+
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()
+
+
+async def test_missing_url_raises_a_repair(hass, custom_integrations):
+    entry, _ = await _setup(hass, base_url=None)
+
+    issue = ir.async_get(hass).async_get_issue(DOMAIN, f"no_alert_url_{entry.entry_id}")
+    assert issue is not None
+    assert issue.severity == ir.IssueSeverity.WARNING
+    assert issue.translation_key == "no_alert_url"
+
+
+async def test_refused_alarm_host_raises_a_repair(hass, custom_integrations):
+    client = FakeClient(hass, "http://192.168.1.100", "admin", "secret")
+    client.reject_hosts = True
+    entry, _ = await _setup(hass, client=client)
+
+    issue = ir.async_get(hass).async_get_issue(DOMAIN, f"alarm_server_refused_{entry.entry_id}")
+    assert issue is not None
+    assert issue.translation_key == "alarm_server_refused"
+    assert issue.translation_placeholders == {"host": "http://192.168.1.100"}
+
+
+async def test_repair_is_cleared_when_the_device_accepts(hass, custom_integrations):
+    client = FakeClient(hass, "http://192.168.1.100", "admin", "secret")
+    client.reject_hosts = True
+    entry, _ = await _setup(hass, client=client)
+    assert ir.async_get(hass).async_get_issue(DOMAIN, f"alarm_server_refused_{entry.entry_id}") is not None
+
+    client.reject_hosts = False
+    with patch("custom_components.hikvision_isapi.IsapiClient", lambda *args, **kwargs: client):
+        assert await hass.config_entries.async_reload(entry.entry_id)
+        await hass.async_block_till_done()
+
+    assert ir.async_get(hass).async_get_issue(DOMAIN, f"alarm_server_refused_{entry.entry_id}") is None
+
+
+async def test_unload_clears_its_repairs(hass, custom_integrations):
+    entry, _ = await _setup(hass, base_url=None)
+    assert ir.async_get(hass).async_get_issue(DOMAIN, f"no_alert_url_{entry.entry_id}") is not None
+
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert ir.async_get(hass).async_get_issue(DOMAIN, f"no_alert_url_{entry.entry_id}") is None
+
+
+async def test_reconfigure_updates_the_entry(hass, custom_integrations):
+    entry, client = await _setup(hass)
+
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": "reconfigure", "entry_id": entry.entry_id}
+    )
+    assert result["type"] == "form"
+    assert result["step_id"] == "reconfigure"
+
+    with patch("custom_components.hikvision_isapi.config_flow.IsapiClient", lambda *args, **kwargs: client):
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"],
+            {CONF_HOST: "192.168.1.200", CONF_USERNAME: "installer", CONF_PASSWORD: "fresh", CONF_VERIFY_SSL: True},
+        )
+    await hass.async_block_till_done()
+
+    assert result["type"] == "abort"
+    assert result["reason"] == "reconfigure_successful"
+    assert entry.data[CONF_HOST] == "192.168.1.200"
+    assert entry.data[CONF_USERNAME] == "installer"
+    assert entry.data[CONF_PASSWORD] == "fresh"
+
+
+async def test_reconfigure_refuses_a_different_device(hass, custom_integrations):
+    entry, client = await _setup(hass)
+    client.documents["System/deviceInfo"] = DEVICE_INFO.replace("DS-7608NXI0120260101", "DS-7608NXI0199999999")
+
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": "reconfigure", "entry_id": entry.entry_id}
+    )
+    with patch("custom_components.hikvision_isapi.config_flow.IsapiClient", lambda *args, **kwargs: client):
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"],
+            {CONF_HOST: "192.168.1.200", CONF_USERNAME: "admin", CONF_PASSWORD: "secret", CONF_VERIFY_SSL: True},
+        )
+    await hass.async_block_till_done()
+
+    assert result["type"] == "abort"
+    assert result["reason"] == "unique_id_mismatch"
+    assert entry.data[CONF_HOST] == "192.168.1.100"
+
+
+async def test_device_triggers_are_listed_for_a_camera(hass, custom_integrations):
+    await _setup(hass)
+    device = dr.async_get(hass).async_get_device(identifiers={(DOMAIN, "DS-2CD2146G2-ISU20200101")})
+
+    triggers = await async_get_triggers(hass, device.id)
+    by_type = {trigger["type"]: trigger for trigger in triggers}
+
+    assert "motion_detected" in by_type
+    assert "intrusion_detected" in by_type
+    assert by_type["motion_detected"]["entity_id"] == "binary_sensor.front_door_motion"
+    assert by_type["motion_detected"]["domain"] == DOMAIN
+
+
+async def test_event_entity_is_disabled_by_default(hass, custom_integrations):
+    await _setup(hass)
+    registry = er.async_get(hass)
+    entry = registry.async_get("event.front_door_motion_event")
+
+    assert entry is not None
+    assert entry.disabled_by == er.RegistryEntryDisabler.INTEGRATION
+
+
+async def test_event_entity_fires_on_an_alert(hass, custom_integrations, hass_client):
+    entry, _ = await _setup(hass)
+    registry = er.async_get(hass)
+    registry.async_update_entity("event.front_door_motion_event", disabled_by=None)
+    await hass.async_block_till_done()
+
+    client_device = entry.runtime_data.hub.client
+    with patch("custom_components.hikvision_isapi.IsapiClient", lambda *args, **kwargs: client_device):
+        assert await hass.config_entries.async_reload(entry.entry_id)
+        await hass.async_block_till_done()
+
+    client = await hass_client()
+    await client.post(
+        "/api/hikvision_isapi/alert",
+        data=ALERT_DOCUMENT,
+        headers={"Content-Type": "application/xml"},
+    )
+    await hass.async_block_till_done()
+
+    state = hass.states.get("event.front_door_motion_event")
+    assert state is not None
+    assert state.attributes["event_type"] == "detected"
+    assert state.attributes["device_event"] == "VMD"
+
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=ALERT_CLEAR_SECONDS + 1))
+    await hass.async_block_till_done()
+    assert hass.states.get("event.front_door_motion_event").attributes["event_type"] == "cleared"
+
+
+def test_translations_cover_every_generated_name():
+    base = pathlib.Path("custom_components/hikvision_isapi")
+    strings = json.loads((base / "strings.json").read_text())
+    entity = strings["entity"]
+
+    for kind in EVENT_KINDS:
+        assert kind.key in entity["binary_sensor"], kind.key
+        assert kind.key in entity["switch"], kind.key
+        assert kind.key in entity["event"], kind.key
+
+    for index in (2, 3, 4):
+        assert f"stream_{index}" in entity["camera"]
+    for index in (1, 2, 3, 4):
+        assert f"codec_{index}" in entity["sensor"]
+    for key in ("alarm_protocol", "alarm_address", "alarm_port", "alarm_path"):
+        assert key in entity["sensor"]
+    assert entity["switch"]["holiday_mode"]["name"]
+    assert entity["button"]["reboot"]["name"]
+    for direction in ("up", "down", "left", "right", "zoom_in", "zoom_out", "stop"):
+        assert direction in entity["button"]
+
+    for kind in EVENT_KINDS:
+        assert f"{kind.key}_detected" in strings["device_automation"]["trigger_type"]
+
+
+def test_greek_translation_matches_the_english_structure():
+    base = pathlib.Path("custom_components/hikvision_isapi")
+    english = json.loads((base / "translations" / "en.json").read_text())
+    greek = json.loads((base / "translations" / "el.json").read_text())
+
+    def shape(node):
+        if isinstance(node, dict):
+            return {key: shape(value) for key, value in node.items()}
+        return None
+
+    assert shape(english) == shape(greek)
+    assert greek["config"]["step"]["user"]["title"] != english["config"]["step"]["user"]["title"]
+    assert greek["entity"]["binary_sensor"]["motion"]["name"] == "Κίνηση{suffix}"

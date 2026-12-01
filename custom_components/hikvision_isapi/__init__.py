@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 
 from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_USERNAME, CONF_VERIFY_SSL, Platform
@@ -10,10 +11,19 @@ from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
 
 from .alerts import AlertView
 from .api import IsapiAuthError, IsapiClient, IsapiError
-from .const import ALERT_PATH, CONF_ALARM_SERVER, CONF_ALERT_URL, CONF_RTSP_PORT, DEFAULT_RTSP_PORT, DOMAIN
+from .const import (
+    ALERT_PATH,
+    CONF_ALARM_SERVER,
+    CONF_ALERT_URL,
+    CONF_RTSP_PORT,
+    DEFAULT_RTSP_PORT,
+    DOMAIN,
+    UNLOAD_TIMEOUT,
+)
 from .coordinator import HikvisionCoordinator
 from .device import async_register_devices
 from .hub import HikvisionHub
+from .issues import async_clear_alarm_issues, async_raise_alarm_server_refused, async_raise_no_alert_url
 from .runtime import HikvisionConfigEntry, HikvisionRuntime
 from .services import async_register_services, async_unregister_services
 
@@ -23,6 +33,7 @@ PLATFORMS: list[Platform] = [
     Platform.BINARY_SENSOR,
     Platform.BUTTON,
     Platform.CAMERA,
+    Platform.EVENT,
     Platform.IMAGE,
     Platform.SENSOR,
     Platform.SWITCH,
@@ -78,17 +89,62 @@ async def async_setup_entry(hass: HomeAssistant, entry: HikvisionConfigEntry) ->
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: HikvisionConfigEntry) -> bool:
-    """Unload a config entry."""
+    """Unload a config entry and give the device its alert host list back."""
     unloaded = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
     if not unloaded:
         return False
 
+    hub = entry.runtime_data.hub
+    await _async_release_alarm_server(hass, entry, hub)
+
     hass.data.get(DOMAIN, {}).pop(entry.entry_id, None)
-    await entry.runtime_data.hub.client.close()
+    async_clear_alarm_issues(hass, entry.entry_id)
+    await hub.client.close()
 
     if not hass.data.get(DOMAIN):
         async_unregister_services(hass)
     return True
+
+
+async def _async_release_alarm_server(hass: HomeAssistant, entry: HikvisionConfigEntry, hub: HikvisionHub) -> None:
+    """Remove this instance from the alert hosts the device knows.
+
+    Best effort: an unload must never fail because a device is unreachable.
+    """
+    if not _alarm_server_enabled(entry):
+        return
+
+    callback = _alert_callback_url(hass, entry)
+    if callback is None:
+        return
+
+    try:
+        async with asyncio.timeout(UNLOAD_TIMEOUT):
+            await hub.async_remove_alarm_host(callback)
+    except Exception as err:  # noqa: BLE001 - an unload must never fail on a device error
+        _LOGGER.debug("Could not remove the alarm host from %s: %s", hub.client.host, err)
+
+
+def _alarm_server_enabled(entry: HikvisionConfigEntry) -> bool:
+    """Whether the entry asked to register this instance as an alert host."""
+    return bool(entry.options.get(CONF_ALARM_SERVER, entry.data.get(CONF_ALARM_SERVER, True)))
+
+
+def _alert_callback_url(hass: HomeAssistant, entry: HikvisionConfigEntry) -> str | None:
+    """Build the URL a device should post alerts to, if there is a usable base."""
+    base_url = (
+        entry.options.get(CONF_ALERT_URL)
+        or entry.data.get(CONF_ALERT_URL)
+        or hass.config.external_url
+        or hass.config.internal_url
+    )
+    if not base_url:
+        return None
+
+    callback = base_url.rstrip("/")
+    if not callback.endswith(ALERT_PATH):
+        callback = f"{callback}{ALERT_PATH}"
+    return callback
 
 
 async def _async_reload_entry(hass: HomeAssistant, entry: HikvisionConfigEntry) -> None:
@@ -98,27 +154,26 @@ async def _async_reload_entry(hass: HomeAssistant, entry: HikvisionConfigEntry) 
 
 async def _async_configure_alarm_server(hass: HomeAssistant, entry: HikvisionConfigEntry, hub: HikvisionHub) -> None:
     """Point the device at this Home Assistant instance."""
-    base_url = (
-        entry.options.get(CONF_ALERT_URL)
-        or entry.data.get(CONF_ALERT_URL)
-        or hass.config.external_url
-        or hass.config.internal_url
-    )
-    if not base_url:
-        _LOGGER.warning(
-            "Set an internal or external URL in Home Assistant so %s can deliver event notifications",
-            hub.client.host,
-        )
+    if not _alarm_server_enabled(entry):
+        async_clear_alarm_issues(hass, entry.entry_id)
         return
 
-    callback = base_url.rstrip("/")
-    if not callback.endswith(ALERT_PATH):
-        callback = f"{callback}{ALERT_PATH}"
+    callback = _alert_callback_url(hass, entry)
+    if callback is None:
+        _LOGGER.debug("No Home Assistant URL is set, so %s has no alert address to use", hub.client.host)
+        async_raise_no_alert_url(hass, entry.entry_id)
+        return
+
     try:
         configured = await hub.async_configure_alarm_server(callback)
     except IsapiError as err:
-        _LOGGER.warning("Could not register %s as alarm server: %s", callback, err)
+        _LOGGER.debug("Could not register %s as alarm server: %s", callback, err)
+        async_raise_alarm_server_refused(hass, entry.entry_id, hub.client.host)
         return
 
     if not configured:
-        _LOGGER.warning("Device %s refused the alarm server configuration", hub.client.host)
+        _LOGGER.debug("Device %s refused the alarm server configuration", hub.client.host)
+        async_raise_alarm_server_refused(hass, entry.entry_id, hub.client.host)
+        return
+
+    async_clear_alarm_issues(hass, entry.entry_id)

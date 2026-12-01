@@ -1,0 +1,363 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Σύνδεση με τη συσκευή",
+        "description": "Δώσε τη διεύθυνση και έναν λογαριασμό που επιτρέπεται να χρησιμοποιεί το ISAPI.",
+        "data": {
+          "host": "Διεύθυνση ή IP",
+          "username": "Όνομα χρήστη",
+          "password": "Κωδικός",
+          "verify_ssl": "Επαλήθευση πιστοποιητικού TLS",
+          "rtsp_port": "Θύρα RTSP",
+          "alarm_server": "Εγγραφή του Home Assistant ως διακομιστή ειδοποιήσεων",
+          "alert_url": "URL ειδοποιήσεων (κενό = χρήση του URL του Home Assistant)"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Επαναπιστοποίηση",
+        "description": "Η συσκευή στο {host} δεν δέχεται πλέον τον αποθηκευμένο κωδικό.",
+        "data": {
+          "password": "Κωδικός"
+        }
+      },
+      "reconfigure": {
+        "title": "Ενημέρωση σύνδεσης",
+        "description": "Άλλαξε τη διεύθυνση ή τον λογαριασμό με τον οποίο συνδέεται η εφαρμογή.",
+        "data": {
+          "host": "Διεύθυνση ή IP",
+          "username": "Όνομα χρήστη",
+          "password": "Κωδικός",
+          "verify_ssl": "Επαλήθευση πιστοποιητικού TLS"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Δεν ήταν δυνατή η σύνδεση με τη συσκευή",
+      "invalid_auth": "Η συσκευή απέρριψε τα στοιχεία",
+      "unknown": "Απροσδόκητο σφάλμα"
+    },
+    "abort": {
+      "already_configured": "Αυτή η συσκευή είναι ήδη ρυθμισμένη",
+      "reauth_successful": "Τα στοιχεία σύνδεσης ενημερώθηκαν",
+      "reauth_failed": "Δεν βρέθηκε η καταχώριση",
+      "reconfigure_successful": "Η σύνδεση ενημερώθηκε",
+      "unique_id_mismatch": "Σε αυτή τη διεύθυνση απαντά άλλη συσκευή",
+      "entry_not_found": "Η καταχώριση δεν υπάρχει πλέον. Προσθέστε ξανά τη συσκευή."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Επιλογές",
+        "data": {
+          "rtsp_port": "Θύρα RTSP",
+          "alarm_server": "Εγγραφή του Home Assistant ως διακομιστή ειδοποιήσεων",
+          "alert_url": "URL ειδοποιήσεων (κενό = χρήση του URL του Home Assistant)"
+        }
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "motion": {
+        "name": "Κίνηση{suffix}"
+      },
+      "tamper": {
+        "name": "Παραβίαση κάμερας{suffix}"
+      },
+      "video_loss": {
+        "name": "Απώλεια εικόνας{suffix}"
+      },
+      "scene_change": {
+        "name": "Αλλαγή σκηνής{suffix}"
+      },
+      "intrusion": {
+        "name": "Παραβίαση περιοχής{suffix}"
+      },
+      "line_crossing": {
+        "name": "Διέλευση γραμμής{suffix}"
+      },
+      "region_entrance": {
+        "name": "Είσοδος περιοχής{suffix}"
+      },
+      "region_exiting": {
+        "name": "Έξοδος περιοχής{suffix}"
+      },
+      "alarm_input": {
+        "name": "Είσοδος συναγερμού{suffix}"
+      },
+      "pir": {
+        "name": "Ανιχνευτής PIR{suffix}"
+      },
+      "thermometry": {
+        "name": "Θερμομέτρηση{suffix}"
+      }
+    },
+    "button": {
+      "up": {
+        "name": "Κλίση πάνω"
+      },
+      "down": {
+        "name": "Κλίση κάτω"
+      },
+      "left": {
+        "name": "Στροφή αριστερά"
+      },
+      "right": {
+        "name": "Στροφή δεξιά"
+      },
+      "zoom_in": {
+        "name": "Μεγέθυνση"
+      },
+      "zoom_out": {
+        "name": "Σμίκρυνση"
+      },
+      "stop": {
+        "name": "Στοπ"
+      },
+      "reboot": {
+        "name": "Επανεκκίνηση"
+      }
+    },
+    "camera": {
+      "stream_2": {
+        "name": "Δευτερεύουσα ροή"
+      },
+      "stream_3": {
+        "name": "Τρίτη ροή"
+      },
+      "stream_4": {
+        "name": "Ροή μετατροπής"
+      }
+    },
+    "event": {
+      "motion": {
+        "name": "Συμβάν: Κίνηση{suffix}"
+      },
+      "tamper": {
+        "name": "Συμβάν: Παραβίαση κάμερας{suffix}"
+      },
+      "video_loss": {
+        "name": "Συμβάν: Απώλεια εικόνας{suffix}"
+      },
+      "scene_change": {
+        "name": "Συμβάν: Αλλαγή σκηνής{suffix}"
+      },
+      "intrusion": {
+        "name": "Συμβάν: Παραβίαση περιοχής{suffix}"
+      },
+      "line_crossing": {
+        "name": "Συμβάν: Διέλευση γραμμής{suffix}"
+      },
+      "region_entrance": {
+        "name": "Συμβάν: Είσοδος περιοχής{suffix}"
+      },
+      "region_exiting": {
+        "name": "Συμβάν: Έξοδος περιοχής{suffix}"
+      },
+      "alarm_input": {
+        "name": "Συμβάν: Είσοδος συναγερμού{suffix}"
+      },
+      "pir": {
+        "name": "Συμβάν: Ανιχνευτής PIR{suffix}"
+      },
+      "thermometry": {
+        "name": "Συμβάν: Θερμομέτρηση{suffix}"
+      }
+    },
+    "image": {
+      "snapshot": {
+        "name": "Στιγμιότυπο"
+      }
+    },
+    "sensor": {
+      "codec_1": {
+        "name": "Κωδικοποίηση κύριας ροής"
+      },
+      "codec_2": {
+        "name": "Κωδικοποίηση δευτερεύουσας ροής"
+      },
+      "codec_3": {
+        "name": "Κωδικοποίηση τρίτης ροής"
+      },
+      "codec_4": {
+        "name": "Κωδικοποίηση ροής μετατροπής"
+      },
+      "alarm_protocol": {
+        "name": "Πρωτόκολλο διακομιστή ειδοποιήσεων"
+      },
+      "alarm_address": {
+        "name": "Διεύθυνση διακομιστή ειδοποιήσεων"
+      },
+      "alarm_port": {
+        "name": "Θύρα διακομιστή ειδοποιήσεων"
+      },
+      "alarm_path": {
+        "name": "Διαδρομή διακομιστή ειδοποιήσεων"
+      }
+    },
+    "switch": {
+      "motion": {
+        "name": "Ανίχνευση: Κίνηση{suffix}"
+      },
+      "tamper": {
+        "name": "Ανίχνευση: Παραβίαση κάμερας{suffix}"
+      },
+      "video_loss": {
+        "name": "Ανίχνευση: Απώλεια εικόνας{suffix}"
+      },
+      "scene_change": {
+        "name": "Ανίχνευση: Αλλαγή σκηνής{suffix}"
+      },
+      "intrusion": {
+        "name": "Ανίχνευση: Παραβίαση περιοχής{suffix}"
+      },
+      "line_crossing": {
+        "name": "Ανίχνευση: Διέλευση γραμμής{suffix}"
+      },
+      "region_entrance": {
+        "name": "Ανίχνευση: Είσοδος περιοχής{suffix}"
+      },
+      "region_exiting": {
+        "name": "Ανίχνευση: Έξοδος περιοχής{suffix}"
+      },
+      "alarm_input": {
+        "name": "Ανίχνευση: Είσοδος συναγερμού{suffix}"
+      },
+      "pir": {
+        "name": "Ανίχνευση: Ανιχνευτής PIR{suffix}"
+      },
+      "thermometry": {
+        "name": "Ανίχνευση: Θερμομέτρηση{suffix}"
+      },
+      "holiday_mode": {
+        "name": "Λειτουργία διακοπών"
+      }
+    }
+  },
+  "services": {
+    "reboot": {
+      "name": "Επανεκκίνηση",
+      "description": "Επανεκκινεί τη συσκευή.",
+      "fields": {
+        "device_id": {
+          "name": "Συσκευή",
+          "description": "Καταγραφέας ή κάμερα."
+        }
+      }
+    },
+    "ptz": {
+      "name": "Μετακίνηση PTZ",
+      "description": "Μετακινεί μια κάμερα PTZ ή τη σταματά.",
+      "fields": {
+        "device_id": {
+          "name": "Συσκευή",
+          "description": "Καταγραφέας ή κάμερα."
+        },
+        "direction": {
+          "name": "Κατεύθυνση",
+          "description": "Πού να κινηθεί."
+        },
+        "speed": {
+          "name": "Ταχύτητα",
+          "description": "Ποσοστό της μέγιστης ταχύτητας."
+        },
+        "duration": {
+          "name": "Διάρκεια",
+          "description": "Για πόσο να κινείται, σε χιλιοστά του δευτερολέπτου."
+        }
+      }
+    },
+    "isapi_request": {
+      "name": "Αίτημα ISAPI",
+      "description": "Στέλνει αίτημα στη διεπαφή ISAPI της συσκευής.",
+      "fields": {
+        "device_id": {
+          "name": "Συσκευή",
+          "description": "Συσκευή που θα ρωτηθεί."
+        },
+        "method": {
+          "name": "Μέθοδος",
+          "description": "Μέθοδος HTTP."
+        },
+        "path": {
+          "name": "Διαδρομή",
+          "description": "Διαδρομή κάτω από το /ISAPI."
+        },
+        "payload": {
+          "name": "Περιεχόμενο",
+          "description": "Σώμα XML για POST και PUT."
+        }
+      }
+    },
+    "update_snapshot": {
+      "name": "Εμφάνιση στιγμιότυπου",
+      "description": "Δείχνει ένα αρχείο εικόνας σε entity στιγμιότυπου.",
+      "fields": {
+        "filename": {
+          "name": "Αρχείο",
+          "description": "Διαδρομή της εικόνας."
+        }
+      }
+    }
+  },
+  "issues": {
+    "alarm_server_refused": {
+      "title": "Η συσκευή απέρριψε τον διακομιστή ειδοποιήσεων",
+      "description": "Η συσκευή στο {host} δεν δέχτηκε τις ρυθμίσεις διακομιστή ειδοποιήσεων, οπότε οι ανιχνεύσεις δεν φτάνουν στο Home Assistant. Έλεγξε ότι το URL ειδοποιήσεων είναι προσβάσιμο από τη συσκευή και κάνε επαναφόρτωση της εφαρμογής."
+    },
+    "no_alert_url": {
+      "title": "Λείπει διεύθυνση για τις ειδοποιήσεις",
+      "description": "Όρισε εσωτερικό ή εξωτερικό URL στο Home Assistant, ή συμπλήρωσε το «URL ειδοποιήσεων» στις επιλογές της εφαρμογής, ώστε η συσκευή να στέλνει τις ανιχνεύσεις."
+    }
+  },
+  "device_automation": {
+    "trigger_type": {
+      "motion_detected": {
+        "name": "Ανιχνεύθηκε: Κίνηση",
+        "description": "Η κάμερα αναφέρει κίνηση."
+      },
+      "tamper_detected": {
+        "name": "Ανιχνεύθηκε: Παραβίαση κάμερας",
+        "description": "Η κάμερα αναφέρει παραβίαση κάμερας."
+      },
+      "video_loss_detected": {
+        "name": "Ανιχνεύθηκε: Απώλεια εικόνας",
+        "description": "Η κάμερα αναφέρει απώλεια εικόνας."
+      },
+      "scene_change_detected": {
+        "name": "Ανιχνεύθηκε: Αλλαγή σκηνής",
+        "description": "Η κάμερα αναφέρει αλλαγή σκηνής."
+      },
+      "intrusion_detected": {
+        "name": "Ανιχνεύθηκε: Παραβίαση περιοχής",
+        "description": "Η κάμερα αναφέρει παραβίαση περιοχής."
+      },
+      "line_crossing_detected": {
+        "name": "Ανιχνεύθηκε: Διέλευση γραμμής",
+        "description": "Η κάμερα αναφέρει διέλευση γραμμής."
+      },
+      "region_entrance_detected": {
+        "name": "Ανιχνεύθηκε: Είσοδος περιοχής",
+        "description": "Η κάμερα αναφέρει είσοδος περιοχής."
+      },
+      "region_exiting_detected": {
+        "name": "Ανιχνεύθηκε: Έξοδος περιοχής",
+        "description": "Η κάμερα αναφέρει έξοδος περιοχής."
+      },
+      "alarm_input_detected": {
+        "name": "Ανιχνεύθηκε: Είσοδος συναγερμού",
+        "description": "Η κάμερα αναφέρει είσοδος συναγερμού."
+      },
+      "pir_detected": {
+        "name": "Ανιχνεύθηκε: Ανιχνευτής PIR",
+        "description": "Η κάμερα αναφέρει ανιχνευτής pir."
+      },
+      "thermometry_detected": {
+        "name": "Ανιχνεύθηκε: Θερμομέτρηση",
+        "description": "Η κάμερα αναφέρει θερμομέτρηση."
+      }
+    }
+  }
+}

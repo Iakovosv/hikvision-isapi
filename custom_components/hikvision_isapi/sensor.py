@@ -17,10 +17,10 @@ from .runtime import HikvisionRuntime
 PARALLEL_UPDATES = 0
 
 ALARM_HOST_FIELDS = {
-    "protocol_type": ("Alarm server protocol", "mdi:protocol"),
-    "address": ("Alarm server address", "mdi:ip-network"),
-    "port_no": ("Alarm server port", "mdi:ip-network"),
-    "path": ("Alarm server path", "mdi:link"),
+    "protocol_type": ("alarm_protocol", "mdi:protocol"),
+    "address": ("alarm_address", "mdi:ip-network"),
+    "port_no": ("alarm_port", "mdi:ip-network"),
+    "path": ("alarm_path", "mdi:link"),
 }
 
 
@@ -82,7 +82,7 @@ class CodecSensor(CameraScoped, SensorEntity):
         """Initialise the sensor."""
         CameraScoped.__init__(self, runtime, camera)
         self.stream = stream
-        self._attr_name = f"{stream.label} codec"
+        self._attr_translation_key = f"codec_{stream.index}"
         self._attr_unique_id = f"{camera.serial}_{stream.id}_codec"
 
     @property
@@ -112,8 +112,8 @@ class AlarmHostSensor(RootScoped, CoordinatorEntity, SensorEntity):
         CoordinatorEntity.__init__(self, runtime.coordinator)
         RootScoped.__init__(self, runtime)
         self.field = field
-        label, icon = ALARM_HOST_FIELDS[field]
-        self._attr_name = label
+        key, icon = ALARM_HOST_FIELDS[field]
+        self._attr_translation_key = key
         self._attr_icon = icon
         self._attr_unique_id = f"{runtime.hub.serial}_alarm_host_{field}"
 

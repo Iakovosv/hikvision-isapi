@@ -568,6 +568,32 @@ class HikvisionHub:
         self._remember_alarm_host(hosts[-1])
         return True
 
+    async def async_remove_alarm_host(self, callback_url: str) -> bool:
+        """Take this Home Assistant instance back out of the device's alert hosts.
+
+        Called when the entry is unloaded, so a device never keeps posting to an
+        address that no longer listens.
+        """
+        try:
+            data = await self.client.get("Event/notification/httpHosts")
+        except IsapiError:
+            return False
+
+        hosts = as_list(dig(data, "HttpHostNotificationList.HttpHostNotification", []))
+        hosts = [host for host in hosts if isinstance(host, dict)]
+        remaining = [host for host in hosts if not str(host.get("url", "")).startswith(callback_url)]
+        if len(remaining) == len(hosts):
+            self.alarm_host = None
+            return False
+
+        self.alarm_host = None
+        if not remaining:
+            # Some devices reject an empty list; leaving one foreign host alone is
+            # better than breaking their configuration.
+            return False
+        await self.client.put("Event/notification/httpHosts", self._hosts_document(remaining))
+        return True
+
     def _remember_alarm_host(self, host: dict) -> None:
         """Keep the registered alarm host so it can be shown as diagnostic state."""
         self.alarm_host = {

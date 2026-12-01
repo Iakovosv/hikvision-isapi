@@ -22,13 +22,13 @@ _LOGGER = logging.getLogger(__name__)
 PARALLEL_UPDATES = 1
 
 PTZ_BUTTONS = {
-    "up": ("Tilt up", "mdi:arrow-up-bold"),
-    "down": ("Tilt down", "mdi:arrow-down-bold"),
-    "left": ("Pan left", "mdi:arrow-left-bold"),
-    "right": ("Pan right", "mdi:arrow-right-bold"),
-    "zoom_in": ("Zoom in", "mdi:magnify-plus"),
-    "zoom_out": ("Zoom out", "mdi:magnify-minus"),
-    "stop": ("Stop", "mdi:stop"),
+    "up": "mdi:arrow-up-bold",
+    "down": "mdi:arrow-down-bold",
+    "left": "mdi:arrow-left-bold",
+    "right": "mdi:arrow-right-bold",
+    "zoom_in": "mdi:magnify-plus",
+    "zoom_out": "mdi:magnify-minus",
+    "stop": "mdi:stop",
 }
 
 
@@ -49,7 +49,7 @@ class RebootButton(RootScoped, ButtonEntity):
     """Restart the device."""
 
     _attr_has_entity_name = True
-    _attr_name = "Reboot"
+    _attr_translation_key = "reboot"
     _attr_icon = "mdi:restart"
     _attr_entity_category = EntityCategory.CONFIG
     _attr_should_poll = False
@@ -78,9 +78,8 @@ class PtzButton(CameraScoped, ButtonEntity):
         """Initialise the button."""
         CameraScoped.__init__(self, runtime, camera)
         self.direction = direction
-        label, icon = PTZ_BUTTONS[direction]
-        self._attr_name = label
-        self._attr_icon = icon
+        self._attr_translation_key = direction
+        self._attr_icon = PTZ_BUTTONS[direction]
         self._attr_unique_id = f"{camera.serial}_ptz_{direction}"
 
     async def async_press(self) -> None:

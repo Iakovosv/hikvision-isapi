@@ -49,7 +49,8 @@ class DetectionSwitch(CameraScoped, CoordinatorEntity, SwitchEntity):
         self.spec = spec
         self.kind = EVENT_KIND_BY_KEY[spec.key]
         suffix = f" {spec.io_port}" if spec.io_port else ""
-        self._attr_name = f"{self.kind.label}{suffix} detection"
+        self._attr_translation_key = self.kind.key
+        self._attr_translation_placeholders = {"suffix": suffix}
         self._attr_unique_id = f"{camera.serial}_{spec.key}{suffix.replace(' ', '_')}_enabled"
         self._attr_icon = "mdi:motion-sensor"
 
@@ -113,7 +114,7 @@ class HolidayModeSwitch(RootScoped, CoordinatorEntity, SwitchEntity):
     """Holiday schedule of a recorder."""
 
     _attr_has_entity_name = True
-    _attr_name = "Holiday mode"
+    _attr_translation_key = "holiday_mode"
     _attr_icon = "mdi:beach"
 
     def __init__(self, runtime: HikvisionRuntime) -> None:

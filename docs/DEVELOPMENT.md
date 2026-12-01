@@ -74,6 +74,21 @@ platforms  →  hub  →  api  →  HTTP
 The alias list is the part that needs care: check what the device actually sends in
 `Event/triggers` before choosing the aliases.
 
+## Adding a name or a translation
+
+Entity names live in `strings.json`, not in the Python code: a platform sets
+`_attr_translation_key` and the name is looked up under `entity.<platform>.<key>.name`.
+
+1. Add the key to `strings.json` under the right platform.
+2. Copy the same key into `translations/en.json` and `translations/el.json`. hassfest fails
+   when the three files disagree.
+3. Greek uses `{suffix}` where English does: `Motion{suffix}` becomes `Κίνηση{suffix}`. The
+   placeholder is what Home Assistant fills when a detection needs to be told apart from
+   another of the same kind.
+
+`tests/test_lifecycle.py` checks that every generated name exists in all three files and that
+the two translations have the same shape.
+
 ## Adding a device feature
 
 1. Read the endpoint by hand first, with the `hikvision_isapi.isapi_request` service, so the
@@ -101,8 +116,10 @@ Three patterns are used and worth keeping:
 1. `pytest` and `ruff check .` are clean.
 2. Bump `version` in `custom_components/hikvision_isapi/manifest.json`.
 3. Add an entry to `CHANGELOG.md`.
-4. Tag the commit `v<version>`.
-5. Run `hassfest` and the HACS validation locally or wait for the workflows on the tag.
+4. Check the strings: every `_attr_translation_key` exists in `strings.json` and in both
+   `translations/*.json`.
+5. Tag the commit `v<version>`.
+6. Run `hassfest` and the HACS validation locally or wait for the workflows on the tag.
 
 ## Workflows
 

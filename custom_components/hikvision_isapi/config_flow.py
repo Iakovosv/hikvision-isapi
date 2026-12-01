@@ -57,6 +57,42 @@ class IsapiConfigFlow(ConfigFlow, domain=DOMAIN):
 
         return self.async_show_form(step_id="user", data_schema=_schema(user_input), errors=errors)
 
+    async def async_step_reconfigure(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Change the address or the account of an existing entry."""
+        entry: ConfigEntry | None = self.hass.config_entries.async_get_entry(self.context["entry_id"])
+        if entry is None:
+            return self.async_abort(reason="entry_not_found")
+
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            data = {**entry.data, **user_input}
+            try:
+                identity = await self._async_probe(data)
+            except IsapiAuthError:
+                errors["base"] = "invalid_auth"
+            except IsapiError:
+                errors["base"] = "cannot_connect"
+            except Exception:  # noqa: BLE001 - surfaced to the user as "unknown"
+                errors["base"] = "unknown"
+            else:
+                await self.async_set_unique_id(identity.serial)
+                self._abort_if_unique_id_mismatch()
+                self.hass.config_entries.async_update_entry(entry, title=identity.name, data=data)
+                return self.async_abort(reason="reconfigure_successful")
+
+        return self.async_show_form(
+            step_id="reconfigure",
+            data_schema=vol.Schema(
+                {
+                    vol.Required(CONF_HOST, default=entry.data[CONF_HOST]): str,
+                    vol.Required(CONF_USERNAME, default=entry.data[CONF_USERNAME]): str,
+                    vol.Required(CONF_PASSWORD): str,
+                    vol.Optional(CONF_VERIFY_SSL, default=entry.data.get(CONF_VERIFY_SSL, True)): bool,
+                }
+            ),
+            errors=errors,
+        )
+
     async def async_step_reauth(self, entry_data: dict[str, Any]) -> ConfigFlowResult:
         """Start the reauthentication flow."""
         return await self.async_step_reauth_confirm()

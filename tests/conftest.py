@@ -239,6 +239,7 @@ class FakeClient:
         self.username = "admin"
         self.password = "secret"
         self.locked = False
+        self.reject_hosts = False
         self.writes: list[tuple[str, str]] = []
         self.documents: dict[str, str] = {
             "System/deviceInfo": DEVICE_INFO,
@@ -280,7 +281,12 @@ class FakeClient:
         return b"\xff\xd8\xff\xe0jpeg"
 
     async def put(self, path: str, data: str) -> dict:
+        from custom_components.hikvision_isapi.api import IsapiError
+
         self.writes.append((path, data))
+        if self.reject_hosts and path.lower() == "event/notification/httphosts":
+            raise IsapiError("device refused the change")
+        self.documents[path] = data
         return {}
 
     def path_url(self, path: str) -> str:

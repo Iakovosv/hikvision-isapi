@@ -30,7 +30,9 @@ no code was copied into it.
 - **Detection switches** — enable or disable any of those detections from Home Assistant.
 - **Push events** — the device posts its alerts to Home Assistant, so sensors change within
   a fraction of a second instead of waiting for the next poll. Each alert is also fired on
-  the event bus.
+  the event bus, and every detection is available as a device trigger in automations.
+- **Event entities** — one per detection, disabled by default, for automations that want the
+  occurrence with its details rather than a state.
 - **Recorder extras** — relay outputs, holiday mode, and the health of every HDD and NAS
   volume.
 - **Diagnostics** — codec, resolution and frame rate of every stream, and the alarm host
@@ -38,6 +40,14 @@ no code was copied into it.
 - **PTZ** — buttons for pan, tilt, zoom and stop, plus a service with speed and duration.
 - **Maintenance** — reboot the device, and send a hand written ISAPI request when you need
   to look at something the integration does not expose.
+- **Change the connection** — update the address or the account without deleting the entry,
+  so entity ids and automations survive a new IP address.
+- **Tells you when it is not working** — if the device refuses the alert server, or if Home
+  Assistant has no URL to receive alerts on, the problem appears in *Settings → Repairs*
+  instead of only in the log.
+- **Leaves no trace on the device** — removing or reloading the entry takes the alert host
+  back out of the device, so it never posts to an address that no longer listens.
+- **Translations** — English and Greek, including entity names.
 
 ## Requirements
 

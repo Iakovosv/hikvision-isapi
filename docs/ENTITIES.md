@@ -8,6 +8,10 @@ Entity names follow Home Assistant's naming rules: an entity inherits the device
 it sets its own name. So `Motion` on the device *Front Door* becomes
 `binary_sensor.front_door_motion`.
 
+The name each entity sets comes from `strings.json`, so it is translated: with Home
+Assistant in Greek, *Front Door* `Motion` reads *Front Door Κίνηση*. The entity id does not
+change when the language does.
+
 ## Camera
 
 One camera entity per stream, for stream 1 (main) and stream 2 (sub). Streams 3 and 4 are
@@ -184,12 +188,38 @@ a dashboard:
 | Category | Entities |
 | --- | --- |
 | Diagnostic | Stream codec sensors, alarm host sensors |
-| Configuration | Reboot button, PTZ buttons |
+| Configuration | Reboot button, PTZ buttons, detection switches |
 
 Storage sensors are regular sensors: the health of a recording disk is worth an automation.
 
+## Event
+
+One `event` entity per detection, on the camera device. It fires once per alert instead of
+staying on, so an automation can react to every occurrence and still read what came with it.
+
+| Property | Value |
+| --- | --- |
+| Unique id | `<camera serial>_event_<kind>` |
+| Name | `Motion event`, `Intrusion event`, and so on |
+| Event types | `detected`, `cleared` |
+| Attributes | `device_event`, `target`, `state` |
+
+```yaml
+trigger:
+  - platform: state
+    entity_id: event.driveway_motion_event
+    attribute: event_type
+action:
+  - service: notify.mobile_app
+    data:
+      message: "{{ trigger.to_state.attributes.device_event }} at {{ trigger.to_state.last_changed }}"
+```
+
+These entities are disabled by default: the binary sensors already cover the common case, and
+an event entity that is not used only adds rows to the database.
+
 ## Disabled by default
 
-No entity is disabled by default. Every entity the device reports is created and enabled, so
-nothing is silently missing. If a device reports dozens of detections that are not used, they
-can be disabled individually from the entity settings.
+The event entities are the only entities disabled by default. Every other entity the device
+reports is created and enabled, so nothing is silently missing. If a device reports dozens of
+detections that are not used, they can be disabled individually from the entity settings.
