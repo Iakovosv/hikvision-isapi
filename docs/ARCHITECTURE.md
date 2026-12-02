@@ -104,6 +104,7 @@ simply does not have the feature is wrapped, so a missing endpoint is not a setu
 | Proxy channels | `GET /ISAPI/ContentMgmt/InputProxy/channels` | Cameras added to a recorder |
 | Analog channels | `GET /ISAPI/System/Video/inputs/channels` | Analog cameras of a DVR or hybrid recorder |
 | Streams | `GET /ISAPI/Streaming/channels` | Channel, codec, resolution, frame rate, enabled flag |
+| Streams of a channel the list left out | `GET /ISAPI/Streaming/channels/<channel>01` to `03` | The same, one request per stream |
 | PTZ channels | `GET /ISAPI/PTZCtrl/channels` | Which channels can pan, tilt and zoom |
 | Event triggers | `GET /ISAPI/Event/triggers` | Which detections exist, per camera |
 | Event capabilities | `GET /ISAPI/Event/channels/capabilities` | Fills gaps the trigger list leaves |

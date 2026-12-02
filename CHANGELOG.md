@@ -4,6 +4,21 @@ All notable changes to this integration are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [semantic versioning](https://semver.org/).
 
+## [0.3.1] - 2026-12-01
+
+### Changed
+
+- The repair about a missing alert address now names the two places to set it, and says that
+  everything except the pushed detections works without it.
+
+### Fixed
+
+- A channel that `Streaming/channels` leaves out is now asked for its streams one at a time,
+  through `Streaming/channels/<channel>01` to `03`. Some firmware answers for a channel it
+  never lists, which is how a recorder with two cameras ended up showing one.
+- A channel with no stream anywhere is named in the log, with the channels that do have
+  streams, instead of disappearing from the UI without a trace.
+
 ## [0.3.0] - 2026-12-01
 
 ### Added

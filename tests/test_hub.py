@@ -42,6 +42,44 @@ async def test_cameras(hub):
     assert hub.cameras[3].is_ip is False
 
 
+SINGLE_STREAM = """<?xml version="1.0" encoding="UTF-8"?>
+<StreamingChannel version="2.0" xmlns="http://www.hikvision.com/ver20/XMLSchema">
+  <id>301</id>
+  <channelName>Yard</channelName>
+  <enabled>true</enabled>
+  <Video>
+    <videoCodecType>H.265</videoCodecType>
+    <videoResolutionWidth>1920</videoResolutionWidth>
+    <videoResolutionHeight>1080</videoResolutionHeight>
+    <maxFrameRate>2500</maxFrameRate>
+    <enabled>true</enabled>
+  </Video>
+</StreamingChannel>
+"""
+
+
+async def test_channel_streams_are_probed_when_the_list_omits_them(fake_client):
+    """A channel the list leaves out is asked for one stream at a time."""
+    fake_client.documents["Streaming/channels/301"] = SINGLE_STREAM
+    hub = HikvisionHub(fake_client)
+    await hub.async_setup()
+
+    yard = hub.cameras[3]
+    assert yard.main_stream.id == 301
+    assert yard.main_stream.codec == "H.265"
+    assert yard.main_stream.width == 1920
+
+
+async def test_channel_without_stream_is_reported(fake_client, caplog):
+    """A configured channel with no stream is named in the log, not dropped silently."""
+    hub = HikvisionHub(fake_client)
+    with caplog.at_level("WARNING"):
+        await hub.async_setup()
+
+    assert hub.cameras[3].streams == {}
+    assert any("Channel 3" in record.message and "no stream" in record.message for record in caplog.records)
+
+
 async def test_events_from_triggers_and_capabilities(hub):
     front = hub.cameras[1]
     assert set(front.events) == {"motion", "intrusion", "line_crossing"}
