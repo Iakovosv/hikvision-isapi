@@ -344,7 +344,6 @@
       "line_crossing_detected": "Line Crossing detected",
       "region_entrance_detected": "Region Entrance detected",
       "region_exiting_detected": "Region Exiting detected",
-      "alarm_input_detected": "Alarm Input detected",
       "pir_detected": "PIR detected",
       "thermometry_detected": "Thermometry detected"
     }

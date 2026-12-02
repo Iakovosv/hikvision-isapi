@@ -4,6 +4,20 @@ All notable changes to this integration are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [semantic versioning](https://semver.org/).
 
+## [0.3.3] - 2026-12-01
+
+### Changed
+
+- `alarm_input_detected` is no longer offered as a device trigger. It was listed, but no
+  trigger could ever attach to it, because a trigger type carries no port and every alarm
+  input of a device shares the kind. The sensors stay, and a state trigger on one of them
+  does the same job. The unused label is gone from all three translation files.
+
+### Added
+
+- `tests/test_device_trigger.py` covers what each device offers: a camera lists its
+  detections, the recorder lists none, and a trigger fires when its sensor turns on.
+
 ## [0.3.2] - 2026-12-01
 
 ### Added

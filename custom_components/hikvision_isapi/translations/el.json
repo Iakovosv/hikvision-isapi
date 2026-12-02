@@ -344,7 +344,6 @@
       "line_crossing_detected": "Ανιχνεύθηκε: Διέλευση γραμμής",
       "region_entrance_detected": "Ανιχνεύθηκε: Είσοδος περιοχής",
       "region_exiting_detected": "Ανιχνεύθηκε: Έξοδος περιοχής",
-      "alarm_input_detected": "Ανιχνεύθηκε: Είσοδος συναγερμού",
       "pir_detected": "Ανιχνεύθηκε: Ανιχνευτής PIR",
       "thermometry_detected": "Ανιχνεύθηκε: Θερμομέτρηση"
     }

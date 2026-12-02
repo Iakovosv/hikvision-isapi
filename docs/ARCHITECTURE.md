@@ -50,6 +50,12 @@ knows what an ISAPI path looks like.
 8. If the option is on, register Home Assistant as the alarm host on the device.
 9. Forward the platforms, register the services, and subscribe to option changes.
 
+The discovery pass ends with the detections. A camera owns its own, keyed by the detection
+name. Alarm inputs have no camera: the recorder reports them with an IO port and no channel,
+so the hub keeps a stand-in camera for them, carrying the recorder's serial and name. Every
+platform speaks cameras, so that one object is enough for them to build `Alarm Input 1` and
+its switch on the recorder's device page, with no special case in the platforms.
+
 Two failure modes are handled at this stage. `IsapiAuthError` becomes
 `ConfigEntryAuthFailed`, which makes Home Assistant ask for a new password instead of
 retrying forever. Any other `IsapiError` becomes `ConfigEntryNotReady`, which retries setup
