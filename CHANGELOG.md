@@ -4,6 +4,26 @@ All notable changes to this integration are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [semantic versioning](https://semver.org/).
 
+## [0.3.4] - 2026-12-01
+
+### Fixed
+
+- A recorder whose proxy channel entries are numbered by position rather than by channel
+  (`id` 1 and 2, while the streams are 3301 and 3401) lost every camera but the first. The
+  channel is now taken from whichever candidate the device actually streams, reading
+  `id`, `dvrChannel` and `srcInputPort`.
+- A channel that streams but is missing from both `ContentMgmt/InputProxy/channels` and
+  `System/Video/inputs/channels` now becomes a camera, named from the stream's
+  `channelName`, instead of being ignored.
+- A proxy entry with no channel number is reported in the log instead of being dropped
+  silently.
+- A stream id below 100 is read as a channel with one stream instead of landing on channel 0.
+
+### Added
+
+- Diagnostics carry a `discovery` block with the raw proxy channels, analog channels and
+  stream channels, so a missing camera can be traced without guessing.
+
 ## [0.3.3] - 2026-12-01
 
 ### Changed

@@ -32,6 +32,7 @@ class Stream:
     height: int
     fps: int
     enabled: bool
+    name: str = ""
 
     @property
     def label(self) -> str:

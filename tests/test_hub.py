@@ -214,3 +214,141 @@ async def test_alarm_host_is_remembered(hub, fake_client):
     assert hub.alarm_host["address"] == "homeassistant.local"
     assert hub.alarm_host["port_no"] == "8123"
     assert hub.alarm_host["path"] == "/api/hikvision_isapi/alert"
+
+
+DVR_PROXY = """<?xml version="1.0" encoding="UTF-8"?>
+<InputProxyChannelList version="2.0" xmlns="http://www.hikvision.com/ver20/XMLSchema">
+  <InputProxyChannel>
+    <id>1</id>
+    <dvrChannel>33</dvrChannel>
+    <name>Back Yard</name>
+    <sourceInputPortDescriptor>
+      <ipAddress>192.168.1.70</ipAddress>
+      <serialNumber>DS-2CD2146G2-ISU20200700</serialNumber>
+    </sourceInputPortDescriptor>
+  </InputProxyChannel>
+</InputProxyChannelList>
+"""
+
+DVR_STREAMS = """<?xml version="1.0" encoding="UTF-8"?>
+<StreamingChannelList version="2.0" xmlns="http://www.hikvision.com/ver20/XMLSchema">
+  <StreamingChannel>
+    <id>3301</id>
+    <channelName>Back Yard</channelName>
+    <Video>
+      <videoCodecType>H.265</videoCodecType>
+      <videoResolutionWidth>1920</videoResolutionWidth>
+      <videoResolutionHeight>1080</videoResolutionHeight>
+      <maxFrameRate>2500</maxFrameRate>
+    </Video>
+  </StreamingChannel>
+</StreamingChannelList>
+"""
+
+GARAGE_STREAMS = """<?xml version="1.0" encoding="UTF-8"?>
+<StreamingChannelList version="2.0" xmlns="http://www.hikvision.com/ver20/XMLSchema">
+  <StreamingChannel>
+    <id>401</id>
+    <channelName>Garage</channelName>
+    <Video>
+      <videoCodecType>H.264</videoCodecType>
+      <videoResolutionWidth>1280</videoResolutionWidth>
+      <videoResolutionHeight>720</videoResolutionHeight>
+      <maxFrameRate>2000</maxFrameRate>
+    </Video>
+  </StreamingChannel>
+</StreamingChannelList>
+"""
+
+STANDALONE_INFO = """<?xml version="1.0" encoding="UTF-8"?>
+<DeviceInfo version="2.0" xmlns="http://www.hikvision.com/ver20/XMLSchema">
+  <deviceName>Yard Camera</deviceName>
+  <deviceType>IPCamera</deviceType>
+  <model>DS-2CD2146G2-ISU</model>
+  <serialNumber>DS-2CD2146G2-ISU20200999</serialNumber>
+  <firmwareVersion>V5.6.0</firmwareVersion>
+</DeviceInfo>
+"""
+
+RECORDER_CAPABILITIES = """<?xml version="1.0" encoding="UTF-8"?>
+<DeviceCap version="2.0" xmlns="http://www.hikvision.com/ver20/XMLSchema">
+  <isSupportInputProxy>true</isSupportInputProxy>
+</DeviceCap>
+"""
+
+EMPTY_PROXY = """<?xml version="1.0" encoding="UTF-8"?>
+<InputProxyChannelList version="2.0" xmlns="http://www.hikvision.com/ver20/XMLSchema">
+</InputProxyChannelList>
+"""
+
+NO_CHANNELS = """<?xml version="1.0" encoding="UTF-8"?>
+<VideoInputChannelList version="2.0" xmlns="http://www.hikvision.com/ver20/XMLSchema">
+</VideoInputChannelList>
+"""
+
+ANONYMOUS_PROXY = """<?xml version="1.0" encoding="UTF-8"?>
+<InputProxyChannelList version="2.0" xmlns="http://www.hikvision.com/ver20/XMLSchema">
+  <InputProxyChannel>
+    <name>Nameless</name>
+  </InputProxyChannel>
+</InputProxyChannelList>
+"""
+
+
+async def test_proxy_channel_follows_the_streamed_channel(fake_client):
+    """A recorder that numbers proxy entries by position still gets its channel."""
+    fake_client.documents["ContentMgmt/InputProxy/channels"] = DVR_PROXY
+    fake_client.documents["System/Video/inputs/channels"] = NO_CHANNELS
+    fake_client.documents["Streaming/channels"] = DVR_STREAMS
+
+    hub = HikvisionHub(fake_client)
+    await hub.async_setup()
+
+    assert sorted(hub.cameras) == [33]
+    assert hub.cameras[33].name == "Back Yard"
+    assert hub.cameras[33].main_stream.id == 3301
+
+
+async def test_a_streamed_channel_missing_from_the_lists_becomes_a_camera(fake_client):
+    fake_client.documents["ContentMgmt/InputProxy/channels"] = EMPTY_PROXY
+    fake_client.documents["System/capabilities"] = RECORDER_CAPABILITIES
+    fake_client.documents["System/Video/inputs/channels"] = NO_CHANNELS
+    fake_client.documents["Streaming/channels"] = GARAGE_STREAMS
+
+    hub = HikvisionHub(fake_client)
+    await hub.async_setup()
+
+    assert sorted(hub.cameras) == [4]
+    assert hub.cameras[4].name == "Garage"
+    assert hub.cameras[4].serial == "DS-7608NXI0120260101-S4"
+    assert hub.cameras[4].main_stream.id == 401
+
+
+async def test_a_proxy_channel_without_a_number_is_reported(fake_client, caplog):
+    fake_client.documents["ContentMgmt/InputProxy/channels"] = ANONYMOUS_PROXY
+    fake_client.documents["System/Video/inputs/channels"] = NO_CHANNELS
+    fake_client.documents["Streaming/channels"] = GARAGE_STREAMS
+
+    hub = HikvisionHub(fake_client)
+    await hub.async_setup()
+
+    assert sorted(hub.cameras) == [4]
+    assert "carries no channel number" in caplog.text
+
+
+async def test_a_standalone_camera_ignores_extra_stream_channels(fake_client):
+    fake_client.documents["System/deviceInfo"] = STANDALONE_INFO
+    fake_client.documents["ContentMgmt/InputProxy/channels"] = EMPTY_PROXY
+    fake_client.documents["Streaming/channels"] = GARAGE_STREAMS
+
+    hub = HikvisionHub(fake_client)
+    await hub.async_setup()
+
+    assert sorted(hub.cameras) == [1]
+
+
+def test_a_bare_stream_id_is_a_channel_with_one_stream():
+    stream = HikvisionHub._stream({"id": "3", "channelName": "Yard"})
+
+    assert (stream.channel, stream.index) == (3, 1)
+    assert stream.name == "Yard"

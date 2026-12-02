@@ -40,6 +40,11 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: ConfigE
         "device_events": {key: asdict(spec) for key, spec in hub.device_camera.events.items()}
         if hub.device_camera
         else {},
+        "discovery": {
+            "proxy_channels": hub.proxy_channels,
+            "analog_channels": hub.analog_channels,
+            "stream_channels": hub.stream_channels,
+        },
         "alarm_host": hub.alarm_host,
         "storage": [asdict(volume) for volume in hub.storage],
         "outputs": [asdict(output) for output in hub.outputs],

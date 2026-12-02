@@ -86,6 +86,9 @@ class HikvisionHub:
         self.holiday_enabled = False
         self.event_states: dict[tuple[int, str], bool] = {}
         self.alarm_host: dict[str, str] = {}
+        self.proxy_channels: list[dict] = []
+        self.analog_channels: list[dict] = []
+        self.stream_channels: list[int] = []
 
     @property
     def serial(self) -> str:
@@ -153,14 +156,39 @@ class HikvisionHub:
         """Build the camera list, with streams, PTZ support and events."""
         assert self.identity is not None
         cameras: dict[int, Camera] = {}
+        streams = await self._streams()
+        self.stream_channels = sorted(streams)
 
         if self.identity.is_recorder:
-            for item in await self._probe_proxy_channels():
-                camera = self._proxy_camera(item)
+            self.proxy_channels = await self._probe_proxy_channels()
+            for item in self.proxy_channels:
+                camera = self._proxy_camera(item, streams)
                 if camera is not None:
                     cameras[camera.channel] = camera
             for camera in await self._analog_cameras():
                 cameras.setdefault(camera.channel, camera)
+            for channel in self.stream_channels:
+                if channel in cameras:
+                    continue
+                # A recorder that streams a channel but leaves it out of both channel
+                # lists still has a camera behind that stream.
+                name = next((stream.name for stream in streams[channel].values() if stream.name), "")
+                cameras[channel] = Camera(
+                    channel=channel,
+                    name=name or f"Channel {channel}",
+                    serial=f"{self.serial}-S{channel}",
+                    model="",
+                    firmware="",
+                    is_ip=True,
+                    proxied=True,
+                )
+                _LOGGER.info(
+                    "Channel %s of %s (%s) streams but is missing from the channel lists; "
+                    "adding it from Streaming/channels",
+                    channel,
+                    self.identity.name,
+                    cameras[channel].name,
+                )
         else:
             cameras[1] = Camera(
                 channel=1,
@@ -172,7 +200,6 @@ class HikvisionHub:
                 proxied=False,
             )
 
-        streams = await self._streams()
         ptz_channels = await self._ptz_channels()
         for camera in cameras.values():
             camera.streams = streams.get(camera.channel, {})
@@ -202,9 +229,14 @@ class HikvisionHub:
         )
         self.cameras = cameras
 
-    def _proxy_camera(self, item: dict) -> Camera | None:
-        channel = as_int(item.get("id"))
+    def _proxy_camera(self, item: dict, streams: dict[int, dict[int, Stream]]) -> Camera | None:
+        channel = self._channel_for(item, streams)
         if not channel:
+            _LOGGER.warning(
+                "A proxy channel of %s carries no channel number, so it is skipped: %s",
+                self.identity.name if self.identity else "the device",
+                {key: value for key, value in item.items() if not isinstance(value, dict | list)},
+            )
             return None
         source = dig(item, "sourceInputPortDescriptor", {})
         if not isinstance(source, dict):
@@ -220,13 +252,33 @@ class HikvisionHub:
             proxied=True,
         )
 
+    @staticmethod
+    def _channel_for(item: dict, streams: dict[int, dict[int, Stream]]) -> int:
+        """Pick the channel number the device streams a proxy camera under.
+
+        `id` is the usual answer. Recorders that also have analog inputs sometimes report
+        the position in the proxy list there and the real channel in `dvrChannel` or
+        `srcInputPort`, so the candidate that the device actually streams wins.
+        """
+        source = dig(item, "sourceInputPortDescriptor", {})
+        if not isinstance(source, dict):
+            source = {}
+        candidates = [as_int(item.get(key)) for key in ("id", "dvrChannel", "srcInputPort")]
+        candidates.append(as_int(source.get("srcInputPort")))
+        candidates = [value for value in candidates if value]
+        for candidate in candidates:
+            if candidate in streams:
+                return candidate
+        return candidates[0] if candidates else 0
+
     async def _analog_cameras(self) -> list[Camera]:
         try:
             data = await self.client.get("System/Video/inputs/channels")
         except IsapiError:
             return []
+        self.analog_channels = as_list(dig(data, "VideoInputChannelList.VideoInputChannel", []))
         cameras = []
-        for item in as_list(dig(data, "VideoInputChannelList.VideoInputChannel", [])):
+        for item in self.analog_channels:
             channel = as_int(item.get("id"))
             if not channel:
                 continue
@@ -275,15 +327,19 @@ class HikvisionHub:
         stream_id = as_int(item.get("id"))
         if not stream_id:
             return None
+        # Stream ids are the channel followed by the stream index, 101 for channel 1.
+        # A bare channel number means the device exposes only one stream for it.
+        channel, index = (stream_id, 1) if stream_id < 100 else (stream_id // 100, stream_id % 100)
         return Stream(
             id=stream_id,
-            channel=stream_id // 100,
-            index=stream_id % 100,
+            channel=channel,
+            index=index,
             codec=str(dig(item, "Video.videoCodecType", "") or ""),
             width=as_int(dig(item, "Video.videoResolutionWidth", 0)),
             height=as_int(dig(item, "Video.videoResolutionHeight", 0)),
             fps=as_int(dig(item, "Video.maxFrameRate", 0)) // 100,
             enabled=as_bool(dig(item, "Video.enabled", True), True),
+            name=str(item.get("channelName", "") or ""),
         )
 
     async def _ptz_channels(self) -> set[int]:
