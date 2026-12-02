@@ -3,51 +3,14 @@
 from __future__ import annotations
 
 from datetime import timedelta
-from unittest.mock import patch
 
-import pytest
-from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_USERNAME
 from homeassistant.helpers import device_registry as dr
 from homeassistant.util import dt as dt_util
-from pytest_homeassistant_custom_component.common import MockConfigEntry, async_fire_time_changed
+from pytest_homeassistant_custom_component.common import async_fire_time_changed
 
 from custom_components.hikvision_isapi.const import ALERT_CLEAR_SECONDS, DOMAIN
 
-from .conftest import ALARM_INPUT_DOCUMENT, ALERT_DOCUMENT, FakeClient
-
-ENTRY_DATA = {
-    CONF_HOST: "192.168.1.100",
-    CONF_USERNAME: "admin",
-    CONF_PASSWORD: "secret",
-    "verify_ssl": True,
-    "rtsp_port": 554,
-    "alarm_server": True,
-}
-
-
-@pytest.fixture
-def custom_integrations(enable_custom_integrations):
-    """Enable the local integration directory."""
-    return enable_custom_integrations
-
-
-@pytest.fixture
-async def entry(hass, custom_integrations):
-    """A configured NVR."""
-    hass.config.external_url = "http://homeassistant.local:8123"
-    entry = MockConfigEntry(
-        domain=DOMAIN,
-        data=ENTRY_DATA,
-        unique_id="DS-7608NXI0120260101",
-        title="Test NVR",
-    )
-    entry.add_to_hass(hass)
-
-    client = FakeClient(hass, "http://192.168.1.100", "admin", "secret")
-    with patch("custom_components.hikvision_isapi.IsapiClient", lambda *args, **kwargs: client):
-        assert await hass.config_entries.async_setup(entry.entry_id)
-        await hass.async_block_till_done()
-    return entry
+from .documents import ALARM_INPUT_DOCUMENT, ALERT_DOCUMENT
 
 
 async def test_entities_are_created(hass, entry):
