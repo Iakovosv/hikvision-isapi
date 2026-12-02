@@ -174,8 +174,30 @@ class HikvisionHub:
         ptz_channels = await self._ptz_channels()
         for camera in cameras.values():
             camera.streams = streams.get(camera.channel, {})
+            if not camera.streams:
+                # Some firmware leaves channels out of the Streaming/channels list while
+                # still answering for them one at a time, so ask per channel before
+                # concluding that the channel has no streams at all.
+                camera.streams = await self._probe_streams(camera.channel)
             camera.ptz = camera.channel in ptz_channels
+            if not camera.streams:
+                _LOGGER.warning(
+                    "Channel %s of %s (%s) has no stream in Streaming/channels, and "
+                    "Streaming/channels/%s01 to 03 do not answer either; no camera entity "
+                    "is created for it. Channels with streams: %s",
+                    camera.channel,
+                    self.identity.name,
+                    camera.name,
+                    camera.channel,
+                    sorted(streams) or "none",
+                )
 
+        _LOGGER.debug(
+            "Channels discovered on %s: %s; channels with streams: %s",
+            self.identity.name,
+            sorted(cameras),
+            sorted(streams),
+        )
         self.cameras = cameras
 
     def _proxy_camera(self, item: dict) -> Camera | None:
@@ -218,6 +240,19 @@ class HikvisionHub:
                 )
             )
         return cameras
+
+    async def _probe_streams(self, channel: int) -> dict[int, Stream]:
+        """Read the streams of one channel, one request per stream."""
+        streams: dict[int, Stream] = {}
+        for index in (1, 2, 3):
+            try:
+                data = await self.client.get(f"Streaming/channels/{channel}0{index}")
+            except IsapiError:
+                continue
+            stream = self._stream(dig(data, "StreamingChannel", {}) or {})
+            if stream is not None:
+                streams[stream.index] = stream
+        return streams
 
     async def _streams(self) -> dict[int, dict[int, Stream]]:
         try:
