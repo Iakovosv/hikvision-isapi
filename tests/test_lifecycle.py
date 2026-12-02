@@ -18,7 +18,8 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry, async_
 from custom_components.hikvision_isapi.const import ALERT_CLEAR_SECONDS, DOMAIN, EVENT_KINDS, FAMILY_IO
 from custom_components.hikvision_isapi.device_trigger import async_get_triggers
 
-from .conftest import ALERT_DOCUMENT, DEVICE_INFO, FakeClient
+from .conftest import FakeClient
+from .documents import ALERT_DOCUMENT, DEVICE_INFO
 
 ENTRY_DATA = {
     CONF_HOST: "192.168.1.100",

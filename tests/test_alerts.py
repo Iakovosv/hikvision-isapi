@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from custom_components.hikvision_isapi.alerts import decode_alert
 
-from .conftest import ALERT_DOCUMENT
+from .documents import ALERT_DOCUMENT
 
 
 def test_decode_alert():

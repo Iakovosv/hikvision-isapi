@@ -24,9 +24,11 @@ Two layers are tested. `tests/test_http.py` starts a real aiohttp server on loop
 talks to it with the real client, which covers Basic authentication, the Digest challenge,
 the error mapping and the binary snapshot path. The rest of the suite never touches the
 network: `tests/conftest.py` builds a fake ISAPI client that
-answers with recorded device documents: a recorder with two proxy cameras, a standalone
-camera, storage volumes, relay outputs, holiday mode and a set of event triggers. Every test
-asserts on what the integration sent or on the entity state it produced.
+answers with the recorded device documents in `tests/documents.py`: a recorder with two proxy
+cameras, a standalone camera, storage volumes, relay outputs, holiday mode and a set of event
+triggers. Every test asserts on what the integration sent or on the entity state it produced.
+The documents are plain strings with no Home Assistant imports, so the same file feeds the
+mock device used for the manual checks.
 
 There are no mocks of the integration's own code. The fake client stands in for the device at
 the HTTP boundary, which is the only boundary worth faking.
