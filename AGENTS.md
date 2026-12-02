@@ -68,7 +68,13 @@ attributes alone. `asyncio_mode = "auto"` is set, so async tests need no decorat
   test on real hardware.
 - Never copy code, comments or names from `maciej-or/hikvision_next` into this repository.
   Reading it to learn which endpoints a device answers is fine; the implementation, wording
-  and structure stay ours.
+  and structure stay ours. That repository has no license at all, so a fork of it cannot be
+  published; this one is an independent implementation and does not inherit the problem.
+- The license is PolyForm Strict 1.0.0 by deliberate choice: private non commercial use only,
+  no redistribution, no modified copies, commercial use by written licence. Do not propose
+  switching to MIT or GPL again, and do not add code that assumes contributions can be
+  merged. The HACS default store is out of reach for that reason; custom repository
+  installation is the supported path and is documented in the README.
 
 ## Documentation
 

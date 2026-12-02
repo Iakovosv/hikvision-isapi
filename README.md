@@ -301,6 +301,11 @@ Two things follow from how GitHub works, and it is fair to say them plainly.
 - The HACS default store only accepts OSI approved licenses, so this integration will not be
   listed there. Installing it as a custom repository works normally.
 
+The license also means code contributions cannot be merged as they are: the same terms that
+stop a copy being published stop a patch being published inside this repository. Bug reports,
+diagnostics and the ISAPI answers of a device that misbehaves are welcome and are the most
+useful thing anyone can send.
+
 ## Disclaimer
 
 Not affiliated with, endorsed by, or supported by Hikvision. Hikvision and the product names
