@@ -50,6 +50,12 @@ knows what an ISAPI path looks like.
 8. If the option is on, register Home Assistant as the alarm host on the device.
 9. Forward the platforms, register the services, and subscribe to option changes.
 
+Cameras come from three places, in this order: the proxy channels of a recorder, its analog
+inputs, and any channel that appears in `Streaming/channels` without being listed in either.
+The last one exists because some recorders stream a channel they leave out of their own
+lists. A proxy entry's channel number is the one the device streams it under, which is not
+always the `id` of the entry; `dvrChannel` and `srcInputPort` are read as alternatives.
+
 The discovery pass ends with the detections. A camera owns its own, keyed by the detection
 name. Alarm inputs have no camera: the recorder reports them with an IO port and no channel,
 so the hub keeps a stand-in camera for them, carrying the recorder's serial and name. Every

@@ -59,7 +59,16 @@ the `isapi_request` service. If it returns an empty list, the cameras were added
 recorder through another protocol, or the account cannot read the channel list.
 
 **A camera shows no camera entity.** Check `GET /ISAPI/Streaming/channels`. A channel without
-a stream entry gets no camera entity, though its detection entities still exist.
+a stream entry gets no camera entity, though its detection entities still exist. The log says
+so by name: *Channel 3 of ... has no stream*. A camera that is switched off, or whose stream
+is disabled in the recorder's web UI, is that case.
+
+The integration takes the channel number from the stream itself. A recorder that numbers its
+proxy entries by position (1, 2, ...) instead of by channel (33, 34, ...) still gets its
+cameras right, and a channel that streams but is missing from both channel lists is added
+anyway. If a camera is still missing, download diagnostics: the `discovery` block holds the
+raw proxy channels, analog channels and stream channels the device returned, which says which
+of the three disagreed.
 
 ## No detection sensors or switches
 
