@@ -331,7 +331,7 @@
     },
     "no_alert_url": {
       "title": "No address for the device to send alerts to",
-      "description": "Set an internal or external URL in Home Assistant, or fill in the alert URL in the integration options, so the device can deliver detections."
+      "description": "Home Assistant has no address that the device can reach, so the device cannot deliver detections. Open Settings → System → Network and set the Home Assistant URL, or open this integration, choose Configure and fill in Alert URL with the address of this Home Assistant (for example http://192.168.1.10:8123). Then reload the integration. Without it everything except the pushed detections still works."
     }
   },
   "device_automation": {
