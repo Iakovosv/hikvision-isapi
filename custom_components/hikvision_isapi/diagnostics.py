@@ -41,6 +41,8 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: ConfigE
         if hub.device_camera
         else {},
         "discovery": {
+            "input_ports": hub.input_ports,
+            "io_ports": hub.io_ports,
             "proxy_channels": hub.proxy_channels,
             "analog_channels": hub.analog_channels,
             "stream_channels": hub.stream_channels,

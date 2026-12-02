@@ -297,6 +297,128 @@ ANONYMOUS_PROXY = """<?xml version="1.0" encoding="UTF-8"?>
 """
 
 
+DVR_AS_IPC_INFO = """<?xml version="1.0" encoding="UTF-8"?>
+<DeviceInfo version="2.0" xmlns="http://www.hikvision.com/ver20/XMLSchema">
+  <deviceName>Embedded Net DVR</deviceName>
+  <deviceType>IPC</deviceType>
+  <model>DS-7204HQHI-K1</model>
+  <serialNumber>DS-7204HQHI-K10420200327</serialNumber>
+  <firmwareVersion>V4.25.001</firmwareVersion>
+</DeviceInfo>
+"""
+
+FOUR_INPUT_CAPABILITIES = """<?xml version="1.0" encoding="UTF-8"?>
+<DeviceCap version="2.0" xmlns="http://www.hikvision.com/ver20/XMLSchema">
+  <SysCap>
+    <VideoCap>
+      <videoInputPortNums>4</videoInputPortNums>
+    </VideoCap>
+  </SysCap>
+  <RacmCap>
+    <inputProxyNums>0</inputProxyNums>
+  </RacmCap>
+</DeviceCap>
+"""
+
+TWO_ANALOG_CHANNELS = """<?xml version="1.0" encoding="UTF-8"?>
+<VideoInputChannelList version="2.0" xmlns="http://www.hikvision.com/ver20/XMLSchema">
+  <VideoInputChannel>
+    <id>1</id>
+    <name>Gate</name>
+    <resDesc>1080P25</resDesc>
+  </VideoInputChannel>
+  <VideoInputChannel>
+    <id>2</id>
+    <name>Yard</name>
+    <resDesc>1080P25</resDesc>
+  </VideoInputChannel>
+</VideoInputChannelList>
+"""
+
+FIRST_CHANNEL_STREAMS = """<?xml version="1.0" encoding="UTF-8"?>
+<StreamingChannelList version="2.0" xmlns="http://www.hikvision.com/ver20/XMLSchema">
+  <StreamingChannel>
+    <id>101</id>
+    <channelName>101</channelName>
+    <Video>
+      <videoCodecType>H.265</videoCodecType>
+      <videoResolutionWidth>1920</videoResolutionWidth>
+      <videoResolutionHeight>1080</videoResolutionHeight>
+      <maxFrameRate>1500</maxFrameRate>
+    </Video>
+  </StreamingChannel>
+  <StreamingChannel>
+    <id>102</id>
+    <channelName>102</channelName>
+    <Video>
+      <videoCodecType>H.264</videoCodecType>
+      <videoResolutionWidth>960</videoResolutionWidth>
+      <videoResolutionHeight>576</videoResolutionHeight>
+      <maxFrameRate>1200</maxFrameRate>
+    </Video>
+  </StreamingChannel>
+</StreamingChannelList>
+"""
+
+
+DVR_CAPABILITIES = """<?xml version="1.0" encoding="UTF-8"?>
+<DeviceCap version="2.0" xmlns="http://www.hikvision.com/ver20/XMLSchema">
+  <SysCap>
+    <VideoCap>
+      <videoInputPortNums>4</videoInputPortNums>
+    </VideoCap>
+    <IOCap>
+      <IOInputPortNums>4</IOInputPortNums>
+      <IOOutputPortNums>1</IOOutputPortNums>
+    </IOCap>
+  </SysCap>
+  <RacmCap>
+    <inputProxyNums>0</inputProxyNums>
+  </RacmCap>
+</DeviceCap>
+"""
+
+OUTPUT_STATUS = """<?xml version="1.0" encoding="UTF-8"?>
+<IOPortData version="2.0" xmlns="http://www.hikvision.com/ver20/XMLSchema">
+  <outputState>high</outputState>
+</IOPortData>
+"""
+
+
+async def test_outputs_fall_back_to_the_capability_count(fake_client):
+    """A device that will not list its outputs still declares how many it has."""
+    fake_client.documents["System/capabilities"] = DVR_CAPABILITIES
+    fake_client.documents.pop("System/IO/outputs", None)
+    fake_client.documents["System/IO/outputs/1/status"] = OUTPUT_STATUS
+
+    hub = HikvisionHub(fake_client)
+    await hub.async_setup()
+
+    assert hub.io_ports == {"inputs": 4, "outputs": 1}
+    assert [output.port for output in hub.outputs] == [1]
+    assert hub.outputs[0].state == "on"
+
+
+async def test_a_dvr_that_calls_itself_ipc_still_lists_its_channels(fake_client):
+    """Four video inputs make a recorder, whatever deviceType claims."""
+    fake_client.documents["System/deviceInfo"] = DVR_AS_IPC_INFO
+    fake_client.documents["System/capabilities"] = FOUR_INPUT_CAPABILITIES
+    fake_client.documents["ContentMgmt/InputProxy/channels"] = EMPTY_PROXY
+    fake_client.documents["System/Video/inputs/channels"] = TWO_ANALOG_CHANNELS
+    fake_client.documents["Streaming/channels"] = FIRST_CHANNEL_STREAMS
+
+    hub = HikvisionHub(fake_client)
+    await hub.async_setup()
+
+    assert hub.identity.is_recorder is True
+    assert hub.input_ports == {"analog": 4, "proxy": 0}
+    assert sorted(hub.cameras) == [1, 2]
+    assert hub.cameras[1].name == "Gate"
+    assert hub.cameras[1].main_stream.id == 101
+    assert hub.cameras[2].name == "Yard"
+    assert hub.cameras[2].main_stream.id == 201
+
+
 async def test_proxy_channel_follows_the_streamed_channel(fake_client):
     """A recorder that numbers proxy entries by position still gets its channel."""
     fake_client.documents["ContentMgmt/InputProxy/channels"] = DVR_PROXY
