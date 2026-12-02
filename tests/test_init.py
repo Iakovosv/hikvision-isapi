@@ -215,3 +215,10 @@ async def test_alarm_host_sensors(hass, entry):
 
 async def test_stop_button_exists(hass, entry):
     assert hass.states.get("button.driveway_stop") is not None
+
+
+async def test_a_channel_without_a_described_stream_still_has_a_camera(hass, entry):
+    yard = hass.states.get("camera.yard")
+
+    assert yard is not None
+    assert yard.attributes["friendly_name"] == "Yard"

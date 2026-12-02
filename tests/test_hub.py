@@ -70,14 +70,16 @@ async def test_channel_streams_are_probed_when_the_list_omits_them(fake_client):
     assert yard.main_stream.width == 1920
 
 
-async def test_channel_without_stream_is_reported(fake_client, caplog):
-    """A configured channel with no stream is named in the log, not dropped silently."""
+async def test_a_channel_without_a_stream_still_gets_a_camera(fake_client, caplog):
+    """A listed channel keeps its camera, on the stream address it usually has."""
     hub = HikvisionHub(fake_client)
     with caplog.at_level("WARNING"):
         await hub.async_setup()
 
-    assert hub.cameras[3].streams == {}
-    assert any("Channel 3" in record.message and "no stream" in record.message for record in caplog.records)
+    yard = hub.cameras[3]
+    assert yard.main_stream.id == 301
+    assert yard.main_stream.name == "Yard"
+    assert any("assuming" in record.message and "Channel 3" in record.message for record in caplog.records)
 
 
 async def test_events_from_triggers_and_capabilities(hub):
@@ -322,6 +324,32 @@ async def test_a_streamed_channel_missing_from_the_lists_becomes_a_camera(fake_c
     assert hub.cameras[4].name == "Garage"
     assert hub.cameras[4].serial == "DS-7608NXI0120260101-S4"
     assert hub.cameras[4].main_stream.id == 401
+
+
+CLASHING_PROXY = """<?xml version="1.0" encoding="UTF-8"?>
+<InputProxyChannelList version="2.0" xmlns="http://www.hikvision.com/ver20/XMLSchema">
+  <InputProxyChannel>
+    <id>1</id>
+    <name>First</name>
+  </InputProxyChannel>
+  <InputProxyChannel>
+    <id>1</id>
+    <name>Second</name>
+  </InputProxyChannel>
+</InputProxyChannelList>
+"""
+
+
+async def test_two_channels_with_the_same_number_are_reported(fake_client, caplog):
+    fake_client.documents["ContentMgmt/InputProxy/channels"] = CLASHING_PROXY
+    fake_client.documents["System/Video/inputs/channels"] = NO_CHANNELS
+
+    hub = HikvisionHub(fake_client)
+    with caplog.at_level("WARNING"):
+        await hub.async_setup()
+
+    assert hub.cameras[1].name == "First"
+    assert any("claim channel 1" in record.message for record in caplog.records)
 
 
 async def test_a_proxy_channel_without_a_number_is_reported(fake_client, caplog):

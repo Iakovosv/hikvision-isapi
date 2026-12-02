@@ -58,10 +58,11 @@ entry instead of adding a second one.
 the `isapi_request` service. If it returns an empty list, the cameras were added to the
 recorder through another protocol, or the account cannot read the channel list.
 
-**A camera shows no camera entity.** Check `GET /ISAPI/Streaming/channels`. A channel without
-a stream entry gets no camera entity, though its detection entities still exist. The log says
-so by name: *Channel 3 of ... has no stream*. A camera that is switched off, or whose stream
-is disabled in the recorder's web UI, is that case.
+**A camera shows no camera entity.** A channel that the device lists always gets a camera.
+When neither `Streaming/channels` nor the per-channel requests describe a stream, the entity
+is kept on the address the channel usually has (`<channel>01`) and the log says so:
+*Channel 3 of ... is listed but ... assuming Streaming/channels/301*. If that camera shows no
+picture, the device is streaming it somewhere else; compare the three lists below.
 
 The integration takes the channel number from the stream itself. A recorder that numbers its
 proxy entries by position (1, 2, ...) instead of by channel (33, 34, ...) still gets its
