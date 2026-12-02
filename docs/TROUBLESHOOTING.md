@@ -122,6 +122,25 @@ account lacks PTZ control rights. The service and the buttons report the device 
 A camera that moves continuously and will not stop: call `hikvision_isapi.ptz` with
 `direction: stop`. That sends zero speeds on the continuous endpoint.
 
+To see whether the camera accepts the document the buttons send, bypass the integration and
+write it yourself with the `hikvision_isapi.isapi_request` service:
+
+```yaml
+service: hikvision_isapi.isapi_request
+data:
+  method: PUT
+  path: PTZCtrl/channels/1/momentary
+  payload: >-
+    <PTZData version="2.0" xmlns="http://www.hikvision.com/ver20/XMLSchema">
+    <pan>50</pan><tilt>0</tilt><zoom>0</zoom>
+    <Momentary><duration>500</duration></Momentary></PTZData>
+```
+
+If that moves the camera, the buttons will too. If it does nothing, repeat with
+`PTZCtrl/channels/1/continuous` and then send `pan 0 tilt 0 zoom 0`: a camera that answers
+that pair wants continuous movement, and the fallback listed in the roadmap is what will
+cover it.
+
 ## Storage or output sensors are missing
 
 Both are recorder features. A plain camera has no storage volumes and no relay outputs, and
