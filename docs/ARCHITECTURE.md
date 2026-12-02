@@ -56,6 +56,9 @@ The last one exists because some recorders stream a channel they leave out of th
 lists. A proxy entry's channel number is the one the device streams it under, which is not
 always the `id` of the entry; `dvrChannel` and `srcInputPort` are read as alternatives.
 
+A channel that is listed but never described still gets a camera, on the main stream
+address the channel would have. Dropping it would hide a camera the device is serving.
+
 The discovery pass ends with the detections. A camera owns its own, keyed by the detection
 name. Alarm inputs have no camera: the recorder reports them with an IO port and no channel,
 so the hub keeps a stand-in camera for them, carrying the recorder's serial and name. Every

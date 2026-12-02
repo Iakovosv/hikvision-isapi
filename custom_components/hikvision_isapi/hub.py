@@ -163,8 +163,18 @@ class HikvisionHub:
             self.proxy_channels = await self._probe_proxy_channels()
             for item in self.proxy_channels:
                 camera = self._proxy_camera(item, streams)
-                if camera is not None:
-                    cameras[camera.channel] = camera
+                if camera is None:
+                    continue
+                if camera.channel in cameras:
+                    _LOGGER.warning(
+                        "Two channels of %s claim channel %s; keeping %s and dropping %s",
+                        self.identity.name,
+                        camera.channel,
+                        cameras[camera.channel].name,
+                        camera.name,
+                    )
+                    continue
+                cameras[camera.channel] = camera
             for camera in await self._analog_cameras():
                 cameras.setdefault(camera.channel, camera)
             for channel in self.stream_channels:
@@ -210,15 +220,19 @@ class HikvisionHub:
                 camera.streams = await self._probe_streams(camera.channel)
             camera.ptz = camera.channel in ptz_channels
             if not camera.streams:
+                # A channel the device lists but does not describe still has a camera on
+                # it. Keep the entity and assume the usual main stream address, so the
+                # camera is there even when the device refuses to describe its streams.
+                camera.streams = {1: self._assumed_stream(camera)}
                 _LOGGER.warning(
-                    "Channel %s of %s (%s) has no stream in Streaming/channels, and "
-                    "Streaming/channels/%s01 to 03 do not answer either; no camera entity "
-                    "is created for it. Channels with streams: %s",
+                    "Channel %s of %s (%s) is listed but neither Streaming/channels nor "
+                    "Streaming/channels/%s01 to 03 describe a stream; assuming "
+                    "Streaming/channels/%s01",
                     camera.channel,
                     self.identity.name,
                     camera.name,
                     camera.channel,
-                    sorted(streams) or "none",
+                    camera.channel,
                 )
 
         _LOGGER.debug(
@@ -321,6 +335,22 @@ class HikvisionHub:
                 continue
             result.setdefault(stream.channel, {})[stream.index] = stream
         return result
+
+    @staticmethod
+    def _assumed_stream(camera: Camera) -> Stream:
+        """The main stream a channel usually has, when the device does not say."""
+        stream_id = camera.channel * 100 + 1
+        return Stream(
+            id=stream_id,
+            channel=camera.channel,
+            index=1,
+            codec="",
+            width=0,
+            height=0,
+            fps=0,
+            enabled=True,
+            name=camera.name,
+        )
 
     @staticmethod
     def _stream(item: dict) -> Stream | None:

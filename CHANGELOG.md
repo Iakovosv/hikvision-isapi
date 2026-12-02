@@ -4,6 +4,17 @@ All notable changes to this integration are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [semantic versioning](https://semver.org/).
 
+## [0.3.5] - 2026-12-01
+
+### Fixed
+
+- A channel that the device lists but never describes lost its camera entirely. The camera
+  now exists on the main stream address the channel would have (`<channel>01`), with a
+  warning in the log naming the assumed address. A camera that another application shows is
+  no longer invisible here just because the device refused to describe its streams.
+- Two channels claiming the same number are reported instead of the second one replacing the
+  first without a trace.
+
 ## [0.3.4] - 2026-12-01
 
 ### Fixed
