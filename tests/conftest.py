@@ -133,6 +133,14 @@ EVENT_TRIGGERS = """<?xml version="1.0" encoding="UTF-8"?>
 </EventNotification>
 """
 
+IO_INPUTS = """<?xml version="1.0" encoding="UTF-8"?>
+<IOInputPort version="2.0" xmlns="http://www.hikvision.com/ver20/XMLSchema">
+  <id>1</id>
+  <enabled>true</enabled>
+  <name>Alarm Input 1</name>
+</IOInputPort>
+"""
+
 CHANNEL_CAPABILITIES = """<?xml version="1.0" encoding="UTF-8"?>
 <ChannelEventCapList version="2.0" xmlns="http://www.hikvision.com/ver20/XMLSchema">
   <ChannelEventCap>
@@ -228,6 +236,18 @@ ALERT_DOCUMENT = """<?xml version="1.0" encoding="UTF-8"?>
 </EventNotificationAlert>
 """
 
+ALARM_INPUT_DOCUMENT = """<?xml version="1.0" encoding="UTF-8"?>
+<EventNotificationAlert version="2.0" xmlns="http://www.hikvision.com/ver20/XMLSchema">
+  <ipAddress>192.168.1.100</ipAddress>
+  <dateTime>2026-11-30T10:00:00+02:00</dateTime>
+  <eventType>IO</eventType>
+  <eventState>active</eventState>
+  <inputIOPortID>1</inputIOPortID>
+  <macAddress>44:19:b6:00:00:01</macAddress>
+  <Extensions><serialNumber>DS-7608NXI0120260101</serialNumber></Extensions>
+</EventNotificationAlert>
+"""
+
 
 class FakeClient:
     """Stands in for IsapiClient with canned documents."""
@@ -257,6 +277,7 @@ class FakeClient:
             "Smart/LineDetection/1": LINE_DETECTION,
             "ContentMgmt/Storage": STORAGE,
             "System/IO/outputs": IO_OUTPUTS,
+            "System/IO/inputs/1": IO_INPUTS,
             "System/Holidays": HOLIDAYS,
             "Event/notification/httpHosts": HTTP_HOSTS,
         }

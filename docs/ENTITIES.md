@@ -50,7 +50,9 @@ and logs a warning once.
 
 ## Binary sensor
 
-One per detection type per camera, as far as the device reports the detection.
+One per detection type per camera, as far as the device reports the detection. Alarm inputs
+belong to the device itself, so they hang off the recorder's own device entry and carry the
+port number in their name.
 
 | Property | Value |
 | --- | --- |
@@ -154,7 +156,7 @@ Attributes: `kind` (`hdd`, `nas`, `dvd`), `capacity_gb`, `free_gb`, `used_percen
 
 ### Stream codec
 
-One per stream, main and sub.
+One per stream the device reports: main, sub, third and transcoded.
 
 | Property | Value |
 | --- | --- |
@@ -188,9 +190,10 @@ a dashboard:
 | Category | Entities |
 | --- | --- |
 | Diagnostic | Stream codec sensors, alarm host sensors |
-| Configuration | Reboot button, PTZ buttons, detection switches |
+| Configuration | Reboot button, PTZ buttons |
 
-Storage sensors are regular sensors: the health of a recording disk is worth an automation.
+Detection switches and storage sensors stay regular entities: turning a detection on and
+watching a disk are things an automation or a dashboard does.
 
 ## Event
 
@@ -199,7 +202,7 @@ staying on, so an automation can react to every occurrence and still read what c
 
 | Property | Value |
 | --- | --- |
-| Unique id | `<camera serial>_event_<kind>` |
+| Unique id | `<camera serial>_<kind>_event` |
 | Name | `Motion event`, `Intrusion event`, and so on |
 | Event types | `detected`, `cleared` |
 | Attributes | `device_event`, `target`, `state` |

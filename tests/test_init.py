@@ -13,7 +13,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry, async_
 
 from custom_components.hikvision_isapi.const import ALERT_CLEAR_SECONDS, DOMAIN
 
-from .conftest import ALERT_DOCUMENT, FakeClient
+from .conftest import ALARM_INPUT_DOCUMENT, ALERT_DOCUMENT, FakeClient
 
 ENTRY_DATA = {
     CONF_HOST: "192.168.1.100",
@@ -58,6 +58,8 @@ async def test_entities_are_created(hass, entry):
     assert hass.states.get("binary_sensor.front_door_motion") is not None
     assert hass.states.get("binary_sensor.front_door_intrusion") is not None
     assert hass.states.get("binary_sensor.driveway_motion") is not None
+    assert hass.states.get("binary_sensor.test_nvr_alarm_input_1") is not None
+    assert hass.states.get("switch.test_nvr_alarm_input_1_detection") is not None
 
     assert hass.states.get("switch.front_door_motion_detection").state == "on"
     assert hass.states.get("switch.front_door_line_crossing_detection").state == "off"
@@ -105,6 +107,28 @@ async def test_alert_turns_the_binary_sensor_on(hass, entry, hass_client):
     async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=ALERT_CLEAR_SECONDS + 1))
     await hass.async_block_till_done()
     assert hass.states.get("binary_sensor.front_door_motion").state == "off"
+
+
+async def test_alarm_input_alert_turns_the_sensor_on(hass, entry, hass_client):
+    events = []
+    hass.bus.async_listen(f"{DOMAIN}_event", events.append)
+
+    client = await hass_client()
+    response = await client.post(
+        "/api/hikvision_isapi/alert",
+        data=ALARM_INPUT_DOCUMENT,
+        headers={"Content-Type": "application/xml"},
+    )
+    assert response.status == 200
+    await hass.async_block_till_done()
+
+    assert hass.states.get("binary_sensor.test_nvr_alarm_input_1").state == "on"
+    assert events[0].data["event"] == "alarm_input"
+    assert events[0].data["port"] == 1
+
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=ALERT_CLEAR_SECONDS + 1))
+    await hass.async_block_till_done()
+    assert hass.states.get("binary_sensor.test_nvr_alarm_input_1").state == "off"
 
 
 async def test_alert_fires_event(hass, entry, hass_client):
@@ -204,6 +228,19 @@ async def test_update_snapshot_service(hass, entry, tmp_path):
     entity = hass.data["entity_components"]["image"].get_entity("image.front_door_snapshot")
     assert entity._file_path == str(snapshot)
     assert await entity.async_image() == b"\xff\xd8jpegdata"
+
+
+async def test_diagnostics_carry_the_device_level_detections(hass, entry):
+    from custom_components.hikvision_isapi.diagnostics import (
+        async_get_config_entry_diagnostics,
+    )
+
+    diagnostics = await async_get_config_entry_diagnostics(hass, entry)
+
+    assert "alarm_input_1" in diagnostics["device_events"]
+    assert diagnostics["alarm_host"]["address"] == "homeassistant.local"
+    assert diagnostics["event_states"]["0_alarm_input_1"] is True
+    assert "password" not in str(diagnostics)
 
 
 async def test_alarm_host_sensors(hass, entry):

@@ -34,7 +34,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
         CodecSensor(runtime, camera, stream)
         for camera in runtime.hub.cameras.values()
         for stream in camera.streams.values()
-        if stream.index <= 2
     )
     async_add_entities(entities)
 

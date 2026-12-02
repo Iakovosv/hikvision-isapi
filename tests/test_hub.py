@@ -181,14 +181,18 @@ async def test_snapshot(hub):
 async def test_resolve_alert(hub):
     from custom_components.hikvision_isapi.models import Alert
 
-    camera, key = hub.resolve_alert(Alert(event_type="VMD", state="active", channel=1))
-    assert (camera.channel, key) == (1, "motion")
+    camera, key, port = hub.resolve_alert(Alert(event_type="VMD", state="active", channel=1))
+    assert (camera.channel, key, port) == (1, "motion", 0)
 
-    camera, key = hub.resolve_alert(
+    camera, key, _ = hub.resolve_alert(
         Alert(event_type="fielddetection", state="active", serial="DS-2CD2346G2-ISU20200102")
     )
     assert camera.channel == 2
     assert key == "intrusion"
+
+    camera, key, port = hub.resolve_alert(Alert(event_type="IO", state="active", io_port=1))
+    assert camera is hub.device_camera
+    assert (key, port) == ("alarm_input", 1)
 
 
 async def test_continuous_ptz_and_stop(hub, fake_client):

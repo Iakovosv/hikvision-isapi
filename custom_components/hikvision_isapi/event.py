@@ -29,9 +29,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
     """
     runtime: HikvisionRuntime = entry.runtime_data
     async_add_entities(
-        DetectionEvent(runtime, camera, spec)
-        for camera in runtime.hub.cameras.values()
-        for spec in camera.events.values()
+        DetectionEvent(runtime, camera, spec) for camera in runtime.hub.event_cameras for spec in camera.events.values()
     )
 
 
@@ -58,7 +56,7 @@ class DetectionEvent(CameraScoped, EventEntity):
         self.async_on_remove(
             async_dispatcher_connect(
                 self.hass,
-                alert_signal(self.runtime.entry_id, self.camera.channel, self.spec.key),
+                alert_signal(self.runtime.entry_id, self.camera.channel, self.spec.key, self.spec.io_port),
                 self._handle_alert,
             )
         )

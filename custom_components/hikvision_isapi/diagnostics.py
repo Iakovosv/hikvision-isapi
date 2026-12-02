@@ -11,7 +11,11 @@ from .runtime import HikvisionRuntime
 
 
 async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: ConfigEntry) -> dict:
-    """Return a redacted dump of what the integration discovered."""
+    """Return a dump of what the integration discovered.
+
+    The password is never part of it; addresses are kept because they are what
+    a support case needs to compare with the device.
+    """
     runtime: HikvisionRuntime = entry.runtime_data
     hub = runtime.hub
 
@@ -33,6 +37,10 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: ConfigE
             }
             for camera in hub.cameras.values()
         ],
+        "device_events": {key: asdict(spec) for key, spec in hub.device_camera.events.items()}
+        if hub.device_camera
+        else {},
+        "alarm_host": hub.alarm_host,
         "storage": [asdict(volume) for volume in hub.storage],
         "outputs": [asdict(output) for output in hub.outputs],
         "event_states": {f"{channel}_{key}": state for (channel, key), state in hub.event_states.items()},

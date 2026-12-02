@@ -139,3 +139,7 @@ EVENT_KIND_BY_KEY: Final = {kind.key: kind for kind in EVENT_KINDS}
 EVENT_KIND_BY_ALIAS: Final = {alias: kind for kind in EVENT_KINDS for alias in (*kind.aliases, kind.key)}
 
 STREAM_LABELS: Final = {1: "Main Stream", 2: "Sub Stream", 3: "Third Stream", 4: "Transcoded Stream"}
+
+# Detections that belong to the device itself (alarm inputs) have no camera
+# channel; they are gathered under this stand-in channel.
+DEVICE_CHANNEL: Final = 0

@@ -28,7 +28,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
     runtime: HikvisionRuntime = entry.runtime_data
     entities: list[SwitchEntity] = [
         DetectionSwitch(runtime, camera, spec)
-        for camera in runtime.hub.cameras.values()
+        for camera in runtime.hub.event_cameras
         for spec in camera.events.values()
     ]
     entities.extend(OutputSwitch(runtime, output) for output in runtime.hub.outputs)
@@ -57,7 +57,7 @@ class DetectionSwitch(CameraScoped, CoordinatorEntity, SwitchEntity):
     @property
     def is_on(self) -> bool | None:
         """Whether the device currently reports this detection."""
-        return self.hub.event_states.get((self.camera.channel, self.spec.key))
+        return self.hub.event_states.get((self.camera.channel, self.spec.signal_key))
 
     async def async_turn_on(self, **kwargs) -> None:
         """Enable the detection."""
