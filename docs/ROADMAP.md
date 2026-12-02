@@ -24,6 +24,18 @@ Scope:
 Open questions: whether every recorder forwards the multicast to its proxy channels, and
 whether the answers differ enough between firmware families to need a tolerance layer.
 
+### PTZ hardening
+
+PTZ movement is verified against the recorded documents and the mock device, not against a
+real camera yet. Three things are waiting for a test on hardware:
+
+- **Fallback for firmware that rejects `momentary`.** Some builds ignore the duration or
+  refuse the endpoint. When the first `momentary` write fails, retry as `continuous` and send
+  the stop after the same duration, so a button press moves the camera either way.
+- **Position sensor.** `PTZCtrl/channels/<ch>/status` reports where the camera is looking.
+  As a sensor it would answer "did the move happen" and give automations something to check.
+- **Presets.** See below; a preset button and a position sensor belong together.
+
 ### PTZ presets
 
 The device already knows its presets; the integration only moves the camera. Reading
