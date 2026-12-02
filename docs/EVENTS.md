@@ -109,8 +109,8 @@ action:
 
 ## Device triggers
 
-Every detection is also a device trigger, so an automation can start on the detection without
-naming an entity:
+Every detection a camera reports is also a device trigger, so an automation can start on the
+detection without naming an entity:
 
 ```yaml
 trigger:
@@ -122,8 +122,16 @@ trigger:
 
 The trigger types are the detection keys from the table above with `_detected` appended:
 `motion_detected`, `line_crossing_detected`, `intrusion_detected`, and so on. Alarm inputs are
-left out, because several inputs of one camera share the same type and a trigger could not
-say which one fired.
+left out: a trigger type carries no port, and every input of one device shares the same type,
+so a trigger could not say which one fired. Watch their sensors instead, which is what the
+device trigger does under the hood:
+
+```yaml
+trigger:
+  - platform: state
+    entity_id: binary_sensor.recorder_alarm_input_1
+    to: "on"
+```
 
 ## Sensor behaviour
 

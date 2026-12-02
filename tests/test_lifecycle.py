@@ -15,7 +15,7 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_fire_time_changed
 
-from custom_components.hikvision_isapi.const import ALERT_CLEAR_SECONDS, DOMAIN, EVENT_KINDS
+from custom_components.hikvision_isapi.const import ALERT_CLEAR_SECONDS, DOMAIN, EVENT_KINDS, FAMILY_IO
 from custom_components.hikvision_isapi.device_trigger import async_get_triggers
 
 from .conftest import ALERT_DOCUMENT, DEVICE_INFO, FakeClient
@@ -259,6 +259,9 @@ def test_translations_cover_every_generated_name():
         assert direction in entity["button"]
 
     for kind in EVENT_KINDS:
+        if kind.family == FAMILY_IO:
+            assert f"{kind.key}_detected" not in strings["device_automation"]["trigger_type"]
+            continue
         assert f"{kind.key}_detected" in strings["device_automation"]["trigger_type"]
 
 

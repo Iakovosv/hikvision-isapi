@@ -2,9 +2,24 @@
 
 from __future__ import annotations
 
+from unittest.mock import patch
+
 import pytest
+from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_USERNAME
+from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+from custom_components.hikvision_isapi.const import DOMAIN
 
 pytest_plugins = "pytest_homeassistant_custom_component"
+
+ENTRY_DATA = {
+    CONF_HOST: "192.168.1.100",
+    CONF_USERNAME: "admin",
+    CONF_PASSWORD: "secret",
+    "verify_ssl": True,
+    "rtsp_port": 554,
+    "alarm_server": True,
+}
 
 DEVICE_INFO = """<?xml version="1.0" encoding="UTF-8"?>
 <DeviceInfo version="2.0" xmlns="http://www.hikvision.com/ver20/XMLSchema">
@@ -333,3 +348,28 @@ class FakeClient:
 def fake_client() -> FakeClient:
     """Return a fake device."""
     return FakeClient(None, "http://192.168.1.100")
+
+
+@pytest.fixture
+def custom_integrations(enable_custom_integrations):
+    """Enable the local integration directory."""
+    return enable_custom_integrations
+
+
+@pytest.fixture
+async def entry(hass, custom_integrations):
+    """A configured NVR."""
+    hass.config.external_url = "http://homeassistant.local:8123"
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        data=ENTRY_DATA,
+        unique_id="DS-7608NXI0120260101",
+        title="Test NVR",
+    )
+    entry.add_to_hass(hass)
+
+    client = FakeClient(hass, "http://192.168.1.100", "admin", "secret")
+    with patch("custom_components.hikvision_isapi.IsapiClient", lambda *args, **kwargs: client):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+    return entry

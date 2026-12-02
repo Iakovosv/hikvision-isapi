@@ -14,9 +14,11 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.typing import ConfigType
 
-from .const import DOMAIN, EVENT_KINDS
+from .const import DOMAIN, EVENT_KINDS, FAMILY_IO
 
-TRIGGER_TYPES = {f"{kind.key}_detected" for kind in EVENT_KINDS}
+# A trigger type carries no port, and every alarm input of a device shares the
+# kind, so those stay entities and state triggers instead of device triggers.
+TRIGGER_TYPES = {f"{kind.key}_detected" for kind in EVENT_KINDS if kind.family != FAMILY_IO}
 
 TRIGGER_SCHEMA = DEVICE_TRIGGER_BASE_SCHEMA.extend(
     {vol.Required(CONF_TYPE): vol.In(TRIGGER_TYPES)},
@@ -46,8 +48,6 @@ async def async_get_triggers(hass: HomeAssistant, device_id: str) -> list[dict[s
                 continue
             for spec in camera.events.values():
                 if spec.io_port:
-                    # Several alarm inputs of one camera share a kind; they stay
-                    # available as entities instead of ambiguous triggers.
                     continue
                 entity_id = entity_registry.async_get_entity_id("binary_sensor", DOMAIN, f"{camera.serial}_{spec.key}")
                 if entity_id is None:
