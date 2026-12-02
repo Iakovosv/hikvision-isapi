@@ -9,6 +9,8 @@ This is an independent implementation. It was written from the ISAPI protocol an
 Assistant developer documentation. It is not a fork of any other Hikvision integration, and
 no code was copied into it.
 
+[![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Iakovosv&repository=hikvision-isapi&category=integration)
+
 | Document | What it explains |
 | --- | --- |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | How the integration is built, from connection to entity |
