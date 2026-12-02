@@ -201,6 +201,8 @@ async def test_diagnostics_carry_the_device_level_detections(hass, entry):
     diagnostics = await async_get_config_entry_diagnostics(hass, entry)
 
     assert "alarm_input_1" in diagnostics["device_events"]
+    assert [item["id"] for item in diagnostics["discovery"]["proxy_channels"]] == ["1", "2"]
+    assert diagnostics["discovery"]["stream_channels"] == [1, 2]
     assert diagnostics["alarm_host"]["address"] == "homeassistant.local"
     assert diagnostics["event_states"]["0_alarm_input_1"] is True
     assert "password" not in str(diagnostics)
