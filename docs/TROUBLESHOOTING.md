@@ -70,6 +70,21 @@ anyway. If a camera is still missing, download diagnostics: the `discovery` bloc
 raw proxy channels, analog channels and stream channels the device returned, which says which
 of the three disagreed.
 
+When a camera works in another application but not here, collect the three lists and compare
+them. Run each with **Return response** enabled in the actions panel:
+
+```yaml
+service: hikvision_isapi.isapi_request
+data:
+  method: GET
+  path: ContentMgmt/InputProxy/channels
+response_variable: proxy
+```
+
+Repeat for `Streaming/channels` and `System/Video/inputs/channels`. The channel number in the
+stream ids (`3301` is channel 33, stream 1) has to match a channel number in one of the two
+channel lists, or the stream has to carry a `channelName` that names the camera.
+
 ## No detection sensors or switches
 
 The device must report the detection in `GET /ISAPI/Event/triggers`. If the list is empty,
