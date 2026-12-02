@@ -153,8 +153,21 @@ account lacks PTZ control rights. The service and the buttons report the device 
 A camera that moves continuously and will not stop: call `hikvision_isapi.ptz` with
 `direction: stop`. That sends zero speeds on the continuous endpoint.
 
-To see whether the camera accepts the document the buttons send, bypass the integration and
-write it yourself with the `hikvision_isapi.isapi_request` service:
+Ask the camera what it accepts first:
+
+```yaml
+service: hikvision_isapi.isapi_request
+data:
+  method: GET
+  path: PTZCtrl/channels/1/capabilities
+response_variable: caps
+```
+
+The answer lists whether the channel takes `momentary`, `continuous` or `absolute` movement.
+A channel that lists none of them is not a PTZ camera, whatever the channel list says.
+
+To see whether the camera moves at all, bypass the integration and write the document
+yourself with the `hikvision_isapi.isapi_request` service:
 
 ```yaml
 service: hikvision_isapi.isapi_request
@@ -167,10 +180,13 @@ data:
     <Momentary><duration>500</duration></Momentary></PTZData>
 ```
 
-If that moves the camera, the buttons will too. If it does nothing, repeat with
-`PTZCtrl/channels/1/continuous` and then send `pan 0 tilt 0 zoom 0`: a camera that answers
-that pair wants continuous movement, and the fallback listed in the roadmap is what will
-cover it.
+If that moves the camera, the camera is fine and the buttons are the suspect: they send a
+speed of 1 out of 100, which creeps rather than moves. The service with `speed: 50` is the
+reliable way to move the camera until that is fixed; see `docs/ROADMAP.md`.
+
+If it does nothing, repeat with `PTZCtrl/channels/1/continuous` and then send
+`pan 0 tilt 0 zoom 0`: a camera that answers that pair wants continuous movement, and the
+fallback listed in the roadmap is what will cover it.
 
 ## Storage or output sensors are missing
 

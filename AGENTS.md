@@ -7,7 +7,7 @@ interface. Domain `hikvision_isapi`, folder `custom_components/hikvision_isapi`.
 
 ```bash
 pip install -r requirements.test.txt   # Home Assistant test harness, pytest, ruff
-pytest                                 # 53 tests, no hardware needed
+pytest                                 # 90 tests, no hardware needed
 ruff check . && ruff format --check .  # style and docstrings
 ```
 
@@ -53,6 +53,22 @@ attributes alone. `asyncio_mode = "auto"` is set, so async tests need no decorat
   callback URL and `_is_alert_host()` compares the split parts.
 - Discovery runs through `async_step_dhcp` and then the shared `discovered` form; the host is
   fixed there, so the address the DHCP lease reported is what gets probed.
+- `deviceInfo.deviceType` is not trustworthy: a DS-7204HQHI-K1 DVR calls itself `IPC` and
+  answers nothing on `ContentMgmt/InputProxy/channels`. Recorder detection therefore uses the
+  video input counts in `System/capabilities` (`videoInputPortNums` + `inputProxyNums` > 1)
+  and falls back to `System/Video/inputs/channels` for the channel list.
+- Fixtures are not evidence. The storage fixture used a flat `Storage` root that no device
+  sends; real firmware answers `storage` with `hddList` and `nasList`, so the parser returned
+  nothing for a year of releases. When a document shape is invented, mark it as such or get
+  the real one before trusting the green tests.
+- A channel the device lists always keeps a camera, on the stream address it would have. The
+  rule that a channel without a described stream gets no entity hid a working camera.
+- PTZ buttons send speed 1 out of 100 (`button.py` passes unit vectors), while the service
+  multiplies by `speed`, default 50. Open item in `docs/ROADMAP.md`, waiting for a movement
+  test on real hardware.
+- Never copy code, comments or names from `maciej-or/hikvision_next` into this repository.
+  Reading it to learn which endpoints a device answers is fine; the implementation, wording
+  and structure stay ours.
 
 ## Documentation
 
@@ -71,7 +87,12 @@ serial numbers, addresses or names that belong to someone. Take a new one at a w
 
 ## Next
 
-`docs/ROADMAP.md` is the list. The item that comes first is **active discovery with SADP**:
+`docs/ROADMAP.md` is the list. Open items as of 0.3.6: **PTZ button speed** (a known bug,
+waiting for the movement test), **PTZ fallback / position sensor / presets**, and **SADP
+discovery**. The first real device to report back was a DS-7204HQHI-K1 DVR; its quirks are
+recorded in `docs/COMPATIBILITY.md`.
+
+The item that comes first is **active discovery with SADP**:
 a probe to `239.255.255.250:37020` that every device answers, so a device with a fixed
 address can be found without a DHCP lease. The DHCP path we ship is passive by nature and
 that is why users keep asking for a search button; the answer is SADP, not a network scan.

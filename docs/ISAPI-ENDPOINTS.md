@@ -15,12 +15,14 @@ This list is the complete surface. If a call is not here, the integration does n
 | GET | `ContentMgmt/InputProxy/channels` | Setup | Cameras a recorder manages |
 | GET | `System/Video/inputs/channels` | Setup | Analog channels of a DVR or hybrid recorder |
 | GET | `Streaming/channels` | Setup | Stream ids, codec, resolution, frame rate |
+| GET | `Streaming/channels/<channel>0<index>` | Setup | One stream, for a channel the list left out |
 | GET | `PTZCtrl/channels` | Setup | Which channels can pan, tilt and zoom |
 | GET | `Event/triggers` | Setup | Which detections exist and on which channel |
 | GET | `Event/channels/capabilities` | Setup | Detections the trigger list did not cover |
 | GET | `Event/triggers/<prefix>-<channel>` | Setup | One trigger document, when the list is incomplete |
 | GET | `ContentMgmt/Storage` | Setup, poll | HDD and NAS volumes, status, free space |
 | GET | `System/IO/outputs` | Setup, poll | Relay ports and their state |
+| GET | `System/IO/outputs/<port>/status` | Setup, poll | State of one relay, when the list is refused |
 | GET | `System/Holidays` | Setup, poll | Holiday schedule flag |
 | GET | `Event/notification/httpHosts` | Setup | Alarm hosts already configured on the device |
 | GET | `<detection url>` | Setup, poll | Enabled flag of each detection |

@@ -24,10 +24,29 @@ Scope:
 Open questions: whether every recorder forwards the multicast to its proxy channels, and
 whether the answers differ enough between firmware families to need a tolerance layer.
 
+### PTZ button speed
+
+The four direction buttons send a unit speed: `button.py` passes `1` to `async_move_ptz`
+where the service multiplies a direction by the `speed` field, default 50. On a real camera a
+speed of 1 out of 100 is a creep nobody notices, so a press looks like nothing happened. The
+buttons should use the same default as the service. Waiting for the movement test below, so
+the fix and the movement path land together.
+
 ### PTZ hardening
 
 PTZ movement is verified against the recorded documents and the mock device, not against a
-real camera yet. Three things are waiting for a test on hardware:
+real camera yet. The channel is known to exist on a DS-7204HQHI-K1 (`PTZCtrl/channels` lists
+it), which says the endpoint answers but not that the camera moves.
+
+The test that decides everything, run through `isapi_request` with a speed of 50:
+
+1. `GET PTZCtrl/channels/<ch>/capabilities` — which of `momentary`, `continuous`, `absolute`
+   the camera accepts.
+2. `PUT PTZCtrl/channels/<ch>/momentary` with `pan 50` and an 800 ms duration.
+3. If it does not move, `PUT PTZCtrl/channels/<ch>/continuous` with `pan 50`, then the same
+   with zeros to stop.
+
+Three things are waiting for that answer:
 
 - **Fallback for firmware that rejects `momentary`.** Some builds ignore the duration or
   refuse the endpoint. When the first `momentary` write fails, retry as `continuous` and send
