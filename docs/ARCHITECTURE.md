@@ -50,6 +50,11 @@ knows what an ISAPI path looks like.
 8. If the option is on, register Home Assistant as the alarm host on the device.
 9. Forward the platforms, register the services, and subscribe to option changes.
 
+A device is a recorder when it lists proxy channels, when its capabilities report more than
+one video input, or when it declares input proxy support. The number of video inputs is the
+decisive one: a four channel DVR can describe itself as `IPC` in its own device info, and it
+still has four channels.
+
 Cameras come from three places, in this order: the proxy channels of a recorder, its analog
 inputs, and any channel that appears in `Streaming/channels` without being listed in either.
 The last one exists because some recorders stream a channel they leave out of their own

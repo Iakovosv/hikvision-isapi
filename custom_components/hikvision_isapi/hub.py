@@ -71,6 +71,20 @@ def _is_alert_host(host: dict, callback_url: str, fields: dict[str, str]) -> boo
     return address == (fields.get("ipAddress") or fields.get("hostName") or "").lower()
 
 
+def _flatten(items: Any, tag: str) -> list[dict]:
+    """Return the records of a list whose entries may wrap them in a tag of their own."""
+    records: list[dict] = []
+    for entry in as_list(items):
+        if not isinstance(entry, dict):
+            continue
+        inner = entry.get(tag)
+        if isinstance(inner, dict | list):
+            records.extend(item for item in as_list(inner) if isinstance(item, dict))
+        else:
+            records.append(entry)
+    return records
+
+
 class HikvisionHub:
     """Everything the entities need to know about one device."""
 
@@ -89,6 +103,8 @@ class HikvisionHub:
         self.proxy_channels: list[dict] = []
         self.analog_channels: list[dict] = []
         self.stream_channels: list[int] = []
+        self.input_ports: dict[str, int] = {"analog": 0, "proxy": 0}
+        self.io_ports: dict[str, int] = {"inputs": 0, "outputs": 0}
 
     @property
     def serial(self) -> str:
@@ -126,7 +142,17 @@ class HikvisionHub:
 
         capabilities = await self._capabilities()
         proxy_channels = await self._probe_proxy_channels()
+        self.input_ports = {
+            "analog": as_int(dig(capabilities, "DeviceCap.SysCap.VideoCap.videoInputPortNums", 0)),
+            "proxy": as_int(dig(capabilities, "DeviceCap.RacmCap.inputProxyNums", 0)),
+        }
+        self.io_ports = {
+            "inputs": as_int(dig(capabilities, "DeviceCap.SysCap.IOCap.IOInputPortNums", 0)),
+            "outputs": as_int(dig(capabilities, "DeviceCap.SysCap.IOCap.IOOutputPortNums", 0)),
+        }
 
+        # deviceType is not trustworthy: a DVR can call itself IPC. The number of video
+        # inputs is what makes a device a recorder, so more than one input settles it.
         self.identity = Identity(
             serial=str(dig(info, "serialNumber", "") or ""),
             name=str(dig(info, "deviceName", "") or "Hikvision"),
@@ -134,7 +160,9 @@ class HikvisionHub:
             firmware=str(dig(info, "firmwareVersion", "") or ""),
             mac=str(dig(info, "macAddress", "") or "").upper(),
             device_type=str(dig(info, "deviceType", "") or ""),
-            is_recorder=bool(proxy_channels) or as_bool(dig(capabilities, "DeviceCap.isSupportInputProxy", False)),
+            is_recorder=bool(proxy_channels)
+            or sum(self.input_ports.values()) > 1
+            or as_bool(dig(capabilities, "DeviceCap.isSupportInputProxy", False)),
         )
 
     async def _capabilities(self) -> dict:
@@ -182,7 +210,10 @@ class HikvisionHub:
                     continue
                 # A recorder that streams a channel but leaves it out of both channel
                 # lists still has a camera behind that stream.
-                name = next((stream.name for stream in streams[channel].values() if stream.name), "")
+                name = next(
+                    (stream.name for stream in streams[channel].values() if stream.name and not stream.name.isdigit()),
+                    "",
+                )
                 cameras[channel] = Camera(
                     channel=channel,
                     name=name or f"Channel {channel}",
@@ -200,6 +231,18 @@ class HikvisionHub:
                     cameras[channel].name,
                 )
         else:
+            cameras[1] = Camera(
+                channel=1,
+                name=self.identity.name,
+                serial=self.identity.serial,
+                model=self.identity.model,
+                firmware=self.identity.firmware,
+                is_ip=True,
+                proxied=False,
+            )
+
+        if not cameras:
+            # Nothing was listed; the device itself is still a camera.
             cameras[1] = Camera(
                 channel=1,
                 name=self.identity.name,
@@ -653,18 +696,17 @@ class HikvisionHub:
             return
 
         volumes: list[StorageVolume] = []
-        storage = dig(data, "Storage", {})
+        # The document root is lower case on the devices seen so far; accept both.
+        storage = dig(data, "storage") or dig(data, "Storage") or {}
         if not isinstance(storage, dict):
             storage = {}
-        for kind, name_key in (("hdd", "hddName"), ("nas", "nasName")):
-            for item in as_list(storage.get(kind, [])):
-                if not isinstance(item, dict):
-                    continue
+        for kind, group, name_key in (("hdd", "hddList", "hddName"), ("nas", "nasList", "path")):
+            for item in _flatten(dig(storage, f"{group}.{kind}", []), kind):
                 index = item.get("id") or item.get("@id") or len(volumes) + 1
                 volumes.append(
                     StorageVolume(
                         id=f"{kind}{index}",
-                        name=str(item.get(name_key) or f"{kind.upper()} {index}".strip()),
+                        name=str(item.get(name_key) or item.get("nasName") or f"{kind.upper()} {index}"),
                         kind=kind.upper(),
                         status=str(item.get("status", "") or "unknown"),
                         capacity_mb=as_int(item.get("capacity")),
@@ -678,11 +720,25 @@ class HikvisionHub:
 
     async def async_load_outputs(self) -> None:
         """Read the relay outputs of a recorder."""
+        outputs = await self._listed_outputs()
+        if not outputs:
+            # Firmware that will not list its outputs still counts them in its
+            # capabilities, and answers for each port one at a time.
+            outputs = [
+                IoOutput(port=port, name=f"Output {port}", state="off")
+                for port in range(1, self.io_ports["outputs"] + 1)
+            ]
+            for output in outputs:
+                state = await self._output_state(output.port)
+                if state:
+                    output.state = state
+        self.outputs = outputs
+
+    async def _listed_outputs(self) -> list[IoOutput]:
         try:
             data = await self.client.get("System/IO/outputs")
         except IsapiError:
-            self.outputs = []
-            return
+            return []
 
         outputs = []
         for item in as_list(dig(data, "IOOutputPortList.IOOutputPort", [])):
@@ -698,7 +754,19 @@ class HikvisionHub:
                     state=str(item.get("IOState", "") or "off").lower(),
                 )
             )
-        self.outputs = outputs
+        return outputs
+
+    async def _output_state(self, port: int) -> str:
+        try:
+            data = await self.client.get(f"System/IO/outputs/{port}/status")
+        except IsapiError:
+            return ""
+        state = str(dig(data, "IOPortData.outputState", "") or "").lower()
+        if state in {"high", "active", "on", "true"}:
+            return "on"
+        if state in {"low", "inactive", "off", "false"}:
+            return "off"
+        return ""
 
     async def async_set_output(self, port: int, turn_on: bool) -> None:
         """Pulse a relay output on or off."""

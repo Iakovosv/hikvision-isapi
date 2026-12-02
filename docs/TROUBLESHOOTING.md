@@ -58,6 +58,12 @@ entry instead of adding a second one.
 the `isapi_request` service. If it returns an empty list, the cameras were added to the
 recorder through another protocol, or the account cannot read the channel list.
 
+**A DVR shows only its first camera.** Some DVR firmware calls itself `IPC` in `deviceInfo`
+and answers nothing on the proxy channel list, so it looks like a single camera. The
+integration decides from `System/capabilities` instead: `videoInputPortNums` plus
+`inputProxyNums` above one makes it a recorder, and `System/Video/inputs/channels` then names
+the channels. The `discovery` block of the diagnostics shows the counts and both lists.
+
 **A camera shows no camera entity.** A channel that the device lists always gets a camera.
 When neither `Streaming/channels` nor the per-channel requests describe a stream, the entity
 is kept on the address the channel usually has (`<channel>01`) and the log says so:
@@ -170,6 +176,14 @@ cover it.
 
 Both are recorder features. A plain camera has no storage volumes and no relay outputs, and
 gets neither sensor.
+
+Storage is read from `ContentMgmt/Storage`, whose document root is `storage` with `hddList`
+and `nasList` inside. A device that answers with another shape, or refuses the request, shows
+no storage sensors; the diagnostics record what was parsed.
+
+Relay outputs come from `System/IO/outputs`. When a device refuses that list, the integration
+counts the outputs from `System/capabilities` (`IOOutputPortNums`) and asks each port for its
+state at `System/IO/outputs/<port>/status`.
 
 ## The device is slow or the log is full of timeouts
 

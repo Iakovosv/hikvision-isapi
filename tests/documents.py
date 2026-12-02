@@ -174,21 +174,29 @@ MOTION_DETECTION = """<?xml version="1.0" encoding="UTF-8"?>
 """
 
 STORAGE = """<?xml version="1.0" encoding="UTF-8"?>
-<Storage version="2.0" xmlns="http://www.hikvision.com/ver20/XMLSchema">
-  <hdd id="1">
-    <hddName>HDD1</hddName>
-    <status>ok</status>
-    <capacity>1907729</capacity>
-    <freeSpace>953000</freeSpace>
-  </hdd>
-  <nas id="1">
-    <nasName>NAS1</nasName>
-    <ipAddress>192.168.1.10</ipAddress>
-    <status>ok</status>
-    <capacity>1000000</capacity>
-    <freeSpace>400000</freeSpace>
-  </nas>
-</Storage>
+<storage version="2.0" xmlns="http://www.hikvision.com/ver20/XMLSchema">
+  <hddList>
+    <hdd>
+      <id>1</id>
+      <hddName>HDD1</hddName>
+      <hddType>DVR</hddType>
+      <status>ok</status>
+      <capacity>1907729</capacity>
+      <freeSpace>953000</freeSpace>
+    </hdd>
+  </hddList>
+  <nasList>
+    <nas>
+      <id>1</id>
+      <path>/mnt/share</path>
+      <nasType>NFS</nasType>
+      <ipAddress>192.168.1.10</ipAddress>
+      <status>ok</status>
+      <capacity>1000000</capacity>
+      <freeSpace>400000</freeSpace>
+    </nas>
+  </nasList>
+</storage>
 """
 
 IO_OUTPUTS = """<?xml version="1.0" encoding="UTF-8"?>

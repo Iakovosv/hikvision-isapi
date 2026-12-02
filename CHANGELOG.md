@@ -4,6 +4,25 @@ All notable changes to this integration are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [semantic versioning](https://semver.org/).
 
+## [0.3.6] - 2026-12-01
+
+### Fixed
+
+- A DVR that describes itself as `IPC` and answers nothing on the proxy channel list was
+  treated as a single camera, so only its first channel appeared. The device is now a
+  recorder when its capabilities report more than one video input, and its channels are read
+  from `System/Video/inputs/channels`. This is the case of a four channel DVR with analog
+  cameras.
+- Storage was always empty on real devices: the document root is `storage` with `hddList`
+  and `nasList`, not the flat shape the fixtures used. Both shapes are read now.
+- Relay outputs are counted from `System/capabilities` when a device refuses
+  `System/IO/outputs`, with each port's state read from `System/IO/outputs/<port>/status`.
+
+### Added
+
+- Diagnostics report `input_ports` and `io_ports`, the numbers the device declares, next to
+  the lists it returned.
+
 ## [0.3.5] - 2026-12-01
 
 ### Fixed
