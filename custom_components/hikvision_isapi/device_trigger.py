@@ -41,7 +41,7 @@ async def async_get_triggers(hass: HomeAssistant, device_id: str) -> list[dict[s
         if domain != DOMAIN:
             continue
         for runtime in hass.data.get(DOMAIN, {}).values():
-            camera = next((item for item in runtime.hub.cameras.values() if item.serial == identifier), None)
+            camera = next((item for item in runtime.hub.event_cameras if item.serial == identifier), None)
             if camera is None:
                 continue
             for spec in camera.events.values():

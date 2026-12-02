@@ -18,9 +18,9 @@ from .xmlutil import as_int, dig, load
 _LOGGER = logging.getLogger(__name__)
 
 
-def alert_signal(entry_id: str, channel: int, key: str) -> str:
+def alert_signal(entry_id: str, channel: int, key: str, port: int = 0) -> str:
     """Dispatcher signal carrying one detection state change."""
-    return f"{DOMAIN}_alert_{entry_id}_{channel}_{key}"
+    return f"{DOMAIN}_alert_{entry_id}_{channel}_{key}_{port}"
 
 
 def decode_alert(document: str) -> Alert | None:
@@ -97,12 +97,12 @@ class AlertView(HomeAssistantView):
     def _dispatch(self, alert: Alert, source: str | None) -> None:
         """Fan the alert out to the entries that know this camera."""
         for entry_id, runtime in self.hass.data.get(DOMAIN, {}).items():
-            camera, key = runtime.hub.resolve_alert(alert)
+            camera, key, port = runtime.hub.resolve_alert(alert)
             if camera is None or key is None:
                 continue
 
             active = alert.state != "inactive"
-            signal = alert_signal(entry_id, camera.channel, key)
+            signal = alert_signal(entry_id, camera.channel, key, port)
             async_dispatcher_send(self.hass, signal, active, alert)
 
             self.hass.bus.async_fire(
@@ -115,6 +115,7 @@ class AlertView(HomeAssistantView):
                     "device_event": alert.event_type,
                     "state": alert.state,
                     "target": alert.target,
+                    "port": port,
                     "source": source,
                 },
             )

@@ -86,7 +86,11 @@ trigger:
 | `device_event` | `VMD` | The raw name the device used |
 | `state` | `active` | State the device reported |
 | `target` | `human` | Detection target, when the device sends one |
+| `port` | `1` | Alarm input port, `0` for every other detection |
 | `source` | `192.168.1.64` | Address the notification came from |
+
+Alarm input notifications carry no channel. They are reported with `camera` set to the
+device name and `channel` set to `0`, and the port tells the inputs apart.
 
 Filter on `event` and `camera`:
 

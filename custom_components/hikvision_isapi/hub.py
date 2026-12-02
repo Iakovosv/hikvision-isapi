@@ -12,6 +12,7 @@ from urllib.parse import quote, urlsplit
 from .api import IsapiClient, IsapiError
 from .const import (
     DEFAULT_RTSP_PORT,
+    DEVICE_CHANNEL,
     EVENT_KIND_BY_ALIAS,
     FAMILY_BASIC,
     FAMILY_IO,
@@ -79,6 +80,7 @@ class HikvisionHub:
         self.rtsp_port = rtsp_port
         self.identity: Identity | None = None
         self.cameras: dict[int, Camera] = {}
+        self.device_camera: Camera | None = None
         self.storage: list[StorageVolume] = []
         self.outputs: list[IoOutput] = []
         self.holiday_enabled = False
@@ -174,7 +176,7 @@ class HikvisionHub:
         ptz_channels = await self._ptz_channels()
         for camera in cameras.values():
             camera.streams = streams.get(camera.channel, {})
-            if not camera.streams:
+            if camera.channel and not camera.streams:
                 # Some firmware leaves channels out of the Streaming/channels list while
                 # still answering for them one at a time, so ask per channel before
                 # concluding that the channel has no streams at all.
@@ -306,7 +308,37 @@ class HikvisionHub:
 
         for camera in self.cameras.values():
             camera.events = {key: spec for (channel, key), spec in specs.items() if channel == camera.channel}
+
+        # Alarm inputs belong to the device, not to a camera: their triggers carry an
+        # IO port and no channel. They get a camera of their own so the platforms,
+        # which all speak cameras, can still build the entities.
+        device_specs = {
+            key: spec for (channel, key), spec in specs.items() if channel not in self.cameras and spec.io_port
+        }
+        self.device_camera = self._device_camera(device_specs) if device_specs else None
         await self.async_refresh_event_states()
+
+    @property
+    def event_cameras(self) -> list[Camera]:
+        """Every camera-like thing that can report detections."""
+        cameras = list(self.cameras.values())
+        if self.device_camera is not None:
+            cameras.append(self.device_camera)
+        return cameras
+
+    def _device_camera(self, specs: dict[str, EventChannel]) -> Camera:
+        """Stand in for the device when a detection has no camera of its own."""
+        assert self.identity is not None
+        return Camera(
+            channel=DEVICE_CHANNEL,
+            name=self.identity.name,
+            serial=self.identity.serial,
+            model=self.identity.model,
+            firmware=self.identity.firmware,
+            is_ip=False,
+            proxied=False,
+            events=specs,
+        )
 
     async def _trigger_list(self) -> list[dict]:
         try:
@@ -323,7 +355,7 @@ class HikvisionHub:
         for trigger in triggers:
             spec = self._spec_from_trigger(trigger)
             if spec is not None:
-                specs[(spec.channel, spec.key)] = spec
+                specs[(spec.channel, spec.signal_key)] = spec
         return specs
 
     def _spec_from_trigger(self, trigger: dict) -> EventChannel | None:
@@ -458,7 +490,7 @@ class HikvisionHub:
 
         for spec in await asyncio.gather(*(load(channel, name) for channel, name in pending)):
             if spec is not None:
-                specs.setdefault((spec.channel, spec.key), spec)
+                specs.setdefault((spec.channel, spec.signal_key), spec)
 
     @staticmethod
     def _capability_names(entry: dict) -> list[str]:
@@ -491,7 +523,7 @@ class HikvisionHub:
 
     async def async_refresh_event_states(self) -> None:
         """Read the enabled flag of every known detection."""
-        specs = [spec for camera in self.cameras.values() for spec in camera.events.values()]
+        specs = [spec for camera in self.event_cameras for spec in camera.events.values()]
         if not specs:
             return
         semaphore = asyncio.Semaphore(MAX_PARALLEL)
@@ -502,7 +534,7 @@ class HikvisionHub:
                     data = await self.client.get(spec.url)
                 except IsapiError:
                     return None
-            return (spec.channel, spec.key), self._enabled_from(data)
+            return (spec.channel, spec.signal_key), self._enabled_from(data)
 
         for result in await asyncio.gather(*(read(spec) for spec in specs)):
             if result is not None:
@@ -522,7 +554,7 @@ class HikvisionHub:
         if not set_text(element, "enabled", "true" if enabled else "false"):
             raise IsapiError(f"{spec.url} has no enabled flag to change")
         await self.client.put(spec.url, serialize(element))
-        self.event_states[(spec.channel, spec.key)] = enabled
+        self.event_states[(spec.channel, spec.signal_key)] = enabled
 
     # ------------------------------------------------------------------- storage
 
@@ -760,16 +792,27 @@ class HikvisionHub:
 
     # --------------------------------------------------------------------- alerts
 
-    def resolve_alert(self, alert: Alert) -> tuple[Camera | None, str | None]:
-        """Find the camera and detection key an incoming alert belongs to."""
+    def resolve_alert(self, alert: Alert) -> tuple[Camera | None, str | None, int]:
+        """Find the camera and the detection an incoming alert belongs to.
+
+        The detection is returned even when no entity exists for it, so the bus
+        event still reaches automations built on a detection type this device
+        was not configured to report.
+        """
         kind = self._kind(alert.event_type)
         if kind is None:
-            return None, None
-        camera = self.cameras.get(alert.channel)
+            return None, None, 0
+
+        if kind.family == FAMILY_IO:
+            camera = self.device_camera
+        else:
+            camera = self.cameras.get(alert.channel)
+            if camera is None:
+                camera = next((item for item in self.cameras.values() if item.serial == alert.serial), None)
+            if camera is None and len(self.cameras) == 1:
+                camera = next(iter(self.cameras.values()))
         if camera is None:
-            camera = next((item for item in self.cameras.values() if item.serial == alert.serial), None)
-        if camera is None and len(self.cameras) == 1:
-            camera = next(iter(self.cameras.values()))
-        if camera is None or kind.key not in camera.events:
-            return camera, kind.key
-        return camera, kind.key
+            return None, None, 0
+
+        port = alert.io_port or 0 if kind.family == FAMILY_IO else 0
+        return camera, kind.key, port

@@ -50,6 +50,11 @@ class EventChannel:
     proxied: bool
     notifications: tuple[str, ...] = ()
 
+    @property
+    def signal_key(self) -> str:
+        """Key that tells several alarm inputs of one device apart."""
+        return f"{self.key}_{self.io_port}" if self.io_port else self.key
+
 
 @dataclass(slots=True)
 class Camera:

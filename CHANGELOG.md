@@ -4,6 +4,22 @@ All notable changes to this integration are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [semantic versioning](https://semver.org/).
 
+## [0.3.2] - 2026-12-01
+
+### Added
+
+- Alarm inputs are exposed again. A recorder reports them under `Event/triggers` with an IO
+  port and no channel, so they were read and then dropped: no sensor, no switch, and a
+  notification from one of those inputs reached nothing. They now appear on the recorder's
+  device entry as `Alarm Input 1`, `Alarm Input 2` and so on, with the matching detection
+  switch and event entity.
+- The bus event carries `port`, so an automation can tell two alarm inputs apart.
+
+### Fixed
+
+- Codec sensors are created for every stream the device reports, not only for the first two,
+  which is what the manual already said.
+
 ## [0.3.1] - 2026-12-01
 
 ### Changed
