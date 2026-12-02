@@ -10,17 +10,17 @@ model numbers, so the table below is about protocol capabilities, not about mark
 | Feature | What the device must answer | If it does not |
 | --- | --- | --- |
 | Setup | `GET /ISAPI/System/deviceInfo` with a serial number | The entry cannot be created |
-| Cameras on a recorder | `ContentMgmt/InputProxy/channels`, or analog channels | A recorder with neither shows no cameras |
+| Cameras on a recorder | `ContentMgmt/InputProxy/channels`, or `System/Video/inputs/channels`, or a video input count in `System/capabilities` | A recorder with none of the three shows one camera |
 | A plain camera | `System/Video/inputs/channels` | The device is still added as one camera |
-| Live view | A stream in `Streaming/channels` for that channel | No camera entity for that channel |
+| Live view | A stream in `Streaming/channels` for that channel | The camera exists on the address the channel would have, and the log says so |
 | Snapshots | `Streaming/channels/<id>/picture` or the proxy equivalent | Camera entity works, still images are empty |
 | Detection sensors | The detection in `Event/triggers` | No sensor and no switch for that detection |
 | Push events | A callback the device can reach, and the *remote* permission | Sensors stay off, everything else works |
 | Detection switches | Read and write access to the detection document | The switch reports an error when flipped |
 | PTZ | The channel in `PTZCtrl/channels` | No PTZ buttons, the service skips the camera |
-| Relay outputs | `System/IO/outputs` | No output switches |
+| Relay outputs | `System/IO/outputs`, or `IOOutputPortNums` in `System/capabilities` | No output switches |
 | Holiday mode | `System/Holidays` with an `enabled` flag | No holiday switch |
-| Storage sensors | `ContentMgmt/Storage` with volumes | No storage sensors |
+| Storage sensors | `ContentMgmt/Storage` with `hddList` or `nasList` | No storage sensors |
 | Being discovered | A DHCP lease request the Home Assistant `dhcp` integration can see | Add the device by hand; nothing else changes |
 
 ## Device classes
@@ -33,6 +33,14 @@ model numbers, so the table below is about protocol capabilities, not about mark
 | Standalone IP camera | One device entry, the camera is the device |
 | Camera behind a recorder, added directly | Works, but do not also add the recorder: two entries fight over the alarm host |
 | Door station and intercom | Partially. Alarm inputs and relays are exposed; call handling is not part of ISAPI |
+
+## Devices this has been checked against
+
+| Device | What it is | What it taught the integration |
+| --- | --- | --- |
+| DS-7204HQHI-K1, V4.25.001 | Four channel DVR with analog cameras | Calls itself `IPC` in `deviceInfo` and answers nothing on the proxy list; its channels come from `System/Video/inputs/channels`, which the video input count reveals |
+| DS-7608NXI | NVR with proxied cameras | Proxy channels with their own serial numbers, PTZ on one channel, storage and relays |
+| DS-2CD2146G2-ISU | Standalone IP camera | Single channel, no proxy list |
 
 ## Permissions
 

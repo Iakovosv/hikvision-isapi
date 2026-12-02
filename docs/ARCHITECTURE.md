@@ -120,7 +120,7 @@ simply does not have the feature is wrapped, so a missing endpoint is not a setu
 | Step | Endpoint | Result |
 | --- | --- | --- |
 | Identity | `GET /ISAPI/System/deviceInfo` | Serial, name, model, firmware, MAC, device type |
-| Capabilities | `GET /ISAPI/System/capabilities` | Optional; used to detect proxy support |
+| Capabilities | `GET /ISAPI/System/capabilities` | Optional; video input count, proxy support, IO port counts |
 | Proxy channels | `GET /ISAPI/ContentMgmt/InputProxy/channels` | Cameras added to a recorder |
 | Analog channels | `GET /ISAPI/System/Video/inputs/channels` | Analog cameras of a DVR or hybrid recorder |
 | Streams | `GET /ISAPI/Streaming/channels` | Channel, codec, resolution, frame rate, enabled flag |
@@ -130,21 +130,27 @@ simply does not have the feature is wrapped, so a missing endpoint is not a setu
 | Event capabilities | `GET /ISAPI/Event/channels/capabilities` | Fills gaps the trigger list leaves |
 | Storage | `GET /ISAPI/ContentMgmt/Storage` | HDD and NAS volumes, status and free space |
 | Relay outputs | `GET /ISAPI/System/IO/outputs` | Output ports and their current state |
+| Relay state, when the list is refused | `GET /ISAPI/System/IO/outputs/<port>/status` | `outputState` of one port |
 | Holiday mode | `GET /ISAPI/System/Holidays` | Whether holiday mode is enabled |
 
 ### How a device is classified
 
-A device is treated as a recorder when it reports proxy channels, or when
-`DeviceCap.isSupportInputProxy` is true in its capabilities. A plain camera gets a single
-camera object built from its own identity, with channel 1. A recorder gets one camera object
-per proxy channel, plus any analog channel that is not already covered by a proxy channel.
+A device is treated as a recorder when it reports proxy channels, when
+`DeviceCap.isSupportInputProxy` is true, or when `videoInputPortNums` plus `inputProxyNums`
+add up to more than one. The last rule exists because a DVR can describe itself as `IPC` and
+answer nothing on the proxy list, and it is still a four channel recorder.
+
+A plain camera gets a single camera object built from its own identity, with channel 1. A
+recorder gets one camera object per proxy channel, plus any analog channel that is not
+already covered by a proxy channel, plus any channel that only appears in the stream list.
 
 ### How streams are attached
 
 `Streaming/channels` returns entries whose id encodes both the camera and the stream number,
 for example `201` is camera 2, stream 1. The integration splits the id, keeps the stream
 index (1 main, 2 sub, 3 third, 4 transcoded) and attaches the result to the matching camera.
-Cameras without a stream still get detection entities; they simply have no camera entity.
+A channel that is listed but whose stream is never described keeps its camera entity, on the
+main stream address the channel would have, and the log names the assumed address.
 
 ### How detections are attached
 
