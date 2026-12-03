@@ -7,9 +7,11 @@ import logging
 import voluptuous as vol
 from homeassistant.const import ATTR_DEVICE_ID
 from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import device_registry as dr
 
+from .alerts import async_set_alert_server
 from .api import IsapiError
 from .const import DOMAIN
 from .runtime import HikvisionRuntime
@@ -19,9 +21,11 @@ _LOGGER = logging.getLogger(__name__)
 SERVICE_REBOOT = "reboot"
 SERVICE_PTZ = "ptz"
 SERVICE_PTZ_PRESET = "ptz_preset"
+SERVICE_PUSH_EVENTS = "push_events"
 SERVICE_ISAPI_REQUEST = "isapi_request"
 
 ATTR_CHANNEL = "channel"
+ATTR_ENABLED = "enabled"
 ATTR_DIRECTION = "direction"
 ATTR_PRESET = "preset"
 ATTR_DURATION = "duration"
@@ -59,6 +63,12 @@ SCHEMA_PTZ_PRESET = vol.Schema(
         vol.Optional(ATTR_DEVICE_ID): cv.ensure_list,
         vol.Required(ATTR_PRESET): vol.All(int, cv.positive_int, vol.Range(max=300)),
         vol.Optional(ATTR_CHANNEL): vol.All(int, cv.positive_int),
+    }
+)
+SCHEMA_PUSH_EVENTS = vol.Schema(
+    {
+        vol.Optional(ATTR_DEVICE_ID): cv.ensure_list,
+        vol.Required(ATTR_ENABLED): cv.boolean,
     }
 )
 SCHEMA_ISAPI_REQUEST = vol.Schema(
@@ -133,6 +143,20 @@ async def _async_ptz_preset(call: ServiceCall) -> None:
                 _LOGGER.error("Preset %s on %s failed: %s", preset, camera.name, err)
 
 
+async def _async_push_events(call: ServiceCall) -> None:
+    """Turn the alert host registration on or off, addressed by device."""
+    enabled = call.data[ATTR_ENABLED]
+
+    for runtime in _targets(call.hass, call):
+        entry = call.hass.config_entries.async_get_entry(runtime.entry_id)
+        if entry is None:
+            continue
+        try:
+            await async_set_alert_server(call.hass, entry, enabled)
+        except HomeAssistantError as err:
+            _LOGGER.error("Push events on %s failed: %s", runtime.hub.client.host, err)
+
+
 async def _async_isapi_request(call: ServiceCall) -> ServiceResponse:
     """Send a hand written request to the device and return the answer."""
     method = call.data[ATTR_METHOD].upper()
@@ -156,6 +180,7 @@ def async_register_services(hass: HomeAssistant) -> None:
     hass.services.async_register(DOMAIN, SERVICE_REBOOT, _async_reboot, schema=SCHEMA_REBOOT)
     hass.services.async_register(DOMAIN, SERVICE_PTZ, _async_ptz, schema=SCHEMA_PTZ)
     hass.services.async_register(DOMAIN, SERVICE_PTZ_PRESET, _async_ptz_preset, schema=SCHEMA_PTZ_PRESET)
+    hass.services.async_register(DOMAIN, SERVICE_PUSH_EVENTS, _async_push_events, schema=SCHEMA_PUSH_EVENTS)
     hass.services.async_register(
         DOMAIN,
         SERVICE_ISAPI_REQUEST,
@@ -167,6 +192,6 @@ def async_register_services(hass: HomeAssistant) -> None:
 
 def async_unregister_services(hass: HomeAssistant) -> None:
     """Remove the services when the last entry goes away."""
-    for service in (SERVICE_REBOOT, SERVICE_PTZ, SERVICE_PTZ_PRESET, SERVICE_ISAPI_REQUEST):
+    for service in (SERVICE_REBOOT, SERVICE_PTZ, SERVICE_PTZ_PRESET, SERVICE_PUSH_EVENTS, SERVICE_ISAPI_REQUEST):
         if hass.services.has_service(DOMAIN, service):
             hass.services.async_remove(DOMAIN, service)

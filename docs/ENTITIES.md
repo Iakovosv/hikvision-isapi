@@ -139,6 +139,11 @@ in the options. Without one the switch refuses and says why, instead of failing 
 A device that keeps three alert hosts and refuses an empty list keeps the last foreign host
 when this one is removed; the switch then shows what the device actually holds.
 
+The camera entities carry the same fact as a read-only `push_events` attribute, so a camera
+card can show whether events arrive without a second control that would write the same
+document. `hikvision_isapi.push_events` changes it by device id when an entity id does not
+suit.
+
 ## Button
 
 | Button | Unique id | Purpose |

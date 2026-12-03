@@ -75,6 +75,9 @@ attributes alone. `asyncio_mode = "auto"` is set, so async tests need no decorat
   why `PtzPositionSensor` is `entity_registry_enabled_default = False`, and why the hub reads
   the status endpoint only for channels in `hub.ptz_position_channels`, which the sensor adds
   while it is enabled.
+- `push_events` reuses `async_set_alert_server`, so the option write and the reload are the
+  same code path as the switch. The camera entities expose `push_events` as a read-only
+  attribute instead of a second switch, because the device holds one host list.
 - PTZ buttons follow `panSupport`, `tiltSupport` and `zoomSupport` from `PTZCtrl/channels`.
   A missing flag keeps the button, an explicit `false` removes it: a device that says nothing
   may still move, and hiding a working button is worse than showing one that does not.

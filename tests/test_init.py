@@ -336,3 +336,20 @@ async def test_ptz_position_sensor_reports_azimuth_when_enabled(hass, entry):
     assert state is not None
     assert float(state.state) == 1234.0
     assert state.attributes["elevation"] == -15.0
+
+
+async def test_push_events_service_turns_the_host_off(hass, entry):
+    client = entry.runtime_data.hub.client
+
+    with patch("custom_components.hikvision_isapi.IsapiClient", lambda *args, **kwargs: client):
+        await hass.services.async_call(DOMAIN, "push_events", {"enabled": False}, blocking=True)
+        await hass.async_block_till_done()
+
+    assert entry.options[CONF_ALARM_SERVER] is False
+    hosts = [document for path, document in client.writes if path == "Event/notification/httpHosts"]
+    assert "<hostName>homeassistant.local</hostName>" not in hosts[-1]
+
+
+async def test_camera_says_whether_push_events_are_on(hass, entry):
+    state = hass.states.get("camera.driveway")
+    assert state.attributes["push_events"] is True

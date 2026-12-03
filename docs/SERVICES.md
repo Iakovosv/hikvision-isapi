@@ -21,6 +21,28 @@ action:
 
 The account needs the *Remote: Shutdown/Reboot* permission.
 
+## `hikvision_isapi.push_events`
+
+Turns the alert host registration on or off, addressed by device rather than by entity.
+
+| Field | Required | Default | Meaning |
+| --- | --- | --- | --- |
+| `device_id` | No | every device | Recorder or camera |
+| `enabled` | Yes | | `true` to receive events here, `false` to stop |
+
+```yaml
+action:
+  - service: hikvision_isapi.push_events
+    target:
+      device_id: 3f2c9a1e5b0d4c7f8a6e2d1c0b9a8f7e
+    data:
+      enabled: false
+```
+
+It does what the *Push events* switch does, including the reload: the choice lands in the
+options, so it survives a restart. Enabling without an address the device can reach fails with
+the reason, exactly like the switch.
+
 ## `hikvision_isapi.ptz`
 
 Moves the PTZ cameras of the targeted device.

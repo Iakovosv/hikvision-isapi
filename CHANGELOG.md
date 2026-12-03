@@ -4,6 +4,18 @@ All notable changes to this integration are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [semantic versioning](https://semver.org/).
 
+## [0.6.0] - 2026-12-03
+
+### Added
+
+- `hikvision_isapi.push_events` turns the alert host registration on or off by device id, so
+  an automation or script does not have to know the entity id of the switch.
+- Cameras carry a read-only `push_events` attribute, which says whether the device posts its
+  detections here. It is a fact to display, not a second control: the device holds one host
+  list, and two switches would write the same document.
+- The README explains where the switch lives, how to put it on a dashboard, and how to change
+  it from a service.
+
 ## [0.5.2] - 2026-12-03
 
 ### Documentation
