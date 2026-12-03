@@ -75,6 +75,10 @@ attributes alone. `asyncio_mode = "auto"` is set, so async tests need no decorat
   switching to MIT or GPL again, and do not add code that assumes contributions can be
   merged. The HACS default store is out of reach for that reason; custom repository
   installation is the supported path and is documented in the README.
+- Home Assistant 2026.11 replaced HACS with the built-in Marketplace. The catalog, `hacs.json`
+  and the HACS action are unchanged, `hacs_repository` my-links still resolve, and the new
+  link type is `marketplace_repository`. Custom repositories are added with
+  *Settings → Marketplace → Add from link*. Do not write instructions that only mention HACS.
 
 ## Documentation
 
