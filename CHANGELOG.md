@@ -4,6 +4,14 @@ All notable changes to this integration are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [semantic versioning](https://semver.org/).
 
+## [0.4.1] - 2026-12-03
+
+### Documentation
+
+- Recorded that `PTZCtrl/channels/<ch>/status` reports zeros on a DS-2DE2C400SCG-E, before and
+  after a move, so the integration exposes no PTZ position sensor. Presets are the supported
+  way to return a camera to a known place.
+
 ## [0.4.0] - 2026-12-03
 
 ### Added
