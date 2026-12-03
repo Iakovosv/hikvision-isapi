@@ -24,18 +24,11 @@ Scope:
 Open questions: whether every recorder forwards the multicast to its proxy channels, and
 whether the answers differ enough between firmware families to need a tolerance layer.
 
-### PTZ button speed
-
-The four direction buttons send a unit speed: `button.py` passes `1` to `async_move_ptz`
-where the service multiplies a direction by the `speed` field, default 50. On a real camera a
-speed of 1 out of 100 is a creep nobody notices, so a press looks like nothing happened. The
-buttons should use the same default as the service. Waiting for the movement test below, so
-the fix and the movement path land together.
-
 ### PTZ hardening
 
 PTZ movement is verified against the recorded documents and the mock device, not against a
-real camera yet. The channel is known to exist on a DS-7204HQHI-K1 (`PTZCtrl/channels` lists
+real camera yet. The buttons now send the same speed as the service (50 of 100, 500 ms per
+press); what is still unverified is which of the movement endpoints a given camera answers. The channel is known to exist on a DS-7204HQHI-K1 (`PTZCtrl/channels` lists
 it), which says the endpoint answers but not that the camera moves.
 
 The test that decides everything, run through `isapi_request` with a speed of 50:

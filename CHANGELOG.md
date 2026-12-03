@@ -4,6 +4,26 @@ All notable changes to this integration are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [semantic versioning](https://semver.org/).
 
+## [0.3.7] - 2026-12-03
+
+### Added
+
+- A **Push events** switch per device. It registers this Home Assistant instance as an alert
+  host on the device, or takes it back out, without opening the options. Its state is read
+  from `Event/notification/httpHosts`, so it shows what the device holds rather than what was
+  asked for. Turning it on without an address the device can reach fails with a message
+  instead of silently doing nothing.
+
+### Fixed
+
+- Turning the alert server off now removes the entry from the device. Setup skipped the
+  whole step when the option was off, so a registration stayed behind.
+- Removing the last alert host writes an empty list instead of giving up, and only keeps the
+  host when the device rejects the empty list. Before, a device with a single host kept it
+  after the integration was removed.
+- PTZ buttons sent a speed of 1 out of 100, which is a creep rather than a movement. They now
+  send the same 50 as the service.
+
 ## [0.3.6] - 2026-12-01
 
 ### Fixed

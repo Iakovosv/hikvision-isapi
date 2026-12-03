@@ -255,6 +255,9 @@
       },
       "holiday_mode": {
         "name": "Holiday mode"
+      },
+      "alert_server": {
+        "name": "Push events"
       }
     }
   },

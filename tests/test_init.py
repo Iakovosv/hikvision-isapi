@@ -3,12 +3,15 @@
 from __future__ import annotations
 
 from datetime import timedelta
+from unittest.mock import patch
 
+import pytest
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import async_fire_time_changed
 
-from custom_components.hikvision_isapi.const import ALERT_CLEAR_SECONDS, DOMAIN
+from custom_components.hikvision_isapi.const import ALERT_CLEAR_SECONDS, CONF_ALARM_SERVER, DOMAIN
 
 from .documents import ALARM_INPUT_DOCUMENT, ALERT_DOCUMENT
 
@@ -222,3 +225,41 @@ async def test_a_channel_without_a_described_stream_still_has_a_camera(hass, ent
 
     assert yard is not None
     assert yard.attributes["friendly_name"] == "Yard"
+
+
+async def test_push_switch_is_on_when_the_device_keeps_the_host(hass, entry):
+    assert hass.states.get("switch.test_nvr_push_events").state == "on"
+
+
+async def test_turning_push_off_releases_the_alert_host(hass, entry):
+    client = entry.runtime_data.hub.client
+
+    with patch("custom_components.hikvision_isapi.IsapiClient", lambda *args, **kwargs: client):
+        await hass.services.async_call(
+            "switch", "turn_off", {"entity_id": "switch.test_nvr_push_events"}, blocking=True
+        )
+        await hass.async_block_till_done()
+
+    assert entry.options[CONF_ALARM_SERVER] is False
+    hosts = [document for path, document in client.writes if path == "Event/notification/httpHosts"]
+    assert "<hostName>homeassistant.local</hostName>" not in hosts[-1]
+    assert hass.states.get("switch.test_nvr_push_events").state == "off"
+
+
+async def test_push_cannot_be_enabled_without_an_address(hass, entry):
+    hass.config.external_url = None
+    hass.config.internal_url = None
+
+    with pytest.raises(HomeAssistantError):
+        await hass.services.async_call(
+            "switch", "turn_on", {"entity_id": "switch.test_nvr_push_events"}, blocking=True
+        )
+
+
+async def test_ptz_button_sends_the_service_speed(hass, entry):
+    client = entry.runtime_data.hub.client
+
+    await hass.services.async_call("button", "press", {"entity_id": "button.driveway_pan_left"}, blocking=True)
+
+    document = [payload for path, payload in client.writes if path.endswith("/momentary")][-1]
+    assert "<pan>-50</pan>" in document

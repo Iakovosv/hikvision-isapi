@@ -47,7 +47,8 @@ knows what an ISAPI path looks like.
 6. Store a `HikvisionRuntime` in `hass.data[DOMAIN][entry_id]`. This dictionary is what the
    services use to find a device.
 7. Register the alert HTTP view, once per Home Assistant instance.
-8. If the option is on, register Home Assistant as the alarm host on the device.
+8. Apply the alert server choice: register Home Assistant as an alarm host on the device, or
+   remove the entry it left there, so the option, the switch and the device agree.
 9. Forward the platforms, register the services, and subscribe to option changes.
 
 A device is a recorder when it lists proxy channels, when its capabilities report more than

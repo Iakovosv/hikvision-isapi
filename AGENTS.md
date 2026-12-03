@@ -63,9 +63,15 @@ attributes alone. `asyncio_mode = "auto"` is set, so async tests need no decorat
   the real one before trusting the green tests.
 - A channel the device lists always keeps a camera, on the stream address it would have. The
   rule that a channel without a described stream gets no entity hid a working camera.
-- PTZ buttons send speed 1 out of 100 (`button.py` passes unit vectors), while the service
-  multiplies by `speed`, default 50. Open item in `docs/ROADMAP.md`, waiting for a movement
-  test on real hardware.
+- PTZ buttons multiply the direction vectors by `DEFAULT_SPEED` (50). They used to send a
+  unit speed, which no camera shows; what is still unverified is the movement endpoint.
+- The alert host is a switch, not only an option: `AlertServerSwitch` reads
+  `hub.alert_host_registered`, which `async_load_alert_host` fills from
+  `Event/notification/httpHosts` on every poll. Toggling it writes the option, and the reload
+  that follows applies it. Setup must always call `_async_configure_alarm_server`, including
+  when the option is off, or the host is never released.
+- Removing the last alert host writes an empty list and only keeps the host if the device
+  refuses it. The old code never tried, so a device with one host kept it forever.
 - Never copy code, comments or names from `maciej-or/hikvision_next` into this repository.
   Reading it to learn which endpoints a device answers is fine; the implementation, wording
   and structure stay ours. That repository has no license at all, so a fork of it cannot be

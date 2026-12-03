@@ -15,7 +15,7 @@ from .api import IsapiError
 from .entity import CameraScoped, RootScoped
 from .models import Camera as CameraModel
 from .runtime import HikvisionRuntime
-from .services import DIRECTIONS
+from .services import DEFAULT_SPEED, DIRECTIONS
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -88,7 +88,7 @@ class PtzButton(CameraScoped, ButtonEntity):
             if self.direction == "stop":
                 await self.hub.async_ptz_stop(self.camera.channel)
                 return
-            pan, tilt, zoom = DIRECTIONS[self.direction]
-            await self.hub.async_move_ptz(self.camera.channel, pan, tilt, zoom)
+            unit = DIRECTIONS[self.direction]
+            await self.hub.async_move_ptz(self.camera.channel, *(component * DEFAULT_SPEED for component in unit))
         except IsapiError as err:
             raise HomeAssistantError(f"PTZ move on {self.camera.name} failed: {err}") from err

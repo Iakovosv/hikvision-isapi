@@ -100,6 +100,8 @@ class HikvisionHub:
         self.holiday_enabled = False
         self.event_states: dict[tuple[int, str], bool] = {}
         self.alarm_host: dict[str, str] = {}
+        self.alert_callback: str | None = None
+        self.alert_host_registered = False
         self.proxy_channels: list[dict] = []
         self.analog_channels: list[dict] = []
         self.stream_channels: list[int] = []
@@ -127,6 +129,7 @@ class HikvisionHub:
 
     async def async_update(self) -> None:
         """Refresh everything that changes at runtime."""
+        await self.async_load_alert_host()
         await self.async_load_storage()
         await self.async_load_outputs()
         await self.async_refresh_event_states()
@@ -800,8 +803,32 @@ class HikvisionHub:
 
     # --------------------------------------------------------------- alarm server
 
+    async def async_load_alert_host(self) -> bool:
+        """Whether the device currently keeps this instance among its alert hosts."""
+        if not self.alert_callback:
+            self.alert_host_registered = False
+            return False
+
+        try:
+            data = await self.client.get("Event/notification/httpHosts")
+        except IsapiError:
+            return self.alert_host_registered
+
+        hosts = [host for host in as_list(dig(data, "HttpHostNotificationList.HttpHostNotification", []))]
+        fields = alarm_host_fields(self.alert_callback)
+        for host in hosts:
+            if isinstance(host, dict) and _is_alert_host(host, self.alert_callback, fields):
+                self._remember_alarm_host(host)
+                self.alert_host_registered = True
+                return True
+
+        self.alarm_host = {}
+        self.alert_host_registered = False
+        return False
+
     async def async_configure_alarm_server(self, callback_url: str) -> bool:
         """Register this Home Assistant instance as an alert host."""
+        self.alert_callback = callback_url
         try:
             data = await self.client.get("Event/notification/httpHosts")
         except IsapiError:
@@ -814,6 +841,7 @@ class HikvisionHub:
         for host in hosts:
             if _is_alert_host(host, callback_url, fields):
                 self._remember_alarm_host(host)
+                self.alert_host_registered = True
                 return True
 
         if len(hosts) >= MAX_ALARM_HOSTS:
@@ -826,6 +854,7 @@ class HikvisionHub:
         )
         await self.client.put("Event/notification/httpHosts", self._hosts_document(hosts))
         self._remember_alarm_host(hosts[-1])
+        self.alert_host_registered = True
         return True
 
     async def async_remove_alarm_host(self, callback_url: str) -> bool:
@@ -842,16 +871,22 @@ class HikvisionHub:
         hosts = as_list(dig(data, "HttpHostNotificationList.HttpHostNotification", []))
         hosts = [host for host in hosts if isinstance(host, dict)]
         fields = alarm_host_fields(callback_url)
+        self.alert_callback = callback_url
         remaining = [host for host in hosts if not _is_alert_host(host, callback_url, fields)]
         self.alarm_host = {}
         if len(remaining) == len(hosts):
+            self.alert_host_registered = False
             return False
 
-        if not remaining:
-            # Some devices reject an empty list; leaving one foreign host alone is
-            # better than breaking their configuration.
+        try:
+            # An empty list is what most firmware expects here, but a device that
+            # refuses it keeps the host rather than ending up with a broken list.
+            await self.client.put("Event/notification/httpHosts", self._hosts_document(remaining))
+        except IsapiError as err:
+            _LOGGER.debug("Device %s refused an alert host list without this instance: %s", self.client.host, err)
             return False
-        await self.client.put("Event/notification/httpHosts", self._hosts_document(remaining))
+
+        self.alert_host_registered = False
         return True
 
     def _remember_alarm_host(self, host: dict) -> None:
