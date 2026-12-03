@@ -184,13 +184,35 @@ data:
     <Momentary><duration>500</duration></Momentary></PTZData>
 ```
 
-If that moves the camera, the camera is fine and the buttons are the suspect: they send a
-speed of 1 out of 100, which creeps rather than moves. The service with `speed: 50` is the
-reliable way to move the camera until that is fixed; see `docs/ROADMAP.md`.
+If that moves the camera, the camera is fine: compare the same move through a button, which
+sends speed 50 for 500 milliseconds.
 
 If it does nothing, repeat with `PTZCtrl/channels/1/continuous` and then send
 `pan 0 tilt 0 zoom 0`: a camera that answers that pair wants continuous movement, and the
 fallback listed in the roadmap is what will cover it.
+
+## PTZ stops short of the top or the bottom
+
+The device decides how far the head travels, and a command that reaches the stop answers
+`statusCode 1` exactly like one that moves: the device accepted it and then had nowhere to go.
+On a tested DS-2DE2C400SCG-E the head stopped a few degrees below the point reachable by
+pushing it by hand, with both `momentary` and `continuous` at full speed, and every call
+answered `OK`.
+
+What can be done, in order:
+
+- Look for a tilt limit in the device web interface under the PTZ settings. If the device
+  stores one, raising it or switching it off is the only software route, and it survives a
+  power cycle.
+- Store the highest reachable position as a preset and set the device's power-up action to
+  restore that preset. After a power cut the head then returns to a known position instead of
+  wherever its self test left it.
+- Otherwise the limit is mechanical: the motor has a stop that no ISAPI call exceeds. Wanting
+  more sky means changing the mount.
+
+Pushing a PTZ head by hand is not a fix. It back-drives the gearbox and shifts the reference
+the camera rebuilds on every power-up, which is exactly why the position is lost when the power
+goes.
 
 ## Storage or output sensors are missing
 

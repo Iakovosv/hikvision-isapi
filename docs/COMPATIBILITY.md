@@ -70,6 +70,10 @@ and "the device is broken" need different fixes.
 - **Third and fourth streams** are read but only the first two get camera entities. A fourth
   stream is usually a transcoded copy and rarely useful in a dashboard.
 - **Detection regions and sensitivity** are not editable. Only the enabled flag is exposed.
+- **PTZ travel ends at the device limit.** A command that reaches the stop answers `OK`, so a
+  button press at the end of travel looks like nothing happened. The limit belongs to the
+  camera; a preset and the device's power-up action are how to return to a known position
+  after a power cut.
 - **PTZ position is opt-in.** `sensor.<camera>_ptz_position` starts disabled, because
   `PTZCtrl/channels/<ch>/status` answered `0` for `azimuth`, `elevation` and `absoluteZoom` on
   a DS-2DE2C400SCG-E, before and after a two second move. Enable it on cameras where the values
