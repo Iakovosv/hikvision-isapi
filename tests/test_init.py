@@ -251,9 +251,7 @@ async def test_push_cannot_be_enabled_without_an_address(hass, entry):
     hass.config.internal_url = None
 
     with pytest.raises(HomeAssistantError):
-        await hass.services.async_call(
-            "switch", "turn_on", {"entity_id": "switch.test_nvr_push_events"}, blocking=True
-        )
+        await hass.services.async_call("switch", "turn_on", {"entity_id": "switch.test_nvr_push_events"}, blocking=True)
 
 
 async def test_ptz_button_sends_the_service_speed(hass, entry):
