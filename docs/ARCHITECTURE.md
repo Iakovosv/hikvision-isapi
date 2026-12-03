@@ -85,7 +85,7 @@ later with backoff. The client is closed in both cases so no session leaks.
 | `user` | *Add integration* by hand | Nothing; the address is typed |
 | `dhcp` | The `dhcp` integration sees a lease request from a known Hikvision MAC prefix | The host from the lease, then hands over to `discovered` |
 | `reconfigure` | *Reconfigure* on an existing entry | Host and credentials of the entry |
-| `options` | *Configure* on an existing entry | RTSP port, alert server, alert URL |
+| `options` | *Configure* on an existing entry | RTSP port, alert server, alert URL. The alert server also has a switch, so it can be changed without the form |
 
 `discovered` is the form both `user` and `dhcp` end in. The difference is one flag: when the
 host came from a lease it is fixed, so the field is shown but not editable and the probe goes

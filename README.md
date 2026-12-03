@@ -122,11 +122,12 @@ appear under it as channels.
 | Username, password | Account that may use ISAPI |
 | Verify the TLS certificate | Turn off only for a device with a self-signed certificate |
 | RTSP port | Port for live view, usually 554 |
-| Register Home Assistant as the alert server | Let the integration configure the device so it pushes events |
+| Register Home Assistant as the alert server | Let the integration configure the device so it pushes events. The **Push events** switch on the device does the same later, without opening this form |
 | Alert URL | Optional. The address the device should call. Empty means the Home Assistant internal or external URL |
 
 After the first setup, **Configure** on the integration entry opens the same options: RTSP
-port, alert server, alert URL.
+port, alert server, alert URL. The alert server choice also has a switch on the device page,
+which reads its state from the device and can be used from an automation.
 
 ### Push events need a reachable Home Assistant
 
