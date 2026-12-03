@@ -55,6 +55,36 @@ Behaviour:
 
 The speed is applied to every axis of the movement, so `left` at speed 80 sends `pan: -80`.
 
+## `hikvision_isapi.ptz_preset`
+
+Sends a PTZ camera to a position the device already stores.
+
+| Field | Required | Default | Meaning |
+| --- | --- | --- | --- |
+| `device_id` | No | every device | Device or camera to move |
+| `preset` | Yes | | Preset number on the device, 1 to 300 |
+| `channel` | No | every PTZ camera | Only this camera channel |
+
+```yaml
+action:
+  - service: hikvision_isapi.ptz_preset
+    target:
+      device_id: 3f2c9a1e5b0d4c7f8a6e2d1c0b9a8f7e
+    data:
+      preset: 3
+      channel: 2
+```
+
+Behaviour:
+
+- The preset has to exist on the device; the integration does not store positions of its
+  own. Presets are created in the device web interface or on its own controls.
+- Without `channel`, every PTZ camera of the target goes to that number. Cameras whose
+  channel has no preset simply do nothing, so a recorder-wide call is safe but noisy in the
+  log.
+- To see which presets exist, read them from the device:
+  `hikvision_isapi.isapi_request` with `GET PTZCtrl/channels/2/presets`.
+
 ## `hikvision_isapi.isapi_request`
 
 Sends a hand written request to the device and returns the answer. This is the escape hatch

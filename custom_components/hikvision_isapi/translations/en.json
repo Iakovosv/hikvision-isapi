@@ -294,6 +294,24 @@
         }
       }
     },
+    "ptz_preset": {
+      "name": "Go to PTZ preset",
+      "description": "Send a PTZ camera to a position the device already stores.",
+      "fields": {
+        "device_id": {
+          "name": "Device",
+          "description": "Recorder or camera."
+        },
+        "preset": {
+          "name": "Preset",
+          "description": "Preset number on the device."
+        },
+        "channel": {
+          "name": "Channel",
+          "description": "Only this camera channel. Every PTZ camera when left empty."
+        }
+      }
+    },
     "isapi_request": {
       "name": "ISAPI request",
       "description": "Send a request to the device ISAPI interface.",

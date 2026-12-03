@@ -48,7 +48,9 @@ no code was copied into it.
   volume.
 - **Diagnostics** — codec, resolution and frame rate of every stream, and the alarm host
   the device was given.
-- **PTZ** — buttons for pan, tilt, zoom and stop, plus a service with speed and duration.
+- **PTZ** — buttons for pan, tilt, zoom and stop, a service with speed and duration, and a
+  `ptz_preset` service that sends a camera to a position the device already stores. Only the
+  axes a channel reports get buttons.
 - **Maintenance** — reboot the device, and send a hand written ISAPI request when you need
   to look at something the integration does not expose.
 - **Change the connection** — update the address or the account without deleting the entry,
@@ -233,6 +235,7 @@ Names, unique ids, state values and attributes are listed in
 | --- | --- |
 | `hikvision_isapi.reboot` | Restart the device |
 | `hikvision_isapi.ptz` | Move a PTZ camera, with direction, speed and duration |
+| `hikvision_isapi.ptz_preset` | Send a PTZ camera to a preset the device stores |
 | `hikvision_isapi.isapi_request` | Send a hand written ISAPI request and return the answer |
 | `hikvision_isapi.update_snapshot` | Show a snapshot file that an automation saved |
 

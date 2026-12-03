@@ -283,3 +283,21 @@ async def test_zoom_buttons_appear_only_when_the_channel_can_zoom(hass, entry):
     zoom = hass.states.get("button.driveway_zoom_in")
     assert zoom is None or zoom.state == "unavailable"
     assert hass.states.get("button.driveway_pan_left").state != "unavailable"
+
+
+async def test_ptz_preset_service_moves_the_right_channel(hass, entry):
+    client = entry.runtime_data.hub.client
+
+    await hass.services.async_call(DOMAIN, "ptz_preset", {"preset": 3, "channel": 2}, blocking=True)
+
+    path, document = [write for write in client.writes if "/presets/3/goto" in write[0]][-1]
+    assert path == "PTZCtrl/channels/2/presets/3/goto"
+    assert "<id>3</id>" in document
+
+
+async def test_ptz_preset_service_skips_channels_without_ptz(hass, entry):
+    client = entry.runtime_data.hub.client
+
+    await hass.services.async_call(DOMAIN, "ptz_preset", {"preset": 3, "channel": 1}, blocking=True)
+
+    assert not [write for write in client.writes if "/presets/" in write[0]]

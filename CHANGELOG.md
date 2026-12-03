@@ -4,6 +4,15 @@ All notable changes to this integration are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [semantic versioning](https://semver.org/).
 
+## [0.4.0] - 2026-12-03
+
+### Added
+
+- `hikvision_isapi.ptz_preset` sends a PTZ camera to a position the device already stores,
+  optionally limited to one channel. A device can hold three hundred presets, so this is a
+  service rather than a button per preset; the names and numbers come from
+  `PTZCtrl/channels/<ch>/presets`.
+
 ## [0.3.8] - 2026-12-03
 
 ### Fixed

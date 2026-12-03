@@ -960,6 +960,27 @@ class HikvisionHub:
             f"<Momentary><duration>{duration_ms}</duration></Momentary></PTZData>",
         )
 
+    async def async_goto_preset(self, channel: int, preset: int) -> None:
+        """Send the head to a position the device already knows."""
+        await self.client.put(
+            f"PTZCtrl/channels/{channel}/presets/{preset}/goto",
+            f'<PTZPreset version="2.0" xmlns="{ISAPI_NS}"><id>{preset}</id></PTZPreset>',
+        )
+
+    async def async_presets(self, channel: int) -> dict[int, str]:
+        """Read the presets stored on the device, by number."""
+        try:
+            data = await self.client.get(f"PTZCtrl/channels/{channel}/presets")
+        except IsapiError:
+            return {}
+
+        presets: dict[int, str] = {}
+        for item in as_list(dig(data, "PTZPresetList.PTZPreset", [])):
+            number = as_int(item.get("id"))
+            if number:
+                presets[number] = str(item.get("presetName", "") or "")
+        return presets
+
     async def async_ptz_stop(self, channel: int) -> None:
         """Stop a camera that is moving continuously."""
         await self.async_move_ptz(channel, 0, 0, 0, 0)
