@@ -64,7 +64,11 @@ attributes alone. `asyncio_mode = "auto"` is set, so async tests need no decorat
 - A channel the device lists always keeps a camera, on the stream address it would have. The
   rule that a channel without a described stream gets no entity hid a working camera.
 - PTZ buttons multiply the direction vectors by `DEFAULT_SPEED` (50). They used to send a
-  unit speed, which no camera shows; what is still unverified is the movement endpoint.
+  unit speed, which no camera shows. `momentary` with an 800 ms duration is verified on a
+  DS-2DE2C400SCG-E (V5.7.25), so the endpoint is no longer a guess.
+- PTZ buttons follow `panSupport`, `tiltSupport` and `zoomSupport` from `PTZCtrl/channels`.
+  A missing flag keeps the button, an explicit `false` removes it: a device that says nothing
+  may still move, and hiding a working button is worse than showing one that does not.
 - The alert host is a switch, not only an option: `AlertServerSwitch` reads
   `hub.alert_host_registered`, which `async_load_alert_host` fills from
   `Event/notification/httpHosts` on every poll. Toggling it writes the option, and the reload

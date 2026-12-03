@@ -517,3 +517,40 @@ async def test_removing_the_only_alert_host_clears_the_list(fake_client):
     assert await hub.async_remove_alarm_host(url) is True
     assert hub.alert_host_registered is False
     assert "<HttpHostNotification>" not in fake_client.documents["Event/notification/httpHosts"]
+
+
+async def test_ptz_channel_says_which_axes_it_has(fake_client):
+    fake_client.documents["PTZCtrl/channels"] = """<?xml version="1.0" encoding="UTF-8"?>
+<PTZChannelList version="2.0" xmlns="http://www.hikvision.com/ver20/XMLSchema">
+  <PTZChannel>
+    <id>2</id>
+    <enabled>true</enabled>
+    <panSupport>true</panSupport>
+    <tiltSupport>false</tiltSupport>
+    <zoomSupport>false</zoomSupport>
+  </PTZChannel>
+</PTZChannelList>
+"""
+    hub = HikvisionHub(fake_client)
+    await hub.async_setup()
+
+    camera = hub.cameras[2]
+    assert camera.ptz is True
+    assert camera.ptz_pan is True
+    assert camera.ptz_tilt is False
+    assert camera.ptz_zoom is False
+
+
+async def test_disabled_ptz_channel_is_not_a_ptz_camera(fake_client):
+    fake_client.documents["PTZCtrl/channels"] = """<?xml version="1.0" encoding="UTF-8"?>
+<PTZChannelList version="2.0" xmlns="http://www.hikvision.com/ver20/XMLSchema">
+  <PTZChannel>
+    <id>2</id>
+    <enabled>false</enabled>
+  </PTZChannel>
+</PTZChannelList>
+"""
+    hub = HikvisionHub(fake_client)
+    await hub.async_setup()
+
+    assert hub.cameras[2].ptz is False

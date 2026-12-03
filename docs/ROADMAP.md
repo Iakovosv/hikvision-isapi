@@ -26,26 +26,21 @@ whether the answers differ enough between firmware families to need a tolerance 
 
 ### PTZ hardening
 
-PTZ movement is verified against the recorded documents and the mock device, not against a
-real camera yet. The buttons now send the same speed as the service (50 of 100, 500 ms per
-press); what is still unverified is which of the movement endpoints a given camera answers. The channel is known to exist on a DS-7204HQHI-K1 (`PTZCtrl/channels` lists
-it), which says the endpoint answers but not that the camera moves.
+`momentary` is verified on a DS-2DE2C400SCG-E running V5.7.25: `PUT PTZCtrl/channels/1/momentary`
+with `pan 50` and an 800 ms duration returned `statusCode 1` and the head turned. The service
+and the buttons send exactly that, so the default path is no longer a guess. That camera also
+reports `zoomSupport false`, which is why the buttons now follow what the channel says it can
+do instead of assuming three axes.
 
-The test that decides everything, run through `isapi_request` with a speed of 50:
+Three things are still open:
 
-1. `GET PTZCtrl/channels/<ch>/capabilities` — which of `momentary`, `continuous`, `absolute`
-   the camera accepts.
-2. `PUT PTZCtrl/channels/<ch>/momentary` with `pan 50` and an 800 ms duration.
-3. If it does not move, `PUT PTZCtrl/channels/<ch>/continuous` with `pan 50`, then the same
-   with zeros to stop.
-
-Three things are waiting for that answer:
-
-- **Fallback for firmware that rejects `momentary`.** Some builds ignore the duration or
-  refuse the endpoint. When the first `momentary` write fails, retry as `continuous` and send
-  the stop after the same duration, so a button press moves the camera either way.
-- **Position sensor.** `PTZCtrl/channels/<ch>/status` reports where the camera is looking.
-  As a sensor it would answer "did the move happen" and give automations something to check.
+- **Fallback for firmware that rejects `momentary`.** Verified on one camera, not on the
+  family. When the first `momentary` write fails, retry as `continuous` and send the stop after
+  the same duration, so a button press moves the camera either way. No evidence yet that any
+  build needs it, so it is not written.
+- **Position sensor.** `PTZCtrl/channels/<ch>/status` answers with `azimuth`, `elevation` and
+  `absoluteZoom` on the tested camera, so a sensor is possible and would answer "did the move
+  happen". It is one extra request per camera per poll, which is why it is not in yet.
 - **Presets.** See below; a preset button and a position sensor belong together.
 
 ### PTZ presets

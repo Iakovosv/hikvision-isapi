@@ -264,7 +264,9 @@ class HikvisionHub:
                 # still answering for them one at a time, so ask per channel before
                 # concluding that the channel has no streams at all.
                 camera.streams = await self._probe_streams(camera.channel)
-            camera.ptz = camera.channel in ptz_channels
+            if (capabilities := ptz_channels.get(camera.channel)) is not None:
+                camera.ptz = True
+                camera.ptz_pan, camera.ptz_tilt, camera.ptz_zoom = capabilities
             if not camera.streams:
                 # A channel the device lists but does not describe still has a camera on
                 # it. Keep the entity and assume the usual main stream address, so the
@@ -418,16 +420,27 @@ class HikvisionHub:
             name=str(item.get("channelName", "") or ""),
         )
 
-    async def _ptz_channels(self) -> set[int]:
+    async def _ptz_channels(self) -> dict[int, tuple[bool, bool, bool]]:
+        """Map each channel that can move to what it can move.
+
+        A missing support flag means the device did not say, so the axis stays
+        available: hiding a button that works is worse than one that does nothing.
+        """
         try:
             data = await self.client.get("PTZCtrl/channels")
         except IsapiError:
-            return set()
-        channels = set()
+            return {}
+
+        channels: dict[int, tuple[bool, bool, bool]] = {}
         for item in as_list(dig(data, "PTZChannelList.PTZChannel", [])):
             channel = as_int(item.get("id"))
-            if channel:
-                channels.add(channel)
+            if not channel or not as_bool(item.get("enabled"), True):
+                continue
+            channels[channel] = (
+                as_bool(item.get("panSupport"), True),
+                as_bool(item.get("tiltSupport"), True),
+                as_bool(item.get("zoomSupport"), True),
+            )
         return channels
 
     # -------------------------------------------------------------------- events
