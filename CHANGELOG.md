@@ -4,6 +4,18 @@ All notable changes to this integration are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [semantic versioning](https://semver.org/).
 
+## [0.6.1] - 2026-12-03
+
+### Fixed
+
+- The two README screenshots showed the alarm host of the machine they were taken on, which
+  was neither useful nor anybody's business. The value is blank in both images now.
+
+### Known
+
+- Both screenshots predate the *Push events* switch and the PTZ buttons. New ones are worth
+  taking from a real installation; until then they are still the shape of the pages.
+
 ## [0.6.0] - 2026-12-03
 
 ### Added
