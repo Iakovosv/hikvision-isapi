@@ -70,7 +70,17 @@ no code was copied into it.
 
 ## Installation
 
-### HACS
+Home Assistant 2026.11 replaced HACS with the built-in Marketplace. Both paths are below; the
+repository carries a `hacs.json`, so it works the same way in either.
+
+### Marketplace, Home Assistant 2026.11 and newer
+
+1. **Settings → Marketplace → Add from link**. A GitHub connection is needed for custom
+   repositories; the Marketplace walks you through it.
+2. Paste `https://github.com/Iakovosv/hikvision-isapi`.
+3. Install **Hikvision ISAPI**. The setup flow opens straight away, no restart needed.
+
+### HACS, Home Assistant 2026.10 and older
 
 1. HACS → three dot menu → *Custom repositories*.
 2. Add `https://github.com/Iakovosv/hikvision-isapi` with category *Integration*.
