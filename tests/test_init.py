@@ -8,6 +8,7 @@ from unittest.mock import patch
 import pytest
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import async_fire_time_changed
 
@@ -301,3 +302,37 @@ async def test_ptz_preset_service_skips_channels_without_ptz(hass, entry):
     await hass.services.async_call(DOMAIN, "ptz_preset", {"preset": 3, "channel": 1}, blocking=True)
 
     assert not [write for write in client.writes if "/presets/" in write[0]]
+
+
+async def test_ptz_position_sensor_starts_disabled(hass, entry):
+    registry = er.async_get(hass)
+
+    registered = registry.async_get("sensor.driveway_ptz_position")
+    assert registered is not None
+    assert registered.disabled_by is not None
+    assert hass.states.get("sensor.driveway_ptz_position") is None
+
+
+async def test_ptz_position_sensor_reports_azimuth_when_enabled(hass, entry):
+    client = entry.runtime_data.hub.client
+    client.documents["PTZCtrl/channels/2/status"] = """<?xml version="1.0" encoding="UTF-8"?>
+<PTZStatus version="2.0" xmlns="http://www.hikvision.com/ver20/XMLSchema">
+  <AbsoluteHigh>
+    <elevation>-15</elevation>
+    <azimuth>1234</azimuth>
+    <absoluteZoom>0</absoluteZoom>
+  </AbsoluteHigh>
+</PTZStatus>
+"""
+    registry = er.async_get(hass)
+    registered = registry.async_get("sensor.driveway_ptz_position")
+    registry.async_update_entity(registered.entity_id, disabled_by=None)
+
+    with patch("custom_components.hikvision_isapi.IsapiClient", lambda *args, **kwargs: client):
+        await hass.config_entries.async_reload(entry.entry_id)
+        await hass.async_block_till_done()
+
+    state = hass.states.get("sensor.driveway_ptz_position")
+    assert state is not None
+    assert float(state.state) == 1234.0
+    assert state.attributes["elevation"] == -15.0

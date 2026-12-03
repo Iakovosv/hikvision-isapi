@@ -72,6 +72,9 @@ class Camera:
     ptz_pan: bool = False
     ptz_tilt: bool = False
     ptz_zoom: bool = False
+    pan_position: float | None = None
+    tilt_position: float | None = None
+    zoom_position: float | None = None
     streams: dict[int, Stream] = field(default_factory=dict)
     events: dict[str, EventChannel] = field(default_factory=dict)
 

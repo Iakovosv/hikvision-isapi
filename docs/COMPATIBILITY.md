@@ -43,7 +43,7 @@ model numbers, so the table below is about protocol capabilities, not about mark
 | DS-7204HQHI-K1, V4.25.001 | Four channel DVR with analog cameras | Calls itself `IPC` in `deviceInfo` and answers nothing on the proxy list; its channels come from `System/Video/inputs/channels`, which the video input count reveals |
 | DS-7608NXI | NVR with proxied cameras | Proxy channels with their own serial numbers, PTZ on one channel, storage and relays |
 | DS-2CD2146G2-ISU | Standalone IP camera | Single channel, no proxy list |
-| DS-2DE2C400SCG-E, V5.7.25 | PTZ dome IP camera | `momentary` with a speed of 50 and an 800 ms duration turns the head; the channel reports no zoom, so no zoom buttons are created; `PTZCtrl/channels/<ch>/status` answers, but `azimuth` and `elevation` stayed at `0` before and after a two second move, so there is no position sensor |
+| DS-2DE2C400SCG-E, V5.7.25 | PTZ dome IP camera | `momentary` with a speed of 50 and an 800 ms duration turns the head; the channel reports no zoom, so no zoom buttons are created; `PTZCtrl/channels/<ch>/status` answers, but `azimuth` and `elevation` stayed at `0` before and after a two second move, which is why the position sensor is off by default |
 
 ## Permissions
 
@@ -70,10 +70,11 @@ and "the device is broken" need different fixes.
 - **Third and fourth streams** are read but only the first two get camera entities. A fourth
   stream is usually a transcoded copy and rarely useful in a dashboard.
 - **Detection regions and sensitivity** are not editable. Only the enabled flag is exposed.
-- **PTZ position is not exposed.** `PTZCtrl/channels/<ch>/status` answered `0` for `azimuth`,
-  `elevation` and `absoluteZoom` on a DS-2DE2C400SCG-E, before and after a two second move, so
-  a sensor would only ever report zeros. Presets are the supported way to return a camera to a
-  known place: `hikvision_isapi.ptz_preset`.
+- **PTZ position is opt-in.** `sensor.<camera>_ptz_position` starts disabled, because
+  `PTZCtrl/channels/<ch>/status` answered `0` for `azimuth`, `elevation` and `absoluteZoom` on
+  a DS-2DE2C400SCG-E, before and after a two second move. Enable it on cameras where the values
+  change. Presets remain the reliable way to return a camera to a known place:
+  `hikvision_isapi.ptz_preset`.
 - **Recording search and playback** are not implemented.
 - **Two-way audio** is not implemented.
 

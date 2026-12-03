@@ -20,7 +20,7 @@ from .const import (
     FAMILY_THERMAL,
 )
 from .models import Alert, Camera, EventChannel, Identity, IoOutput, StorageVolume, Stream
-from .xmlutil import ISAPI_NS, as_bool, as_int, as_list, dig, parse, serialize, set_text
+from .xmlutil import ISAPI_NS, as_bool, as_float, as_int, as_list, dig, parse, serialize, set_text
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -101,6 +101,7 @@ class HikvisionHub:
         self.event_states: dict[tuple[int, str], bool] = {}
         self.alarm_host: dict[str, str] = {}
         self.alert_callback: str | None = None
+        self.ptz_position_channels: set[int] = set()
         self.alert_host_registered = False
         self.proxy_channels: list[dict] = []
         self.analog_channels: list[dict] = []
@@ -130,6 +131,8 @@ class HikvisionHub:
     async def async_update(self) -> None:
         """Refresh everything that changes at runtime."""
         await self.async_load_alert_host()
+        for channel in sorted(self.ptz_position_channels):
+            await self.async_load_ptz_position(channel)
         await self.async_load_storage()
         await self.async_load_outputs()
         await self.async_refresh_event_states()
@@ -959,6 +962,27 @@ class HikvisionHub:
             f'<PTZData version="2.0" xmlns="{ISAPI_NS}">{speeds}'
             f"<Momentary><duration>{duration_ms}</duration></Momentary></PTZData>",
         )
+
+    async def async_load_ptz_position(self, channel: int) -> None:
+        """Read where a camera points.
+
+        Only asked for when something is watching, because it costs a request per
+        camera per poll and several models answer with zeros forever.
+        """
+        camera = self.cameras.get(channel)
+        if camera is None:
+            return
+
+        try:
+            data = await self.client.get(f"PTZCtrl/channels/{channel}/status")
+        except IsapiError:
+            camera.pan_position = camera.tilt_position = camera.zoom_position = None
+            return
+
+        high = dig(data, "PTZStatus.AbsoluteHigh", {})
+        camera.pan_position = as_float(dig(high, "azimuth", None), None)
+        camera.tilt_position = as_float(dig(high, "elevation", None), None)
+        camera.zoom_position = as_float(dig(high, "absoluteZoom", None), None)
 
     async def async_goto_preset(self, channel: int, preset: int) -> None:
         """Send the head to a position the device already knows."""

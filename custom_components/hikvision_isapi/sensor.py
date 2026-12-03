@@ -35,6 +35,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
         for camera in runtime.hub.cameras.values()
         for stream in camera.streams.values()
     )
+    entities.extend(PtzPositionSensor(runtime, camera) for camera in runtime.hub.cameras.values() if camera.ptz)
     async_add_entities(entities)
 
 
@@ -120,3 +121,48 @@ class AlarmHostSensor(RootScoped, CoordinatorEntity, SensorEntity):
     def native_value(self) -> str | None:
         """The value the device reports for this field."""
         return (self.hub.alarm_host or {}).get(self.field) or None
+
+
+class PtzPositionSensor(CameraScoped, CoordinatorEntity, SensorEntity):
+    """Where a PTZ camera points, when the device reports it at all.
+
+    Several models answer the status endpoint with zeros whatever the head does, so the
+    sensor starts disabled: enabling it is a decision, not a guess.
+    """
+
+    _attr_has_entity_name = True
+    _attr_translation_key = "ptz_position"
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_entity_registry_enabled_default = False
+    _attr_icon = "mdi:compass-outline"
+
+    def __init__(self, runtime: HikvisionRuntime, camera: CameraModel) -> None:
+        """Initialise the sensor."""
+        CoordinatorEntity.__init__(self, runtime.coordinator)
+        CameraScoped.__init__(self, runtime, camera)
+        self._attr_unique_id = f"{camera.serial}_ptz_position"
+
+    async def async_added_to_hass(self) -> None:
+        """Ask for the extra request only while the sensor is enabled."""
+        await super().async_added_to_hass()
+        self.hub.ptz_position_channels.add(self.camera.channel)
+        await self.coordinator.async_request_refresh()
+
+    async def async_will_remove_from_hass(self) -> None:
+        """Stop asking for a reading nobody looks at."""
+        self.hub.ptz_position_channels.discard(self.camera.channel)
+        await super().async_will_remove_from_hass()
+
+    @property
+    def native_value(self) -> float | None:
+        """Horizontal angle, in whatever unit the device uses."""
+        return self.camera.pan_position
+
+    @property
+    def extra_state_attributes(self) -> dict:
+        """The other two axes, and the unit the device uses."""
+        return {
+            "elevation": self.camera.tilt_position,
+            "zoom": self.camera.zoom_position,
+            "unit_note": "as reported by the device, often tenths of a degree",
+        }
