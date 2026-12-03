@@ -1,0 +1,47 @@
+name: Report a device that works
+description: Say which model and firmware you run, so the compatibility table grows
+labels: ["documentation"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The integration is written around what a device reports about itself, not around a
+        list of models, so every report of a working device makes
+        [docs/COMPATIBILITY.md](https://github.com/Iakovosv/hikvision-isapi/blob/main/docs/COMPATIBILITY.md)
+        more useful for the next person.
+
+  - type: input
+    id: model
+    attributes:
+      label: Device model
+      placeholder: DS-7608NXI
+    validations:
+      required: true
+
+  - type: input
+    id: firmware
+    attributes:
+      label: Firmware version
+      placeholder: V4.25.001
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: works
+    attributes:
+      label: What works
+      options:
+        - label: Cameras, live view and snapshots
+        - label: Detection sensors and push events
+        - label: Detection and relay switches
+        - label: PTZ, including presets
+        - label: Storage and diagnostics sensors
+        - label: Holiday mode and reboot
+
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything odd
+      description: Endpoints that answered in an unexpected way, sensors that stayed empty, quirks worth writing down.
+    validations:
+      required: false

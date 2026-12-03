@@ -1,0 +1,83 @@
+name: Something is wrong
+description: An entity, stream, event or service does not do what the documentation says
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The most useful thing you can send is what the device itself answers. A report that
+        includes the ISAPI reply usually gets solved without any back and forth.
+
+        Please read [docs/TROUBLESHOOTING.md](https://github.com/Iakovosv/hikvision-isapi/blob/main/docs/TROUBLESHOOTING.md)
+        first: a missing Home Assistant URL or a missing *remote* permission explains most
+        reports.
+
+  - type: input
+    id: model
+    attributes:
+      label: Device model
+      description: The model line of `System/deviceInfo`, for example `DS-7608NXI` or `DS-2DE2C400SCG-E`.
+      placeholder: DS-2DE2C400SCG-E
+    validations:
+      required: true
+
+  - type: input
+    id: firmware
+    attributes:
+      label: Firmware version
+      description: The `firmwareVersion` of `System/deviceInfo`, for example `V5.7.25build 240513`.
+      placeholder: V5.7.25build 240513
+    validations:
+      required: true
+
+  - type: textarea
+    id: symptom
+    attributes:
+      label: What happens
+      description: What you expected, and what the device or the integration did instead.
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: works
+    attributes:
+      label: Which parts work
+      description: Ticking the working parts says a lot about where the problem is.
+      options:
+        - label: The device is added and shows up
+        - label: Live view and snapshots
+        - label: Detection sensors and push events
+        - label: Detection and relay switches
+        - label: PTZ buttons and the `ptz` service
+        - label: Storage and diagnostics sensors
+        - label: None of the above
+
+  - type: textarea
+    id: isapi
+    attributes:
+      label: What the device answers
+      description: |
+        Delete the password before pasting. Two ways to get this:
+        `hikvision_isapi.isapi_request` with the path that fails, or
+        Settings → Devices & Services → the device → *Download diagnostics*.
+      render: xml
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Log lines
+      description: Settings → System → Logs, filtered on `hikvision_isapi`.
+      render: text
+    validations:
+      required: true
+
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: Home Assistant and integration version, for example `2026.11.1 / 0.5.1`.
+      placeholder: 2026.11.1 / 0.5.1
+    validations:
+      required: true

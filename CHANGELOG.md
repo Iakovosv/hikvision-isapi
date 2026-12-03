@@ -4,6 +4,17 @@ All notable changes to this integration are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [semantic versioning](https://semver.org/).
 
+## [0.5.1] - 2026-12-03
+
+### Documentation
+
+- The README now says where the work stands: which document holds what changed, what is
+  missing, and which devices were checked. It names the **DS-2DE2C400SCG-E** PTZ dome
+  (V5.7.25) as the camera the PTZ buttons, `ptz` and `ptz_preset` were confirmed on, along with
+  what that camera does not report.
+- A "Reporting a problem" section, and issue templates that ask for the model, the firmware,
+  the ISAPI answer and the log lines, because those four turn a report into a fix.
+
 ## [0.5.0] - 2026-12-03
 
 ### Added

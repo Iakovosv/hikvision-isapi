@@ -23,6 +23,26 @@ no code was copied into it.
 | [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) | Running the tests, adding a device or an event |
 | [docs/ROADMAP.md](docs/ROADMAP.md) | What is planned next, and what is deliberately out of scope |
 
+## Where this stands
+
+Current version **0.5.1**. Three documents answer "what changed, what is left, and on which
+hardware":
+
+| Question | Document |
+| --- | --- |
+| What changed in each release | [CHANGELOG.md](CHANGELOG.md) |
+| What is missing, planned or deliberately out of scope | [docs/ROADMAP.md](docs/ROADMAP.md) |
+| Which devices were checked and what each one taught the integration | [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md) |
+
+Features are tried on hardware, not only against recorded answers. The PTZ work — the
+direction buttons, the `ptz` service with speed and duration, and `ptz_preset` — was confirmed
+on a **DS-2DE2C400SCG-E** PTZ dome running firmware V5.7.25: a momentary move with speed 50 and
+a duration of 800 ms turned the head. The same camera reported no zoom and answered its status
+endpoint with zeros, which is why the position sensor ships disabled.
+
+Nothing here blocks normal use. What is left is on the roadmap: a PTZ position sensor that
+works on models which report one, a select entity for presets, and recording state per channel.
+
 ## Screenshots
 
 ![A dashboard with a live camera, its detections and the recorder diagnostics](docs/screenshots/dashboard.png)
@@ -303,6 +323,20 @@ it only reads the event fields and ignores everything else.
 | 403 on one endpoint | The account lacks the permission for that call |
 | No snapshot | Stream channel number, or a camera that does not serve JPEG |
 | No detection sensors | The device reports no event triggers, see [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) |
+
+## Reporting a problem
+
+[Open an issue](https://github.com/Iakovosv/hikvision-isapi/issues/new/choose). The template
+asks for the four things that make a report solvable in one round instead of six:
+
+- the model and firmware from `System/deviceInfo`
+- what you expected and what happened instead
+- the path that fails and what the device answered: `hikvision_isapi.isapi_request`, or
+  *Download diagnostics* on the device page
+- the log lines, from Settings → System → Logs, filtered on `hikvision_isapi`
+
+A report about a device that works is just as useful: that is how
+[docs/COMPATIBILITY.md](docs/COMPATIBILITY.md) grows. Remove passwords from anything you paste.
 
 ## License
 

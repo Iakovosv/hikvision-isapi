@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Something is wrong and I have not read the troubleshooting page
+    url: https://github.com/Iakovosv/hikvision-isapi/blob/main/docs/TROUBLESHOOTING.md
+    about: Missing events, permission errors and empty snapshots are covered there.
+  - name: Does my device work with this?
+    url: https://github.com/Iakovosv/hikvision-isapi/blob/main/docs/COMPATIBILITY.md
+    about: What each feature needs from the device, and the models that have been checked.
