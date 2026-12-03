@@ -32,6 +32,18 @@ PTZ_BUTTONS = {
 }
 
 
+def _directions(camera: CameraModel) -> list[str]:
+    """The moves a channel reports, so no button leads nowhere."""
+    directions = []
+    if camera.ptz_pan:
+        directions += ["left", "right"]
+    if camera.ptz_tilt:
+        directions += ["up", "down"]
+    if camera.ptz_zoom:
+        directions += ["zoom_in", "zoom_out"]
+    return [*directions, "stop"]
+
+
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback) -> None:
     """Create the reboot button and the PTZ buttons."""
     runtime: HikvisionRuntime = entry.runtime_data
@@ -40,7 +52,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
         PtzButton(runtime, camera, direction)
         for camera in runtime.hub.cameras.values()
         if camera.ptz
-        for direction in PTZ_BUTTONS
+        for direction in _directions(camera)
     )
     async_add_entities(entities)
 

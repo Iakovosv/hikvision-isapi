@@ -4,6 +4,21 @@ All notable changes to this integration are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [semantic versioning](https://semver.org/).
 
+## [0.3.8] - 2026-12-03
+
+### Fixed
+
+- PTZ buttons were created for every axis on every channel. A camera that reports
+  `zoomSupport false` now gets pan and tilt buttons only, and a channel the device lists as
+  disabled is no longer treated as movable. A channel that does not report a flag keeps its
+  buttons, because silence is not a refusal.
+
+### Verified
+
+- `PUT PTZCtrl/channels/<ch>/momentary` with `pan 50` and an 800 ms duration turns a
+  DS-2DE2C400SCG-E (V5.7.25), which is exactly what the buttons and the service send. The
+  movement path is no longer untested.
+
 ## [0.3.7] - 2026-12-03
 
 ### Added

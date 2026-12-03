@@ -152,8 +152,9 @@ when this one is removed; the switch then shows what the device actually holds.
 | Zoom out | `<camera serial>_ptz_zoom_out` | Zoom out one step |
 | Stop | `<camera serial>_ptz_stop` | Stop a continuous movement |
 
-PTZ buttons only exist for channels the device lists under `PTZCtrl/channels`. A step is 500
-milliseconds at speed 50. For a longer or faster move use the `hikvision_isapi.ptz` service,
+PTZ buttons only exist for channels the device lists as enabled under `PTZCtrl/channels`, and
+each axis comes from that channel: a camera that reports `zoomSupport false` gets pan and tilt
+buttons but no zoom. A step is 500 milliseconds at speed 50. For a longer or faster move use the `hikvision_isapi.ptz` service,
 which also accepts `duration: 0` for movement that continues until *Stop* is pressed.
 
 Buttons are in the *Configuration* category, so they are hidden from the default dashboard

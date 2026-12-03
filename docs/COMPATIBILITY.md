@@ -17,7 +17,8 @@ model numbers, so the table below is about protocol capabilities, not about mark
 | Detection sensors | The detection in `Event/triggers` | No sensor and no switch for that detection |
 | Push events | A callback the device can reach, and the *remote* permission | Sensors stay off, everything else works |
 | Detection switches | Read and write access to the detection document | The switch reports an error when flipped |
-| PTZ | The channel in `PTZCtrl/channels` | No PTZ buttons, the service skips the camera |
+| PTZ | The channel in `PTZCtrl/channels`, enabled | No PTZ buttons, the service skips the camera |
+| PTZ axes | `panSupport`, `tiltSupport` and `zoomSupport` on that channel | A missing flag keeps the buttons; a flag set to `false` removes them |
 | Relay outputs | `System/IO/outputs`, or `IOOutputPortNums` in `System/capabilities` | No output switches |
 | Holiday mode | `System/Holidays` with an `enabled` flag | No holiday switch |
 | Storage sensors | `ContentMgmt/Storage` with `hddList` or `nasList` | No storage sensors |
@@ -41,6 +42,7 @@ model numbers, so the table below is about protocol capabilities, not about mark
 | DS-7204HQHI-K1, V4.25.001 | Four channel DVR with analog cameras | Calls itself `IPC` in `deviceInfo` and answers nothing on the proxy list; its channels come from `System/Video/inputs/channels`, which the video input count reveals |
 | DS-7608NXI | NVR with proxied cameras | Proxy channels with their own serial numbers, PTZ on one channel, storage and relays |
 | DS-2CD2146G2-ISU | Standalone IP camera | Single channel, no proxy list |
+| DS-2DE2C400SCG-E, V5.7.25 | PTZ dome IP camera | `momentary` with a speed of 50 and an 800 ms duration turns the head; the channel reports no zoom, so no zoom buttons are created; `PTZCtrl/channels/<ch>/status` answers with `azimuth` and `elevation` |
 
 ## Permissions
 

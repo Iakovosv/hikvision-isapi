@@ -69,6 +69,9 @@ class Camera:
     is_ip: bool
     proxied: bool
     ptz: bool = False
+    ptz_pan: bool = False
+    ptz_tilt: bool = False
+    ptz_zoom: bool = False
     streams: dict[int, Stream] = field(default_factory=dict)
     events: dict[str, EventChannel] = field(default_factory=dict)
 

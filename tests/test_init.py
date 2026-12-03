@@ -261,3 +261,25 @@ async def test_ptz_button_sends_the_service_speed(hass, entry):
 
     document = [payload for path, payload in client.writes if path.endswith("/momentary")][-1]
     assert "<pan>-50</pan>" in document
+
+
+async def test_zoom_buttons_appear_only_when_the_channel_can_zoom(hass, entry):
+    client = entry.runtime_data.hub.client
+    client.documents["PTZCtrl/channels"] = """<?xml version="1.0" encoding="UTF-8"?>
+<PTZChannelList version="2.0" xmlns="http://www.hikvision.com/ver20/XMLSchema">
+  <PTZChannel>
+    <id>2</id>
+    <panSupport>true</panSupport>
+    <tiltSupport>true</tiltSupport>
+    <zoomSupport>false</zoomSupport>
+  </PTZChannel>
+</PTZChannelList>
+"""
+
+    with patch("custom_components.hikvision_isapi.IsapiClient", lambda *args, **kwargs: client):
+        await hass.config_entries.async_reload(entry.entry_id)
+        await hass.async_block_till_done()
+
+    zoom = hass.states.get("button.driveway_zoom_in")
+    assert zoom is None or zoom.state == "unavailable"
+    assert hass.states.get("button.driveway_pan_left").state != "unavailable"
