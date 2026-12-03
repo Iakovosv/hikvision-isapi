@@ -502,3 +502,18 @@ def test_a_bare_stream_id_is_a_channel_with_one_stream():
 
     assert (stream.channel, stream.index) == (3, 1)
     assert stream.name == "Yard"
+
+
+async def test_removing_the_only_alert_host_clears_the_list(fake_client):
+    hub = HikvisionHub(fake_client)
+    url = "http://homeassistant.local:8123/api/hikvision_isapi/alert"
+    fake_client.documents["Event/notification/httpHosts"] = (
+        '<HttpHostNotificationList version="2.0" xmlns="http://www.hikvision.com/ver20/XMLSchema"></HttpHostNotificationList>'
+    )
+
+    assert await hub.async_configure_alarm_server(url) is True
+    assert hub.alert_host_registered is True
+
+    assert await hub.async_remove_alarm_host(url) is True
+    assert hub.alert_host_registered is False
+    assert "<HttpHostNotification>" not in fake_client.documents["Event/notification/httpHosts"]

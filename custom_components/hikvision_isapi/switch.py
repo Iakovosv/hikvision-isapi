@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from typing import Any
 
 from homeassistant.components.switch import SwitchEntity
 from homeassistant.config_entries import ConfigEntry
@@ -11,6 +12,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
+from .alerts import async_set_alert_server
 from .api import IsapiError
 from .const import EVENT_KIND_BY_KEY
 from .entity import CameraScoped, RootScoped
@@ -32,6 +34,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
         for spec in camera.events.values()
     ]
     entities.extend(OutputSwitch(runtime, output) for output in runtime.hub.outputs)
+    entities.append(AlertServerSwitch(runtime))
     if runtime.hub.is_recorder:
         entities.append(HolidayModeSwitch(runtime))
     async_add_entities(entities)
@@ -142,3 +145,36 @@ class HolidayModeSwitch(RootScoped, CoordinatorEntity, SwitchEntity):
         except IsapiError as err:
             raise HomeAssistantError(f"Could not change holiday mode: {err}") from err
         self.async_write_ha_state()
+
+
+class AlertServerSwitch(RootScoped, CoordinatorEntity, SwitchEntity):
+    """Whether the device posts its detections to this Home Assistant instance."""
+
+    _attr_has_entity_name = True
+    _attr_translation_key = "alert_server"
+    _attr_icon = "mdi:bell-ring-outline"
+
+    def __init__(self, runtime: HikvisionRuntime) -> None:
+        """Initialise the switch."""
+        CoordinatorEntity.__init__(self, runtime.coordinator)
+        RootScoped.__init__(self, runtime)
+        self._attr_unique_id = f"{runtime.hub.serial}_alert_server"
+
+    @property
+    def is_on(self) -> bool:
+        """Whether the device keeps this instance among its alert hosts."""
+        return self.hub.alert_host_registered
+
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        """Ask the device to post its detections here."""
+        await self._async_apply(True)
+
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        """Stop the device posting its detections here."""
+        await self._async_apply(False)
+
+    async def _async_apply(self, enabled: bool) -> None:
+        entry = self.hass.config_entries.async_get_entry(self.runtime.entry_id)
+        if entry is None:
+            raise HomeAssistantError("The integration is no longer loaded")
+        await async_set_alert_server(self.hass, entry, enabled)

@@ -7,15 +7,50 @@ from typing import Any
 
 from aiohttp import web
 from homeassistant.components.http import HomeAssistantView
+from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import async_call_later
 
-from .const import ALERT_CLEAR_SECONDS, ALERT_PATH, DOMAIN, EVENT_FIRED
+from .const import ALERT_CLEAR_SECONDS, ALERT_PATH, CONF_ALARM_SERVER, CONF_ALERT_URL, DOMAIN, EVENT_FIRED
 from .models import Alert
 from .xmlutil import as_int, dig, load
 
 _LOGGER = logging.getLogger(__name__)
+
+
+def alert_callback_url(hass: HomeAssistant, entry: ConfigEntry) -> str | None:
+    """Build the URL a device should post alerts to, if there is a usable base."""
+    base_url = (
+        entry.options.get(CONF_ALERT_URL)
+        or entry.data.get(CONF_ALERT_URL)
+        or hass.config.external_url
+        or hass.config.internal_url
+    )
+    if not base_url:
+        return None
+
+    callback = base_url.rstrip("/")
+    if not callback.endswith(ALERT_PATH):
+        callback = f"{callback}{ALERT_PATH}"
+    return callback
+
+
+async def async_set_alert_server(hass: HomeAssistant, entry: ConfigEntry, enabled: bool) -> None:
+    """Ask for this instance to be an alert host, or to be released from it.
+
+    The choice is kept in the options, so the reload that follows applies it and a
+    restart keeps it. Writing the option even when it already matches lets a user
+    retry a registration the device refused.
+    """
+    if enabled and alert_callback_url(hass, entry) is None:
+        raise HomeAssistantError(
+            "Home Assistant has no address the device can reach. Set the Home Assistant URL in "
+            "Settings > System > Network, or fill in the alert URL in the options of this integration."
+        )
+
+    hass.config_entries.async_update_entry(entry, options={**entry.options, CONF_ALARM_SERVER: enabled})
 
 
 def alert_signal(entry_id: str, channel: int, key: str, port: int = 0) -> str:

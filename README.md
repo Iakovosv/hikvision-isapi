@@ -39,7 +39,9 @@ no code was copied into it.
 - **Detection switches** — enable or disable any of those detections from Home Assistant.
 - **Push events** — the device posts its alerts to Home Assistant, so sensors change within
   a fraction of a second instead of waiting for the next poll. Each alert is also fired on
-  the event bus, and every detection is available as a device trigger in automations.
+  the event bus, and every detection is available as a device trigger in automations. A
+  switch per device turns the registration on and off, and its state is what the device
+  really holds, not what was asked for.
 - **Event entities** — one per detection, disabled by default, for automations that want the
   occurrence with its details rather than a state.
 - **Recorder extras** — relay outputs, holiday mode, and the health of every HDD and NAS

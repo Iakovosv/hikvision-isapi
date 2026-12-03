@@ -119,6 +119,26 @@ Only on recorders.
 | Unique id | `<device serial>_holiday` |
 | Name | `Holiday mode` |
 
+### Push events switch
+
+One per device. It registers this Home Assistant instance as an alert host on the device, or
+takes it back out.
+
+| Property | Value |
+| --- | --- |
+| Unique id | `<device serial>_alert_server` |
+| Name | `Push events` |
+| State | `on` when the device currently lists this instance among its alert hosts |
+| Polling | Yes, once a minute, so a change made elsewhere is noticed |
+
+Turning it off removes the entry from `Event/notification/httpHosts` and stops the device
+posting. Detections keep working through the minute poll, only slower. Turning it on needs an
+address the device can reach: the internal or external Home Assistant URL, or the *Alert URL*
+in the options. Without one the switch refuses and says why, instead of failing silently.
+
+A device that keeps three alert hosts and refuses an empty list keeps the last foreign host
+when this one is removed; the switch then shows what the device actually holds.
+
 ## Button
 
 | Button | Unique id | Purpose |
