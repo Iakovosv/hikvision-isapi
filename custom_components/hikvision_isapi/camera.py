@@ -51,6 +51,11 @@ class CameraView(CameraScoped, Camera):
         self._attr_brand = camera.model or None
         self._attr_model = camera.model or None
 
+    @property
+    def extra_state_attributes(self) -> dict:
+        """Whether this device posts its detections here, read back from the device."""
+        return {"push_events": self.hub.alert_host_registered}
+
     async def stream_source(self) -> str | None:
         """Return the RTSP source."""
         return self.hub.stream_source(self.stream_info)

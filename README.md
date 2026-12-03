@@ -192,6 +192,37 @@ cards:
       - switch.front_door_motion_detection
 ```
 
+### Turning push events on and off
+
+One switch per device, named **Push events**, on the device page: Settings → Devices &
+Services → Hikvision ISAPI → the recorder or camera → the entity list. It is on when the
+device lists this Home Assistant among its alert hosts.
+
+The same fact appears as a `push_events` attribute on the camera entity, so a camera card can
+show it. Changing it is either the switch, or the service when you would rather address the
+device than an entity id:
+
+```yaml
+action:
+  - service: hikvision_isapi.push_events
+    target:
+      device_id: 3f2c1a9e4b5d6c7e8f90a1b2c3d4e5f6
+    data:
+      enabled: false
+```
+
+To reach the switch in one click, put it on a dashboard:
+
+```yaml
+type: tile
+entity: switch.dvr_push_events
+name: Push events
+icon: mdi:bell-ring-outline
+```
+
+Turning it off keeps the detection entities working through the minute poll; only the instant
+push stops.
+
 ### In an automation
 
 Every detection is also a device trigger, so an automation does not have to watch an entity
@@ -255,6 +286,7 @@ Names, unique ids, state values and attributes are listed in
 | Service | Purpose |
 | --- | --- |
 | `hikvision_isapi.reboot` | Restart the device |
+| `hikvision_isapi.push_events` | Turn the alert host registration on or off |
 | `hikvision_isapi.ptz` | Move a PTZ camera, with direction, speed and duration |
 | `hikvision_isapi.ptz_preset` | Send a PTZ camera to a preset the device stores |
 | `hikvision_isapi.isapi_request` | Send a hand written ISAPI request and return the answer |

@@ -275,6 +275,20 @@
         }
       }
     },
+    "push_events": {
+      "name": "Push events",
+      "description": "Turn the alert host registration on or off, addressed by device.",
+      "fields": {
+        "device_id": {
+          "name": "Device",
+          "description": "Recorder or camera. Every device when empty."
+        },
+        "enabled": {
+          "name": "Enabled",
+          "description": "On to receive events here, off to stop them."
+        }
+      }
+    },
     "ptz": {
       "name": "Move PTZ",
       "description": "Move a PTZ camera, or stop it.",

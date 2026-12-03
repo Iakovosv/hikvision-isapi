@@ -7,6 +7,19 @@ reboot:
           integration: hikvision_isapi
           multiple: true
 
+push_events:
+  fields:
+    device_id:
+      required: false
+      selector:
+        device:
+          integration: hikvision_isapi
+          multiple: true
+    enabled:
+      required: true
+      selector:
+        boolean:
+
 ptz:
   fields:
     device_id:
