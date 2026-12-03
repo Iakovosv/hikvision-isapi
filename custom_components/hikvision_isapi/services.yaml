@@ -45,6 +45,29 @@ ptz:
           max: 30000
           unit_of_measurement: ms
 
+ptz_preset:
+  fields:
+    device_id:
+      required: false
+      selector:
+        device:
+          integration: hikvision_isapi
+          multiple: true
+    preset:
+      required: true
+      selector:
+        number:
+          min: 1
+          max: 300
+          mode: box
+    channel:
+      required: false
+      selector:
+        number:
+          min: 1
+          max: 64
+          mode: box
+
 isapi_request:
   fields:
     device_id:

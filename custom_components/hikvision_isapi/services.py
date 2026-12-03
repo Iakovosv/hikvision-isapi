@@ -18,9 +18,12 @@ _LOGGER = logging.getLogger(__name__)
 
 SERVICE_REBOOT = "reboot"
 SERVICE_PTZ = "ptz"
+SERVICE_PTZ_PRESET = "ptz_preset"
 SERVICE_ISAPI_REQUEST = "isapi_request"
 
+ATTR_CHANNEL = "channel"
 ATTR_DIRECTION = "direction"
+ATTR_PRESET = "preset"
 ATTR_DURATION = "duration"
 ATTR_SPEED = "speed"
 ATTR_METHOD = "method"
@@ -49,6 +52,13 @@ SCHEMA_PTZ = vol.Schema(
         vol.Required(ATTR_DIRECTION): vol.In(DIRECTIONS),
         vol.Optional(ATTR_SPEED, default=DEFAULT_SPEED): vol.All(int, vol.Range(min=1, max=100)),
         vol.Optional(ATTR_DURATION, default=DEFAULT_DURATION): vol.All(int, vol.Range(min=0, max=MAX_DURATION)),
+    }
+)
+SCHEMA_PTZ_PRESET = vol.Schema(
+    {
+        vol.Optional(ATTR_DEVICE_ID): cv.ensure_list,
+        vol.Required(ATTR_PRESET): vol.All(int, cv.positive_int, vol.Range(max=300)),
+        vol.Optional(ATTR_CHANNEL): vol.All(int, cv.positive_int),
     }
 )
 SCHEMA_ISAPI_REQUEST = vol.Schema(
@@ -108,6 +118,21 @@ async def _async_ptz(call: ServiceCall) -> None:
                 _LOGGER.error("PTZ move on %s failed: %s", camera.name, err)
 
 
+async def _async_ptz_preset(call: ServiceCall) -> None:
+    """Send the targeted cameras to a preset they already store."""
+    preset = call.data[ATTR_PRESET]
+    channel = call.data.get(ATTR_CHANNEL)
+
+    for runtime in _targets(call.hass, call):
+        for camera in runtime.hub.cameras.values():
+            if not camera.ptz or (channel is not None and camera.channel != channel):
+                continue
+            try:
+                await runtime.hub.async_goto_preset(camera.channel, preset)
+            except IsapiError as err:
+                _LOGGER.error("Preset %s on %s failed: %s", preset, camera.name, err)
+
+
 async def _async_isapi_request(call: ServiceCall) -> ServiceResponse:
     """Send a hand written request to the device and return the answer."""
     method = call.data[ATTR_METHOD].upper()
@@ -130,6 +155,7 @@ def async_register_services(hass: HomeAssistant) -> None:
         return
     hass.services.async_register(DOMAIN, SERVICE_REBOOT, _async_reboot, schema=SCHEMA_REBOOT)
     hass.services.async_register(DOMAIN, SERVICE_PTZ, _async_ptz, schema=SCHEMA_PTZ)
+    hass.services.async_register(DOMAIN, SERVICE_PTZ_PRESET, _async_ptz_preset, schema=SCHEMA_PTZ_PRESET)
     hass.services.async_register(
         DOMAIN,
         SERVICE_ISAPI_REQUEST,
@@ -141,6 +167,6 @@ def async_register_services(hass: HomeAssistant) -> None:
 
 def async_unregister_services(hass: HomeAssistant) -> None:
     """Remove the services when the last entry goes away."""
-    for service in (SERVICE_REBOOT, SERVICE_PTZ, SERVICE_ISAPI_REQUEST):
+    for service in (SERVICE_REBOOT, SERVICE_PTZ, SERVICE_PTZ_PRESET, SERVICE_ISAPI_REQUEST):
         if hass.services.has_service(DOMAIN, service):
             hass.services.async_remove(DOMAIN, service)

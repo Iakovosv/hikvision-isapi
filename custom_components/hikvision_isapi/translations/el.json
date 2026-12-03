@@ -294,6 +294,24 @@
         }
       }
     },
+    "ptz_preset": {
+      "name": "Μετάβαση σε preset PTZ",
+      "description": "Στέλνει μια κάμερα PTZ σε θέση που αποθηκεύει ήδη η συσκευή.",
+      "fields": {
+        "device_id": {
+          "name": "Συσκευή",
+          "description": "Καταγραφέας ή κάμερα."
+        },
+        "preset": {
+          "name": "Preset",
+          "description": "Αριθμός preset στη συσκευή."
+        },
+        "channel": {
+          "name": "Κανάλι",
+          "description": "Μόνο αυτό το κανάλι. Όλες οι κάμερες PTZ όταν μείνει κενό."
+        }
+      }
+    },
     "isapi_request": {
       "name": "Αίτημα ISAPI",
       "description": "Στέλνει αίτημα στη διεπαφή ISAPI της συσκευής.",

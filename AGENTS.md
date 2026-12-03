@@ -7,7 +7,7 @@ interface. Domain `hikvision_isapi`, folder `custom_components/hikvision_isapi`.
 
 ```bash
 pip install -r requirements.test.txt   # Home Assistant test harness, pytest, ruff
-pytest                                 # 90 tests, no hardware needed
+pytest                                 # 102 tests, no hardware needed
 ruff check . && ruff format --check .  # style and docstrings
 ```
 
@@ -66,6 +66,10 @@ attributes alone. `asyncio_mode = "auto"` is set, so async tests need no decorat
 - PTZ buttons multiply the direction vectors by `DEFAULT_SPEED` (50). They used to send a
   unit speed, which no camera shows. `momentary` with an 800 ms duration is verified on a
   DS-2DE2C400SCG-E (V5.7.25), so the endpoint is no longer a guess.
+- `ptz_preset` writes `PTZCtrl/channels/<ch>/presets/<id>/goto` with `<PTZPreset><id>n</id>`.
+  Presets live on the device; the integration reads them with `async_presets(channel)` but
+  stores nothing. A device can hold three hundred, which is why there is a service instead of
+  a button per preset.
 - PTZ buttons follow `panSupport`, `tiltSupport` and `zoomSupport` from `PTZCtrl/channels`.
   A missing flag keeps the button, an explicit `false` removes it: a device that says nothing
   may still move, and hiding a working button is worse than showing one that does not.

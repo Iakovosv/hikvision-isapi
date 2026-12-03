@@ -554,3 +554,24 @@ async def test_disabled_ptz_channel_is_not_a_ptz_camera(fake_client):
     await hub.async_setup()
 
     assert hub.cameras[2].ptz is False
+
+
+async def test_presets_are_read_by_number(hub, fake_client):
+    fake_client.documents["PTZCtrl/channels/2/presets"] = """<?xml version="1.0" encoding="UTF-8"?>
+<PTZPresetList version="2.0" xmlns="http://www.hikvision.com/ver20/XMLSchema">
+  <PTZPreset>
+    <id>1</id>
+    <presetName>Gate</presetName>
+  </PTZPreset>
+  <PTZPreset>
+    <id>7</id>
+    <presetName>Parking</presetName>
+  </PTZPreset>
+</PTZPresetList>
+"""
+
+    assert await hub.async_presets(2) == {1: "Gate", 7: "Parking"}
+
+
+async def test_presets_answer_with_nothing_when_the_device_refuses(hub):
+    assert await hub.async_presets(3) == {}
