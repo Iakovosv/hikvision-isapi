@@ -4,6 +4,16 @@ All notable changes to this integration are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [semantic versioning](https://semver.org/).
 
+## [0.5.2] - 2026-12-03
+
+### Documentation
+
+- `docs/TROUBLESHOOTING.md` explains why a PTZ head stops short of the end of its travel and
+  answers `OK` while doing it, and what can be done about it: a limit in the device interface,
+  a preset with a power-up action, or the mount.
+- Removed a stale paragraph that told readers the buttons sent a speed of 1; they have sent the
+  service speed since 0.3.7.
+
 ## [0.5.1] - 2026-12-03
 
 ### Documentation
