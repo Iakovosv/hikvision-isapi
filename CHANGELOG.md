@@ -4,6 +4,16 @@ All notable changes to this integration are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [semantic versioning](https://semver.org/).
 
+## [0.5.0] - 2026-12-03
+
+### Added
+
+- A PTZ position sensor per camera, **disabled by default**. It reports the `azimuth` the
+  device gives for `PTZCtrl/channels/<ch>/status`, with `elevation` and `zoom` as attributes.
+  It starts disabled because several models answer those endpoints with zeros whatever the
+  head does; enabling it on a camera that reports real values works without any other change.
+  The status request is made only while the sensor is enabled.
+
 ## [0.4.1] - 2026-12-03
 
 ### Documentation

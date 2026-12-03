@@ -38,11 +38,10 @@ Three things are still open:
   family. When the first `momentary` write fails, retry as `continuous` and send the stop after
   the same duration, so a button press moves the camera either way. No evidence yet that any
   build needs it, so it is not written.
-- **Position sensor — ruled out for the tested camera.** `PTZCtrl/channels/<ch>/status`
-  answers with `azimuth`, `elevation` and `absoluteZoom`, but the values stayed at `0` before
-  and after a two second move on a DS-2DE2C400SCG-E, so a sensor would read zeros. Reopen this
-  if a device is found whose `AbsoluteHigh` values change; the test is one
-  `PUT .../momentary` followed by a `GET .../status`.
+- **Position sensor — shipped, off by default.** `sensor.<camera>_ptz_position` reads
+  `azimuth`, `elevation` and `absoluteZoom` and starts disabled, because the tested
+  DS-2DE2C400SCG-E answered zeros whatever the head did. What would improve it: a unit that can
+  be checked against a known heading, so the raw numbers stop needing a note.
 - **Preset buttons.** The `ptz_preset` service covers automations, but a device can store
   three hundred presets, so one button each would bury the device page. A select entity that
   lists the presets by name would be the better shape, once the position sensor shows which

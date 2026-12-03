@@ -188,6 +188,28 @@ One per stream the device reports: main, sub, third and transcoded.
 Attributes: `width`, `height`, `frame_rate`, `enabled`. This is the quickest way to see why
 a stream looks wrong: a sub stream at 640×360 and 5 frames per second explains a lot.
 
+### PTZ position
+
+One per PTZ camera, **disabled by default**.
+
+| Property | Value |
+| --- | --- |
+| Unique id | `<camera serial>_ptz_position` |
+| Name | `PTZ position` |
+| State | The `azimuth` the device reports, in its own units |
+| Polling | Once a minute, and only while the sensor is enabled |
+
+Attributes: `elevation`, `zoom`, `unit_note`.
+
+It starts disabled because not every camera reports a position. A `DS-2DE2C400SCG-E` answers
+`PTZCtrl/channels/<ch>/status` with zeros whatever the head does, so enabling it there only
+buys a sensor that never changes. Enable it where the numbers move; the status endpoint costs
+one request per camera per poll, which is why nothing is read until somebody asks.
+
+The numbers are the device's, not degrees: Hikvision commonly reports tenths of a degree,
+so `1234` means about 123 degrees. The integration does not convert, because the unit is not
+declared anywhere the device can be trusted to mean it.
+
 ### Alarm host
 
 Four diagnostic sensors that show what the device was told to call. They only exist when the

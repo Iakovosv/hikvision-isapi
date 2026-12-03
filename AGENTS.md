@@ -71,8 +71,10 @@ attributes alone. `asyncio_mode = "auto"` is set, so async tests need no decorat
   stores nothing. A device can hold three hundred, which is why there is a service instead of
   a button per preset.
 - `PTZStatus/AbsoluteHigh` is not a position readout on every camera: a DS-2DE2C400SCG-E
-  reported `0` for `azimuth`, `elevation` and `absoluteZoom` before and after a move. Do not
-  build a position sensor without seeing those values change on real hardware.
+  reported `0` for `azimuth`, `elevation` and `absoluteZoom` before and after a move. That is
+  why `PtzPositionSensor` is `entity_registry_enabled_default = False`, and why the hub reads
+  the status endpoint only for channels in `hub.ptz_position_channels`, which the sensor adds
+  while it is enabled.
 - PTZ buttons follow `panSupport`, `tiltSupport` and `zoomSupport` from `PTZCtrl/channels`.
   A missing flag keeps the button, an explicit `false` removes it: a device that says nothing
   may still move, and hiding a working button is worse than showing one that does not.

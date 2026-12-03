@@ -116,8 +116,8 @@ def as_int(value: Any, default: int = 0) -> int:
         return default
 
 
-def as_float(value: Any, default: float = 0.0) -> float:
-    """Coerce a value to float."""
+def as_float(value: Any, default: float | None = 0.0) -> float | None:
+    """Coerce a value to float, or give the default when it is not a number."""
     try:
         if isinstance(value, dict):
             value = value.get("#text", default)

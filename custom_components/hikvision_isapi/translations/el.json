@@ -217,6 +217,9 @@
       },
       "alarm_path": {
         "name": "Διαδρομή διακομιστή ειδοποιήσεων"
+      },
+      "ptz_position": {
+        "name": "Θέση PTZ"
       }
     },
     "switch": {

@@ -217,6 +217,9 @@
       },
       "alarm_path": {
         "name": "Alarm server path"
+      },
+      "ptz_position": {
+        "name": "PTZ position"
       }
     },
     "switch": {

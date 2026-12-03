@@ -46,8 +46,9 @@ no code was copied into it.
   occurrence with its details rather than a state.
 - **Recorder extras** — relay outputs, holiday mode, and the health of every HDD and NAS
   volume.
-- **Diagnostics** — codec, resolution and frame rate of every stream, and the alarm host
-  the device was given.
+- **Diagnostics** — codec, resolution and frame rate of every stream, the alarm host the
+  device was given, and a PTZ position sensor that starts disabled because not every camera
+  reports one.
 - **PTZ** — buttons for pan, tilt, zoom and stop, a service with speed and duration, and a
   `ptz_preset` service that sends a camera to a position the device already stores. Only the
   axes a channel reports get buttons.
