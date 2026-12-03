@@ -45,9 +45,11 @@ works on models which report one, a select entity for presets, and recording sta
 
 ## Screenshots
 
-![A dashboard with a live camera, its detections and the recorder diagnostics](docs/screenshots/dashboard.png)
+![A dashboard with a camera, its streams and detections, the recorder diagnostics and the PTZ buttons](docs/screenshots/dashboard.png)
 
-![The device page of a recorder, with its cameras nested underneath](docs/screenshots/device.png)
+![The device page of a recorder, with the Push events switch, the alert host it registers and its cameras](docs/screenshots/device.png)
+
+![The device page of a PTZ camera, with its buttons and sensors](docs/screenshots/camera.png)
 
 ## Features
 
