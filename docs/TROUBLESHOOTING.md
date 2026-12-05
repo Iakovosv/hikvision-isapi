@@ -26,7 +26,7 @@ to name the problem:
 | Repair | What it means |
 | --- | --- |
 | *No URL for device alerts* | Home Assistant does not know its own address, so the device has nowhere to post alerts. Set the internal or external URL in **Settings → System → Network**, then reload the entry. |
-| *The device refused the alert server* | The account may not change notifications, or the firmware rejected the address. The message names the device; check the account permissions, then reload. |
+| *The device refused the alert server* | The account may not change notifications, or the firmware rejected the address. The message names the device; check the account permissions, then reload. A device that keeps a single host is registered by replacing the entry it already holds, so a repair that stays after a reload points at the account rather than at the slot. |
 
 The **Push events** switch on the device is the same choice, without opening a menu: it
 registers or releases this instance and shows what the device currently holds. When it is

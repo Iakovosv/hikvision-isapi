@@ -8,6 +8,7 @@ import voluptuous as vol
 from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult, OptionsFlow
 from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_USERNAME, CONF_VERIFY_SSL
 from homeassistant.core import callback
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.service_info.dhcp import DhcpServiceInfo
 
 from .api import IsapiAuthError, IsapiClient, IsapiError
@@ -51,6 +52,13 @@ class IsapiConfigFlow(ConfigFlow, domain=DOMAIN):
         for entry in self._async_current_entries():
             if entry.data.get(CONF_HOST) == discovery_info.ip:
                 return self.async_abort(reason="already_configured")
+
+        # The serial is only readable once an account is entered, so the network
+        # card stands in for it until then. A discovery without a unique id cannot
+        # be ignored, and one ignored camera is discovered again on every restart.
+        if discovery_info.macaddress:
+            await self.async_set_unique_id(dr.format_mac(discovery_info.macaddress), raise_on_progress=False)
+            self._abort_if_unique_id_configured()
 
         self._discovered_host = discovery_info.ip
         self.context["title_placeholders"] = {"host": discovery_info.ip}

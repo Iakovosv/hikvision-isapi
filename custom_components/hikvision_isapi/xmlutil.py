@@ -144,5 +144,9 @@ def get_text(element: ET.Element, name: str) -> str | None:
 
 
 def serialize(element: ET.Element) -> str:
-    """Serialise back to an ISAPI-acceptable document."""
-    return '<?xml version="1.0" encoding="UTF-8"?>' + ET.tostring(element, encoding="unicode")
+    """Serialise back to an ISAPI-acceptable document.
+
+    No XML declaration: some firmware counts it as a tag and answers a write with
+    "Tag 1 is invalid (two root tags)", and no device needs it.
+    """
+    return ET.tostring(element, encoding="unicode")

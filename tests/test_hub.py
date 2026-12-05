@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import pytest
 
+from custom_components.hikvision_isapi.api import IsapiForbiddenError
 from custom_components.hikvision_isapi.hub import HikvisionHub
 
 
@@ -517,6 +518,86 @@ async def test_removing_the_only_alert_host_clears_the_list(fake_client):
     assert await hub.async_remove_alarm_host(url) is True
     assert hub.alert_host_registered is False
     assert "<HttpHostNotification>" not in fake_client.documents["Event/notification/httpHosts"]
+
+
+async def test_a_device_with_one_slot_takes_a_replacement(fake_client):
+    """Firmware that keeps a single alert host refuses a second entry, not an edit."""
+    url = "http://homeassistant.local:8123/api/hikvision_isapi/alert"
+    fake_client.host_limit = 1
+    hub = HikvisionHub(fake_client)
+
+    assert await hub.async_configure_alarm_server(url) is True
+
+    _, document = fake_client.writes[-1]
+    assert document.count("<HttpHostNotification>") == 1
+    assert "<id>1</id>" in document
+    assert "<url>/api/hikvision_isapi/alert</url>" in document
+    assert "<hostName>homeassistant.local</hostName>" in document
+    assert hub.alert_host_registered is True
+    assert hub.alarm_host["path"] == "/api/hikvision_isapi/alert"
+
+
+async def test_a_forbidden_write_is_not_retried_as_a_replacement(fake_client):
+    """A missing permission must not be answered by overwriting somebody else's host."""
+    fake_client.forbid_hosts = True
+    hub = HikvisionHub(fake_client)
+
+    with pytest.raises(IsapiForbiddenError):
+        await hub.async_configure_alarm_server("http://homeassistant.local:8123/api/hikvision_isapi/alert")
+
+    assert len(fake_client.writes) == 1
+
+
+async def test_a_placeholder_is_given_up_before_another_tool_s_host(fake_client):
+    """A host that posts nowhere is the one to overwrite, not somebody's real one."""
+    url = "http://homeassistant.local:8123/api/hikvision_isapi/alert"
+    fake_client.host_limit = 2
+    fake_client.documents["Event/notification/httpHosts"] = """<HttpHostNotificationList version="2.0">
+  <HttpHostNotification>
+    <id>1</id><url>/other/tool</url><protocolType>HTTP</protocolType>
+    <parameterFormatType>XML</parameterFormatType><addressingFormatType>ipaddress</addressingFormatType>
+    <ipAddress>192.168.1.9</ipAddress><portNo>8123</portNo>
+    <httpAuthenticationMethod>none</httpAuthenticationMethod>
+  </HttpHostNotification>
+  <HttpHostNotification>
+    <id>2</id><url>/</url><protocolType>HTTP</protocolType>
+    <parameterFormatType>XML</parameterFormatType><addressingFormatType>ipaddress</addressingFormatType>
+    <ipAddress>0.0.0.0</ipAddress><portNo>80</portNo>
+    <httpAuthenticationMethod>none</httpAuthenticationMethod>
+  </HttpHostNotification>
+</HttpHostNotificationList>"""
+    hub = HikvisionHub(fake_client)
+
+    assert await hub.async_configure_alarm_server(url) is True
+
+    _, document = fake_client.writes[-1]
+    assert document.count("<HttpHostNotification>") == 2
+    assert "<url>/other/tool</url>" in document
+    assert "<url>/api/hikvision_isapi/alert</url>" in document
+    assert "<id>2</id>" in document
+    assert "<ipAddress>0.0.0.0</ipAddress>" not in document
+
+
+async def test_removing_the_last_host_leaves_a_placeholder_when_the_list_must_not_be_empty(fake_client):
+    """A device that refuses an empty list gets an entry that posts nowhere instead."""
+    url = "http://homeassistant.local:8123/api/hikvision_isapi/alert"
+    fake_client.host_limit = 1
+    fake_client.documents["Event/notification/httpHosts"] = (
+        '<HttpHostNotificationList version="2.0" xmlns="http://www.hikvision.com/ver20/XMLSchema">'
+        "</HttpHostNotificationList>"
+    )
+    hub = HikvisionHub(fake_client)
+
+    assert await hub.async_configure_alarm_server(url) is True
+    assert await hub.async_remove_alarm_host(url) is True
+
+    assert hub.alert_host_registered is False
+    _, document = fake_client.writes[-1]
+    assert document.count("<HttpHostNotification>") == 1
+    assert "<id>1</id>" in document
+    assert "<ipAddress>0.0.0.0</ipAddress>" in document
+    assert "<url>/</url>" in document
+    assert "hikvision_isapi" not in document
 
 
 async def test_ptz_channel_says_which_axes_it_has(fake_client):

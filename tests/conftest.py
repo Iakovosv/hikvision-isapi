@@ -51,6 +51,8 @@ class FakeClient:
         self.password = "secret"
         self.locked = False
         self.reject_hosts = False
+        self.forbid_hosts = False
+        self.host_limit: int | None = None
         self.writes: list[tuple[str, str]] = []
         self.documents: dict[str, str] = {
             "System/deviceInfo": DEVICE_INFO,
@@ -96,8 +98,17 @@ class FakeClient:
         from custom_components.hikvision_isapi.api import IsapiError
 
         self.writes.append((path, data))
-        if self.reject_hosts and path.lower() == "event/notification/httphosts":
-            raise IsapiError("device refused the change")
+        if path.lower() == "event/notification/httphosts":
+            if self.forbid_hosts:
+                from custom_components.hikvision_isapi.api import IsapiForbiddenError
+
+                raise IsapiForbiddenError("no permission", status=403, sub_status="noPermission")
+            if self.reject_hosts:
+                raise IsapiError("device refused the change")
+            if self.host_limit is not None:
+                count = data.count("<HttpHostNotification>")
+                if count == 0 or count > self.host_limit:
+                    raise IsapiError("device refused the host list", sub_status="invalidOperation")
         self.documents[path] = data
         return {}
 

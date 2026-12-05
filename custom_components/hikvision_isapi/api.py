@@ -10,7 +10,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_create_clientsession, async_get_clientsession
 
 from .const import DEFAULT_TIMEOUT
-from .xmlutil import load
+from .xmlutil import as_int, load
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -56,6 +56,27 @@ def _sub_status(body: str) -> str:
     if isinstance(sub, dict):
         sub = sub.get("#text", "")
     return str(sub)
+
+
+def _raise_for_response_status(path: str, document: object) -> None:
+    """Turn a failure document into an error.
+
+    Devices answer a refused write with HTTP 200 and a ResponseStatus body whose
+    statusCode is anything but 1, so the transport status on its own says nothing.
+    """
+    status = document.get("ResponseStatus") if isinstance(document, dict) else None
+    if not isinstance(status, dict):
+        return
+    code = as_int(status.get("statusCode"))
+    if code in (None, 1):
+        return
+    sub = status.get("subStatusCode", "")
+    if isinstance(sub, dict):
+        sub = sub.get("#text", "")
+    raise IsapiError(
+        f"Device refused {path} (statusCode {code}, {sub or 'no sub status'})",
+        sub_status=str(sub) or None,
+    )
 
 
 class IsapiClient:
@@ -230,9 +251,11 @@ class IsapiClient:
         """PUT an XML document and parse the response."""
         body = await self._dispatch("PUT", self.url(path), data=data)
         try:
-            return load(body)
+            document = load(body)
         except Exception:  # noqa: BLE001 - some devices answer with an empty body
             return {}
+        _raise_for_response_status(path, document)
+        return document
 
     async def request(self, method: str, path: str, payload: str | None = None) -> str:
         """Send an arbitrary ISAPI request and return the body as text."""

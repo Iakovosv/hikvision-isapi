@@ -4,6 +4,35 @@ All notable changes to this integration are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [semantic versioning](https://semver.org/).
 
+## [0.6.3] - 2026-12-05
+
+### Fixed
+
+- A recorder that keeps a single alert host can be registered. Firmware such as the
+  DS-7608NXI-K2 on V4.83.013 answers `invalidOperation` to a second `httpHosts` entry
+  instead of dropping one, so the integration now replaces the entry the device already
+  holds, keeping its id, rather than failing with the *device refused the alert server*
+  repair.
+- Turning push events off on that firmware now takes effect. It refuses an empty host list,
+  so the integration leaves a `0.0.0.0:80` placeholder that posts nowhere, and the switch
+  reads off because the device no longer holds this instance.
+- A write the device answers with HTTP 200 and a `statusCode` other than 1 is an error now.
+  Before, a refused write looked like a success and the failure only showed up on the next
+  poll.
+- Writes no longer carry an XML declaration. Firmware that counts it as a tag answered
+  *Tag 1 is invalid (two root tags)* and rejected the change.
+- Discoveries carry a unique id, so a camera a recorder already exposes can be ignored
+  instead of being offered again on every restart.
+- The services find their devices from the ids recorded at setup instead of a registry
+  lookup that Home Assistant deprecates and removes in 2027.8.
+
+### Known
+
+- The single-host path comes from a report and from tests, not from a device in front of the
+  author. The writes are covered against a fake device that refuses a second entry and an
+  empty list; the hardware is not. A registration on a DS-7608NXI-K2, and the switch going
+  off and staying off, is what closes it. See [ROADMAP.md](docs/ROADMAP.md).
+
 ## [0.6.2] - 2026-12-03
 
 ### Changed

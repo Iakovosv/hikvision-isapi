@@ -160,6 +160,9 @@ The device is told to call `http://<your-home-assistant>:8123/api/hikvision_isap
 Set an internal or external URL in **Settings → System → Network**, or fill in *Alert URL*.
 The integration adds its entry to the device alarm hosts, keeping at most the three hosts a
 Hikvision device accepts; when all three are taken, the last entry in the list is replaced.
+Some firmware keeps a single host and refuses a second one outright: there the entry the
+device already holds is replaced instead, and turning **Push events** off leaves a
+`0.0.0.0:80` placeholder, because the same firmware refuses an empty list.
 
 If the device cannot reach Home Assistant, everything except the push events still works.
 The detection sensors stay off, while the detection switches still read and change the

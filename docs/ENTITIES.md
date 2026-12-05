@@ -137,7 +137,10 @@ address the device can reach: the internal or external Home Assistant URL, or th
 in the options. Without one the switch refuses and says why, instead of failing silently.
 
 A device that keeps three alert hosts and refuses an empty list keeps the last foreign host
-when this one is removed; the switch then shows what the device actually holds.
+when this one is removed; the switch then shows what the device actually holds. Firmware that
+keeps a single host is handled in both directions: the registration replaces the entry the
+device holds when a second one is refused, and turning the switch off leaves a `0.0.0.0:80`
+placeholder rather than a host list the device will not store.
 
 The camera entities carry the same fact as a read-only `push_events` attribute, so a camera
 card can show whether events arrive without a second control that would write the same
