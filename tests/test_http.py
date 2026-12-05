@@ -138,6 +138,30 @@ async def _echo_put(request: web.Request) -> web.Response:
     return web.Response(text=f"<Echo><received>{len(body)}</received></Echo>", content_type="application/xml")
 
 
+async def _refusing_put(_request: web.Request) -> web.Response:
+    """A write the device answers with 200 and a failure document."""
+    return web.Response(
+        text=(
+            '<ResponseStatus version="1.0" xmlns="http://www.hikvision.com/ver20/XMLSchema">'
+            "<requestURL>/ISAPI/Event/notification/httpHosts</requestURL>"
+            "<statusCode>4</statusCode><statusString>Invalid Operation</statusString>"
+            "<subStatusCode>invalidOperation</subStatusCode><MErrCode>1073741830</MErrCode></ResponseStatus>"
+        ),
+        content_type="application/xml",
+    )
+
+
+async def _accepting_put(_request: web.Request) -> web.Response:
+    """A write the device answers with the same document, statusCode 1."""
+    return web.Response(
+        text=(
+            '<ResponseStatus version="1.0" xmlns="http://www.hikvision.com/ver20/XMLSchema">'
+            "<statusCode>1</statusCode><statusString>OK</statusString></ResponseStatus>"
+        ),
+        content_type="application/xml",
+    )
+
+
 def _app(middleware) -> web.Application:
     app = web.Application(middlewares=[middleware])
     app.router.add_get("/ISAPI/System/deviceInfo", _device_info)
@@ -146,6 +170,8 @@ def _app(middleware) -> web.Application:
     app.router.add_get("/ISAPI/System/missing", _not_found)
     app.router.add_get("/ISAPI/System/locked", _locked)
     app.router.add_put("/ISAPI/System/Holidays", _echo_put)
+    app.router.add_put("/ISAPI/Event/notification/httpHosts", _refusing_put)
+    app.router.add_put("/ISAPI/System/reboot", _accepting_put)
     return app
 
 
@@ -252,6 +278,25 @@ async def test_put_parses_the_answer(hass, basic_server):
     data = await client.put("System/Holidays", payload)
 
     assert data["Echo"]["received"] == str(len(payload))
+
+
+async def test_put_raises_when_the_device_reports_a_failure(hass, basic_server):
+    """A refusal that arrives as HTTP 200 with statusCode 4 is still a failure."""
+    client = _client(hass, basic_server)
+
+    with pytest.raises(IsapiError) as caught:
+        await client.put("Event/notification/httpHosts", "<HttpHostNotificationList/>")
+
+    assert caught.value.sub_status == "invalidOperation"
+
+
+async def test_put_accepts_a_status_document_that_says_ok(hass, basic_server):
+    """statusCode 1 is the device agreeing, not an error."""
+    client = _client(hass, basic_server)
+
+    data = await client.put("System/reboot", "<Reboot><mode>full</mode></Reboot>")
+
+    assert data["ResponseStatus"]["statusString"] == "OK"
 
 
 async def test_request_accepts_a_bare_path(hass, basic_server):

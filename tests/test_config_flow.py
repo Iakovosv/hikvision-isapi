@@ -96,6 +96,21 @@ async def test_dhcp_discovery_offers_the_found_address(hass, custom_integrations
     assert result["data"][CONF_HOST] == "192.168.1.64"
 
 
+async def test_dhcp_discovery_can_be_ignored(hass, custom_integrations):
+    """A discovery carries a unique id, so a camera the user does not want can be ignored."""
+    with patch("custom_components.hikvision_isapi.config_flow.IsapiClient", FakeClient):
+        result = await hass.config_entries.flow.async_init(
+            DOMAIN,
+            context={"source": config_entries.SOURCE_DHCP},
+            data=DhcpServiceInfo(ip="192.168.1.64", hostname="hikvision", macaddress="4419b6aabbcc"),
+        )
+        assert result["type"] is FlowResultType.FORM
+
+        flows = hass.config_entries.flow.async_progress_by_handler(DOMAIN)
+        # Without a unique id Home Assistant offers no way to ignore a discovery.
+        assert flows[0]["context"]["unique_id"] == "44:19:b6:aa:bb:cc"
+
+
 async def test_dhcp_discovery_ignores_a_known_address(hass, custom_integrations):
     with patch("custom_components.hikvision_isapi.config_flow.IsapiClient", FakeClient):
         result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})

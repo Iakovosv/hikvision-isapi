@@ -69,9 +69,11 @@ async def async_register_devices(hass: HomeAssistant, entry: ConfigEntry, hub: H
     for camera in hub.cameras.values():
         if camera.serial == hub.identity.serial:
             continue
-        registry.async_get_or_create(
+        created = registry.async_get_or_create(
             config_entry_id=entry.entry_id,
             **device_info(hub, camera, root.id),
         )
+        hub.device_ids[camera.serial] = created.id
 
+    hub.device_ids[hub.identity.serial] = root.id
     return root.id

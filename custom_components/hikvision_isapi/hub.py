@@ -9,7 +9,7 @@ from contextlib import suppress
 from typing import Any
 from urllib.parse import quote, urlsplit
 
-from .api import IsapiClient, IsapiError
+from .api import IsapiAuthError, IsapiClient, IsapiError, IsapiForbiddenError
 from .const import (
     DEFAULT_RTSP_PORT,
     DEVICE_CHANNEL,
@@ -26,6 +26,18 @@ _LOGGER = logging.getLogger(__name__)
 
 MAX_PARALLEL = 4
 MAX_ALARM_HOSTS = 3
+
+# What a device that refuses an empty alert host list is left with instead: an
+# entry that posts nowhere, so the slot is free for the next registration.
+PLACEHOLDER_ALERT_HOST: dict[str, str] = {
+    "url": "/",
+    "protocolType": "HTTP",
+    "parameterFormatType": "XML",
+    "addressingFormatType": "ipaddress",
+    "ipAddress": "0.0.0.0",
+    "portNo": "80",
+    "httpAuthenticationMethod": "none",
+}
 
 
 def alarm_host_fields(callback_url: str) -> dict[str, str]:
@@ -103,6 +115,7 @@ class HikvisionHub:
         self.alert_callback: str | None = None
         self.ptz_position_channels: set[int] = set()
         self.alert_host_registered = False
+        self.device_ids: dict[str, str] = {}
         self.proxy_channels: list[dict] = []
         self.analog_channels: list[dict] = []
         self.stream_channels: list[int] = []
@@ -860,18 +873,53 @@ class HikvisionHub:
                 self.alert_host_registered = True
                 return True
 
-        if len(hosts) >= MAX_ALARM_HOSTS:
-            hosts = hosts[:-1]
-        hosts.append(
-            {
-                "id": str(max((as_int(host.get("id")) for host in hosts), default=0) + 1),
-                **fields,
-            }
-        )
-        await self.client.put("Event/notification/httpHosts", self._hosts_document(hosts))
-        self._remember_alarm_host(hosts[-1])
+        kept = hosts[:-1] if len(hosts) >= MAX_ALARM_HOSTS else hosts
+        candidate = {
+            "id": str(max((as_int(host.get("id")) for host in kept), default=0) + 1),
+            **fields,
+        }
+        try:
+            await self.client.put("Event/notification/httpHosts", self._hosts_document([*kept, candidate]))
+        except (IsapiAuthError, IsapiForbiddenError):
+            raise
+        except IsapiError as err:
+            if not hosts:
+                raise
+            # Some firmware keeps a single host and refuses a second entry instead of
+            # dropping one, so an edit of the entry it already holds is the only way in.
+            _LOGGER.debug(
+                "Device %s refused an extra alert host (%s), replacing the entry it holds",
+                self.client.host,
+                err,
+            )
+            replaced = self._replace_alert_host(hosts, fields)
+            await self.client.put("Event/notification/httpHosts", self._hosts_document(replaced))
+            candidate = next(host for host in replaced if _is_alert_host(host, callback_url, fields))
+
+        self._remember_alarm_host(candidate)
         self.alert_host_registered = True
         return True
+
+    @staticmethod
+    def _replace_alert_host(hosts: list[dict], fields: dict[str, str]) -> list[dict]:
+        """Put this instance where an existing entry is, keeping that entry's id.
+
+        A placeholder left by an earlier release is preferred, so a host another
+        tool registered is only overwritten when there is nothing else to take.
+        """
+        index = next(
+            (
+                position
+                for position, host in enumerate(hosts)
+                if not str(host.get("url") or "").strip("/")
+                or str(host.get("ipAddress") or host.get("hostName") or "") in ("", "0.0.0.0")
+            ),
+            len(hosts) - 1,
+        )
+        # Only the id is kept: the address of the entry being taken over must not
+        # survive next to the one this instance registers.
+        replacement = {"id": str(hosts[index].get("id") or index + 1), **fields}
+        return [*hosts[:index], replacement, *hosts[index + 1 :]]
 
     async def async_remove_alarm_host(self, callback_url: str) -> bool:
         """Take this Home Assistant instance back out of the device's alert hosts.
@@ -898,11 +946,39 @@ class HikvisionHub:
             # An empty list is what most firmware expects here, but a device that
             # refuses it keeps the host rather than ending up with a broken list.
             await self.client.put("Event/notification/httpHosts", self._hosts_document(remaining))
-        except IsapiError as err:
-            _LOGGER.debug("Device %s refused an alert host list without this instance: %s", self.client.host, err)
+        except (IsapiAuthError, IsapiForbiddenError) as err:
+            _LOGGER.debug("Device %s would not let this instance go: %s", self.client.host, err)
             return False
+        except IsapiError as err:
+            if remaining:
+                _LOGGER.debug("Device %s refused an alert host list without this instance: %s", self.client.host, err)
+                return False
+            if not await self._async_leave_placeholder(hosts, callback_url, fields, err):
+                return False
 
         self.alert_host_registered = False
+        return True
+
+    async def _async_leave_placeholder(
+        self,
+        hosts: list[dict],
+        callback_url: str,
+        fields: dict[str, str],
+        error: IsapiError,
+    ) -> bool:
+        """Replace the last host with one that posts nowhere, for devices that keep one."""
+        removed = next((host for host in hosts if _is_alert_host(host, callback_url, fields)), {})
+        placeholder = {"id": str(removed.get("id") or 1), **PLACEHOLDER_ALERT_HOST}
+        _LOGGER.debug(
+            "Device %s refused an empty alert host list (%s), leaving a placeholder instead",
+            self.client.host,
+            error,
+        )
+        try:
+            await self.client.put("Event/notification/httpHosts", self._hosts_document([placeholder]))
+        except IsapiError as err:
+            _LOGGER.debug("Device %s refused the placeholder alert host: %s", self.client.host, err)
+            return False
         return True
 
     def _remember_alarm_host(self, host: dict) -> None:

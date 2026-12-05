@@ -9,7 +9,6 @@ from homeassistant.const import ATTR_DEVICE_ID
 from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import config_validation as cv
-from homeassistant.helpers import device_registry as dr
 
 from .alerts import async_set_alert_server
 from .api import IsapiError
@@ -89,14 +88,9 @@ def _targets(hass: HomeAssistant, call: ServiceCall) -> list[HikvisionRuntime]:
         return runtimes
 
     wanted = {device_ids} if isinstance(device_ids, str) else set(device_ids)
-    registry = dr.async_get(hass)
     selected = []
     for runtime in runtimes:
-        known = {runtime.root_device_id}
-        for camera in runtime.hub.cameras.values():
-            entry = registry.async_get_device(identifiers={(DOMAIN, camera.serial)})
-            if entry is not None:
-                known.add(entry.id)
+        known = {runtime.root_device_id, *runtime.hub.device_ids.values()}
         if known & wanted:
             selected.append(runtime)
     return selected

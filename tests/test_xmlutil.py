@@ -50,6 +50,13 @@ def test_set_text_round_trip():
     assert "<enabled>false</enabled>" in serialize(element)
 
 
+def test_serialize_leaves_the_declaration_out():
+    """Firmware that counts the declaration as a tag refuses a write that has one."""
+    document = serialize(parse("<Empty><a>1</a></Empty>"))
+    assert document.startswith("<Empty>")
+    assert "<?xml" not in document
+
+
 def test_set_text_reports_missing_flag():
     element = parse("<Empty><a>1</a></Empty>")
     assert set_text(element, "enabled", "true") is False
