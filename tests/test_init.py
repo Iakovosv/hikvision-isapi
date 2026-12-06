@@ -39,6 +39,17 @@ async def test_entities_are_created(hass, entry):
     assert hass.states.get("button.driveway_pan_left") is not None
 
 
+async def test_storage_attributes_are_whole_numbers(hass, entry):
+    """Whole units keep a moving free space from writing a row on every poll."""
+    state = hass.states.get("sensor.test_nvr_hdd1")
+
+    assert state.attributes["capacity_gb"] == 1863
+    assert state.attributes["free_gb"] == 931
+    assert state.attributes["used_percent"] == 50
+    for key in ("capacity_gb", "free_gb", "used_percent"):
+        assert isinstance(state.attributes[key], int)
+
+
 async def test_cameras_are_nested_under_the_recorder(hass, entry):
     registry = dr.async_get(hass)
     recorder = registry.async_get_device(identifiers={(DOMAIN, "DS-7608NXI0120260101")})

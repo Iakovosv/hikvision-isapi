@@ -181,7 +181,11 @@ One per HDD or NAS volume, on recorders only.
 | State | The status the device reports, for example `ok`, `unformatted`, `error` |
 
 Attributes: `kind` (`hdd`, `nas`, `dvd`), `capacity_gb`, `free_gb`, `used_percent`,
-`address` (the network path for a NAS volume).
+`address` (the network path for a NAS volume). The three numbers are whole gigabytes and
+whole percent on purpose: free space moves with every recording, and a fractional value
+would write a new state row to the recorder on every poll. Whole units change only when the
+volume crosses a step, which keeps a running recorder from filling the Home Assistant
+database with rows that differ in the first decimal.
 
 ### Stream codec
 

@@ -4,6 +4,16 @@ All notable changes to this integration are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [semantic versioning](https://semver.org/).
 
+## [0.6.4] - 2026-12-05
+
+### Changed
+
+- The recording volume sensor publishes whole gigabytes and whole percent. Free space moves
+  with every recording, so a fractional value made the entity look different on every poll
+  and the recorder stored a new state row each time, about 1,440 a day per volume. Whole
+  units only change when the volume crosses a step, so a recorder that runs all day no
+  longer writes to the disk Home Assistant runs on.
+
 ## [0.6.3] - 2026-12-05
 
 ### Fixed
