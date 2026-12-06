@@ -78,8 +78,11 @@ works on models which report one, a select entity for presets, and recording sta
   to look at something the integration does not expose.
 - **Change the connection** — update the address or the account without deleting the entry,
   so entity ids and automations survive a new IP address.
-- **Tells you when it is not working** — if the device refuses the alert server, or if Home
-  Assistant has no URL to receive alerts on, the problem appears in *Settings → Repairs*
+- **Tells you when it is not working** — if the device refuses the alert server, if Home
+  Assistant has no URL to receive alerts on, or if the address it announces is one a device
+  cannot reach (a `.local` name, or loopback), the problem appears in *Settings → Repairs*
+  with the reason. A device that keeps one alert slot and already holds an entry belonging to
+  another tool is never overwritten silently: the repair names that entry and asks first
   instead of only in the log.
 - **Leaves no trace on the device** — removing or reloading the entry takes the alert host
   back out of the device, so it never posts to an address that no longer listens.

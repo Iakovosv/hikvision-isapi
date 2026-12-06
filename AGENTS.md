@@ -51,6 +51,16 @@ attributes alone. `asyncio_mode = "auto"` is set, so async tests need no decorat
   `ipAddress` or `hostName`, `portNo`, and the path alone in `url`. Firmware that validates
   the list drops a host whose `url` is a whole URL, so `hub.alarm_host_fields()` splits the
   callback URL and `_is_alert_host()` compares the split parts.
+- A refused write is not always a refused account: `IsapiError.refused` marks the errors
+  where the device declined the operation itself. Firmware that keeps one alert host answers
+  a second entry with `403` and `invalidOperation`, which must fall back to the entry it
+  holds; a `403` with any other sub status is the account and must keep failing loudly.
+- An accepted write is not a written change: a DS-7608NXI-K2 answers an empty `httpHosts`
+  list with `statusCode 1` and keeps the entry. `async_remove_alarm_host()` reads the list
+  back and leaves a `0.0.0.0:80` placeholder when its entry survived.
+- A fixable issue is fixed by `repairs.py`, not by a config flow step: Home Assistant calls
+  `async_create_fix_flow()` and falls back to `ConfirmRepairFlow` when the module is missing.
+  The strings live under `issues.<key>.fix_flow`.
 - Discovery runs through `async_step_dhcp` and then the shared `discovered` form; the host is
   fixed there, so the address the DHCP lease reported is what gets probed.
 - `deviceInfo.deviceType` is not trustworthy: a DS-7204HQHI-K1 DVR calls itself `IPC` and

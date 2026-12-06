@@ -370,6 +370,29 @@
     "no_alert_url": {
       "title": "No address for the device to send alerts to",
       "description": "Home Assistant has no address that the device can reach, so the device cannot deliver detections. Open Settings → System → Network and set the Home Assistant URL, or open this integration, choose Configure and fill in Alert URL with the address of this Home Assistant (for example http://192.168.1.10:8123). Then reload the integration. Without it everything except the pushed detections still works."
+    },
+    "alert_slot_taken": {
+      "title": "The alert slot is held by another tool",
+      "description": "The device at {host} has a single alert host slot and it is taken by {address}{path}. Firmware with one slot cannot hold a second entry, so Home Assistant receives no pushed detections until the slot is free. Taking the slot replaces that entry, and whatever it feeds stops receiving events. Press Submit to take it; nothing is written until you do.",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Take the alert slot",
+            "description": "The device has one alert host slot and {address}{path} holds it. Taking it stops that entry receiving events and Home Assistant takes its place.",
+            "submit": "Take the slot"
+          }
+        },
+        "abort": {
+          "slot_taken_unavailable": "The device is not loaded, so the slot cannot be taken"
+        },
+        "error": {
+          "slot_taken_failed": "The device refused the change. Check the log and the rights of the device account."
+        }
+      }
+    },
+    "unusable_alert_url": {
+      "title": "The address Home Assistant announces cannot be reached",
+      "description": "Home Assistant announces {url}, which a Hikvision device usually cannot reach: it is a local name the device cannot resolve, or the loopback address. Nothing was written to the device. Set the address in Settings → System → Network to the IP address of this Home Assistant, or fill in Alert URL in the options of this integration with that address (for example http://192.168.1.10:8123), then reload the integration."
     }
   },
   "device_automation": {

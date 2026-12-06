@@ -524,6 +524,14 @@ async def test_a_device_with_one_slot_takes_a_replacement(fake_client):
     """Firmware that keeps a single alert host refuses a second entry, not an edit."""
     url = "http://homeassistant.local:8123/api/hikvision_isapi/alert"
     fake_client.host_limit = 1
+    fake_client.documents["Event/notification/httpHosts"] = """<HttpHostNotificationList version="2.0">
+  <HttpHostNotification>
+    <id>1</id><url>/</url><protocolType>HTTP</protocolType>
+    <parameterFormatType>XML</parameterFormatType><addressingFormatType>ipaddress</addressingFormatType>
+    <ipAddress>0.0.0.0</ipAddress><portNo>80</portNo>
+    <httpAuthenticationMethod>none</httpAuthenticationMethod>
+  </HttpHostNotification>
+</HttpHostNotificationList>"""
     hub = HikvisionHub(fake_client)
 
     assert await hub.async_configure_alarm_server(url) is True
@@ -535,6 +543,52 @@ async def test_a_device_with_one_slot_takes_a_replacement(fake_client):
     assert "<hostName>homeassistant.local</hostName>" in document
     assert hub.alert_host_registered is True
     assert hub.alarm_host["path"] == "/api/hikvision_isapi/alert"
+
+
+async def test_a_403_on_a_second_entry_is_a_full_slot_not_a_permission_failure(fake_client):
+    """The DS-7608NXI-K2 answers the extra entry with 403 and invalidOperation."""
+    url = "http://192.168.1.10:8123/api/hikvision_isapi/alert"
+    fake_client.refuse_extra_hosts = True
+    fake_client.documents["Event/notification/httpHosts"] = """<HttpHostNotificationList version="2.0">
+  <HttpHostNotification>
+    <id>3</id><url>/</url><protocolType>HTTP</protocolType>
+    <parameterFormatType>XML</parameterFormatType><addressingFormatType>ipaddress</addressingFormatType>
+    <ipAddress>0.0.0.0</ipAddress><portNo>80</portNo>
+    <httpAuthenticationMethod>none</httpAuthenticationMethod>
+  </HttpHostNotification>
+</HttpHostNotificationList>"""
+    hub = HikvisionHub(fake_client)
+
+    assert await hub.async_configure_alarm_server(url) is True
+    assert hub.alert_host_registered is True
+    assert "<id>3</id>" in fake_client.documents["Event/notification/httpHosts"]
+    assert "<ipAddress>192.168.1.10</ipAddress>" in fake_client.documents["Event/notification/httpHosts"]
+
+
+async def test_a_live_entry_of_another_tool_is_not_taken_without_asking(fake_client):
+    """On a one-slot device the entry may belong to something that still works."""
+    url = "http://192.168.1.10:8123/api/hikvision_isapi/alert"
+    fake_client.refuse_extra_hosts = True
+    hub = HikvisionHub(fake_client)
+
+    assert await hub.async_configure_alarm_server(url) is False
+    assert hub.alert_host_registered is False
+    assert hub.alert_slot_taken_by == {"address": "192.168.1.2", "path": "/old/hook"}
+    assert len(fake_client.writes) == 1
+
+
+async def test_taking_the_slot_replaces_the_entry_that_held_it(fake_client):
+    """What the repair asks for, once the user agrees."""
+    url = "http://192.168.1.10:8123/api/hikvision_isapi/alert"
+    fake_client.refuse_extra_hosts = True
+    hub = HikvisionHub(fake_client)
+
+    assert await hub.async_take_over_alert_host(url) is True
+    document = fake_client.documents["Event/notification/httpHosts"]
+    assert "<url>/old/hook</url>" not in document
+    assert "<id>1</id>" in document
+    assert hub.alert_host_registered is True
+    assert hub.alert_slot_taken_by is None
 
 
 async def test_a_forbidden_write_is_not_retried_as_a_replacement(fake_client):
@@ -656,3 +710,26 @@ async def test_presets_are_read_by_number(hub, fake_client):
 
 async def test_presets_answer_with_nothing_when_the_device_refuses(hub):
     assert await hub.async_presets(3) == {}
+
+
+async def test_an_accepted_empty_list_that_changes_nothing_leaves_a_placeholder(fake_client):
+    """The DS-7608NXI-K2 answers statusCode 1 to an empty list and keeps the entry."""
+    url = "http://192.168.1.10:8123/api/hikvision_isapi/alert"
+    fake_client.ignore_empty_list = True
+    fake_client.documents["Event/notification/httpHosts"] = """<HttpHostNotificationList version="2.0">
+  <HttpHostNotification>
+    <id>1</id><url>/api/hikvision_isapi/alert</url><protocolType>HTTP</protocolType>
+    <parameterFormatType>XML</parameterFormatType><addressingFormatType>ipaddress</addressingFormatType>
+    <ipAddress>192.168.1.10</ipAddress><portNo>8123</portNo>
+    <httpAuthenticationMethod>none</httpAuthenticationMethod>
+  </HttpHostNotification>
+</HttpHostNotificationList>"""
+    hub = HikvisionHub(fake_client)
+    assert await hub.async_configure_alarm_server(url) is True
+
+    assert await hub.async_remove_alarm_host(url) is True
+    assert hub.alert_host_registered is False
+
+    document = fake_client.documents["Event/notification/httpHosts"]
+    assert "<ipAddress>0.0.0.0</ipAddress>" in document, "the placeholder frees the slot"
+    assert "192.168.1.10" not in document

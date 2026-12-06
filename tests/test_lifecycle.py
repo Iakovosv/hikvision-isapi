@@ -30,8 +30,13 @@ ENTRY_DATA = {
     "alarm_server": True,
 }
 
-ALERT_URL = "http://homeassistant.local:8123/api/hikvision_isapi/alert"
+ALERT_URL = "http://192.168.1.10:8123/api/hikvision_isapi/alert"
 ALERT_PATH = "/api/hikvision_isapi/alert"
+
+EMPTY_HOSTS = (
+    '<HttpHostNotificationList version="2.0" '
+    'xmlns="http://www.hikvision.com/ver20/XMLSchema"></HttpHostNotificationList>'
+)
 
 
 @pytest.fixture
@@ -40,7 +45,7 @@ def custom_integrations(enable_custom_integrations):
     return enable_custom_integrations
 
 
-async def _setup(hass, *, base_url: str | None = "http://homeassistant.local:8123", client: FakeClient | None = None):
+async def _setup(hass, *, base_url: str | None = "http://192.168.1.10:8123", client: FakeClient | None = None):
     """Add the entry and set it up against a fake device."""
     hass.config.external_url = base_url
     hass.config.internal_url = base_url
@@ -113,6 +118,7 @@ async def test_missing_url_raises_a_repair(hass, custom_integrations):
 async def test_refused_alarm_host_raises_a_repair(hass, custom_integrations):
     client = FakeClient(hass, "http://192.168.1.100", "admin", "secret")
     client.reject_hosts = True
+    client.documents["Event/notification/httpHosts"] = EMPTY_HOSTS
     entry, _ = await _setup(hass, client=client)
 
     issue = ir.async_get(hass).async_get_issue(DOMAIN, f"alarm_server_refused_{entry.entry_id}")
@@ -124,6 +130,7 @@ async def test_refused_alarm_host_raises_a_repair(hass, custom_integrations):
 async def test_repair_is_cleared_when_the_device_accepts(hass, custom_integrations):
     client = FakeClient(hass, "http://192.168.1.100", "admin", "secret")
     client.reject_hosts = True
+    client.documents["Event/notification/httpHosts"] = EMPTY_HOSTS
     entry, _ = await _setup(hass, client=client)
     assert ir.async_get(hass).async_get_issue(DOMAIN, f"alarm_server_refused_{entry.entry_id}") is not None
 
@@ -279,3 +286,65 @@ def test_greek_translation_matches_the_english_structure():
     assert shape(english) == shape(greek)
     assert greek["config"]["step"]["user"]["title"] != english["config"]["step"]["user"]["title"]
     assert greek["entity"]["binary_sensor"]["motion"]["name"] == "Κίνηση{suffix}"
+
+
+async def test_a_local_name_is_not_written_to_the_device(hass, custom_integrations):
+    """homeassistant.local is a name most Hikvision devices cannot resolve."""
+    entry, client = await _setup(hass, base_url="http://homeassistant.local:8123")
+
+    issue = ir.async_get(hass).async_get_issue(DOMAIN, f"unusable_alert_url_{entry.entry_id}")
+    assert issue is not None
+    assert issue.translation_placeholders == {"url": "http://homeassistant.local:8123/api/hikvision_isapi/alert"}
+    assert _host_puts(client) == [], "nothing is written to the device"
+
+
+async def test_a_slot_held_by_another_tool_raises_a_repair(hass, custom_integrations):
+    """The user is asked before an entry that may still work is replaced."""
+    client = FakeClient(hass, "http://192.168.1.100", "admin", "secret")
+    client.refuse_extra_hosts = True
+    entry, _ = await _setup(hass, client=client)
+
+    issue = ir.async_get(hass).async_get_issue(DOMAIN, f"alert_slot_taken_{entry.entry_id}")
+    assert issue is not None
+    assert issue.translation_placeholders == {
+        "host": "http://192.168.1.100",
+        "address": "192.168.1.2",
+        "path": "/old/hook",
+    }
+    assert issue.data == {"entry_id": entry.entry_id}
+    assert "/old/hook" in client.documents["Event/notification/httpHosts"], "the other entry is left alone"
+
+
+async def test_the_repair_button_takes_the_slot(hass, custom_integrations):
+    """The button on the repair does what it says, and only when pressed."""
+    from homeassistant.components.repairs import ConfirmRepairFlow
+    from homeassistant.data_entry_flow import FlowResultType
+
+    from custom_components.hikvision_isapi.repairs import async_create_fix_flow
+
+    client = FakeClient(hass, "http://192.168.1.100", "admin", "secret")
+    client.refuse_extra_hosts = True
+    entry, _ = await _setup(hass, client=client)
+    issue_id = f"alert_slot_taken_{entry.entry_id}"
+
+    assert isinstance(await async_create_fix_flow(hass, f"other_{entry.entry_id}", {}), ConfirmRepairFlow)
+
+    flow = await async_create_fix_flow(hass, issue_id, {"entry_id": entry.entry_id})
+    flow.hass = hass
+    flow.handler = DOMAIN
+    flow.issue_id = issue_id
+    flow.flow_id = "slot"
+    flow.context = {"source": "repair", "issue_id": issue_id}
+
+    result = await flow.async_step_init()
+    assert result["type"] is FlowResultType.FORM
+    assert result["step_id"] == "init"
+    assert "/old/hook" in client.documents["Event/notification/httpHosts"]
+
+    with patch("custom_components.hikvision_isapi.IsapiClient", lambda *args, **kwargs: client):
+        result = await flow.async_step_init(user_input={})
+        await hass.async_block_till_done()
+
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert "/old/hook" not in client.documents["Event/notification/httpHosts"]
+    assert ALERT_PATH in client.documents["Event/notification/httpHosts"]

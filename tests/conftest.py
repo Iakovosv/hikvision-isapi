@@ -52,6 +52,8 @@ class FakeClient:
         self.locked = False
         self.reject_hosts = False
         self.forbid_hosts = False
+        self.refuse_extra_hosts = False
+        self.ignore_empty_list = False
         self.host_limit: int | None = None
         self.writes: list[tuple[str, str]] = []
         self.documents: dict[str, str] = {
@@ -104,11 +106,22 @@ class FakeClient:
 
                 raise IsapiForbiddenError("no permission", status=403, sub_status="noPermission")
             if self.reject_hosts:
-                raise IsapiError("device refused the change")
+                raise IsapiError("device refused the change", refused=True)
+            if self.refuse_extra_hosts and data.count("<HttpHostNotification>") > 1:
+                from custom_components.hikvision_isapi.api import IsapiForbiddenError
+
+                raise IsapiForbiddenError(
+                    "Tag 9 is invalid (two root tags)",
+                    status=403,
+                    sub_status="invalidOperation",
+                    refused=True,
+                )
             if self.host_limit is not None:
                 count = data.count("<HttpHostNotification>")
                 if count == 0 or count > self.host_limit:
-                    raise IsapiError("device refused the host list", sub_status="invalidOperation")
+                    raise IsapiError("device refused the host list", sub_status="invalidOperation", refused=True)
+            if self.ignore_empty_list and data.count("<HttpHostNotification>") == 0:
+                return {}
         self.documents[path] = data
         return {}
 
@@ -146,7 +159,7 @@ def custom_integrations(enable_custom_integrations):
 @pytest.fixture
 async def entry(hass, custom_integrations):
     """A configured NVR."""
-    hass.config.external_url = "http://homeassistant.local:8123"
+    hass.config.external_url = "http://192.168.1.10:8123"
     entry = MockConfigEntry(
         domain=DOMAIN,
         data=ENTRY_DATA,

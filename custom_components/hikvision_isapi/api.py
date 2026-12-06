@@ -21,10 +21,20 @@ CONTENT_TYPE_TEXT = "text/plain"
 class IsapiError(Exception):
     """Base error for anything that goes wrong while talking to the device."""
 
-    def __init__(self, message: str, *, status: int | None = None, sub_status: str | None = None) -> None:
+    def __init__(
+        self,
+        message: str,
+        *,
+        status: int | None = None,
+        sub_status: str | None = None,
+        refused: bool = False,
+    ) -> None:
         super().__init__(message)
         self.status = status
         self.sub_status = sub_status
+        # True when the device declined the operation itself, not the account. A
+        # device that keeps one alert host slot answers with invalidOperation.
+        self.refused = refused
 
 
 class IsapiAuthError(IsapiError):
@@ -76,6 +86,7 @@ def _raise_for_response_status(path: str, document: object) -> None:
     raise IsapiError(
         f"Device refused {path} (statusCode {code}, {sub or 'no sub status'})",
         sub_status=str(sub) or None,
+        refused=True,
     )
 
 
@@ -227,7 +238,15 @@ class IsapiClient:
                 sub_status=sub,
             )
         if status == HTTPStatus.FORBIDDEN:
-            raise IsapiForbiddenError(f"Device refused {url} ({sub or 'forbidden'})", status=status, sub_status=sub)
+            raise IsapiForbiddenError(
+                f"Device refused {url} ({sub or 'forbidden'})",
+                status=status,
+                sub_status=sub,
+                # Firmware that keeps one alert host slot refuses a second entry
+                # with a 403 carrying invalidOperation. Any other sub status is the
+                # account, and must keep failing loudly.
+                refused=sub.lower() == "invalidoperation",
+            )
         raise IsapiError(f"Device returned HTTP {status} for {url} ({sub or 'error'})", status=status, sub_status=sub)
 
     async def get(self, path: str, **params: str) -> dict:

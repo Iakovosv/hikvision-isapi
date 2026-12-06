@@ -370,6 +370,29 @@
     "no_alert_url": {
       "title": "Aucune adresse à laquelle l'appareil peut envoyer des alertes",
       "description": "Home Assistant n'a pas d'adresse joignable par l'appareil, donc l'appareil ne peut pas livrer de détections. Ouvrez Paramètres → Système → Réseau et définissez l'URL de Home Assistant, ou ouvrez cette intégration, choisissez Configurer et renseignez URL d'alerte avec l'adresse de ce Home Assistant (par exemple http://192.168.1.10:8123). Rechargez ensuite l'intégration. Sans cela, tout fonctionne sauf les détections poussées."
+    },
+    "alert_slot_taken": {
+      "title": "L'emplacement d'alerte est occupé par un autre outil",
+      "description": "L'appareil {host} n'a qu'un emplacement de serveur d'alertes, et {address}{path} l'occupe. Un firmware à un seul emplacement n'accepte pas de seconde entrée, donc Home Assistant ne reçoit aucune détection tant que l'emplacement est pris. Le prendre remplace cette entrée, et ce qu'elle alimente cesse de recevoir des événements. Appuyez sur Envoyer pour le prendre ; rien n'est écrit avant.",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Prendre l'emplacement d'alerte",
+            "description": "L'appareil n'a qu'un emplacement, et {address}{path} l'occupe. Le prendre retire cette entrée et Home Assistant prend sa place.",
+            "submit": "Prendre l'emplacement"
+          }
+        },
+        "abort": {
+          "slot_taken_unavailable": "L'appareil n'est pas chargé, l'emplacement ne peut pas être pris"
+        },
+        "error": {
+          "slot_taken_failed": "L'appareil a refusé la modification. Vérifiez le journal et les droits du compte."
+        }
+      }
+    },
+    "unusable_alert_url": {
+      "title": "L'adresse annoncée par Home Assistant est injoignable",
+      "description": "Home Assistant annonce {url}, qu'un appareil Hikvision ne peut généralement pas joindre : c'est un nom local qu'il ne résout pas, ou l'adresse de bouclage. Rien n'a été écrit sur l'appareil. Définissez dans Paramètres → Système → Réseau l'adresse IP de ce Home Assistant, ou renseignez-la dans URL d'alerte dans les options de cette intégration (par exemple http://192.168.1.10:8123), puis rechargez l'intégration."
     }
   },
   "device_automation": {

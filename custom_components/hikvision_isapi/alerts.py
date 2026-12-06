@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 from typing import Any
+from urllib.parse import urlsplit
 
 from aiohttp import web
 from homeassistant.components.http import HomeAssistantView
@@ -37,20 +38,49 @@ def alert_callback_url(hass: HomeAssistant, entry: ConfigEntry) -> str | None:
     return callback
 
 
+def unusable_alert_url(url: str) -> str | None:
+    """Say why a device should not be pointed at this address, if it should not.
+
+    A Hikvision device posts alerts with a plain HTTP request to a literal address.
+    A local name it cannot resolve, or the loopback address, would be written into
+    the slot and then fail silently: no events, no error.
+    """
+    host = urlsplit(url).hostname or ""
+    if host in ("localhost", "127.0.0.1", "::1"):
+        return "loopback"
+    if host.endswith(".local"):
+        return "local_name"
+    return None
+
+
 async def async_set_alert_server(hass: HomeAssistant, entry: ConfigEntry, enabled: bool) -> None:
     """Ask for this instance to be an alert host, or to be released from it.
 
     The choice is kept in the options, so the reload that follows applies it and a
-    restart keeps it. Writing the option even when it already matches lets a user
-    retry a registration the device refused.
+    restart keeps it.
     """
-    if enabled and alert_callback_url(hass, entry) is None:
-        raise HomeAssistantError(
-            "Home Assistant has no address the device can reach. Set the Home Assistant URL in "
-            "Settings > System > Network, or fill in the alert URL in the options of this integration."
-        )
+    if enabled:
+        callback = alert_callback_url(hass, entry)
+        if callback is None:
+            raise HomeAssistantError(
+                "Home Assistant has no address the device can reach. Set the Home Assistant URL in "
+                "Settings > System > Network, or fill in the alert URL in the options of this integration."
+            )
+        if unusable_alert_url(callback) is not None:
+            raise HomeAssistantError(
+                f"Home Assistant announces {callback}, which a Hikvision device usually cannot reach. "
+                "Set the address in Settings > System > Network to the IP address of this Home Assistant, "
+                "or fill in the alert URL in the options of this integration."
+            )
 
-    hass.config_entries.async_update_entry(entry, options={**entry.options, CONF_ALARM_SERVER: enabled})
+    options = {**entry.options, CONF_ALARM_SERVER: enabled}
+    if options == entry.options:
+        # Home Assistant fires no listener for an unchanged options dict, so writing
+        # the same value would do nothing. Reload instead: that re-runs the
+        # registration against the device, which is what the user is asking for.
+        await hass.config_entries.async_reload(entry.entry_id)
+        return
+    hass.config_entries.async_update_entry(entry, options=options)
 
 
 def alert_signal(entry_id: str, channel: int, key: str, port: int = 0) -> str:

@@ -64,7 +64,7 @@ async def test_cameras_are_nested_under_the_recorder(hass, entry):
 async def test_alarm_server_registered(hass, entry):
     client = entry.runtime_data.hub.client
     assert any(
-        "<hostName>homeassistant.local</hostName>" in document and "<url>/api/hikvision_isapi/alert</url>" in document
+        "<ipAddress>192.168.1.10</ipAddress>" in document and "<url>/api/hikvision_isapi/alert</url>" in document
         for path, document in client.writes
         if path == "Event/notification/httpHosts"
     )
@@ -218,7 +218,7 @@ async def test_diagnostics_carry_the_device_level_detections(hass, entry):
     assert "alarm_input_1" in diagnostics["device_events"]
     assert [item["id"] for item in diagnostics["discovery"]["proxy_channels"]] == ["1", "2"]
     assert diagnostics["discovery"]["stream_channels"] == [1, 2]
-    assert diagnostics["alarm_host"]["address"] == "homeassistant.local"
+    assert diagnostics["alarm_host"]["address"] == "192.168.1.10"
     assert diagnostics["event_states"]["0_alarm_input_1"] is True
     assert "password" not in str(diagnostics)
 
@@ -254,7 +254,7 @@ async def test_turning_push_off_releases_the_alert_host(hass, entry):
 
     assert entry.options[CONF_ALARM_SERVER] is False
     hosts = [document for path, document in client.writes if path == "Event/notification/httpHosts"]
-    assert "<hostName>homeassistant.local</hostName>" not in hosts[-1]
+    assert "<ipAddress>192.168.1.10</ipAddress>" not in hosts[-1]
     assert hass.states.get("switch.test_nvr_push_events").state == "off"
 
 
@@ -358,9 +358,38 @@ async def test_push_events_service_turns_the_host_off(hass, entry):
 
     assert entry.options[CONF_ALARM_SERVER] is False
     hosts = [document for path, document in client.writes if path == "Event/notification/httpHosts"]
-    assert "<hostName>homeassistant.local</hostName>" not in hosts[-1]
+    assert "<ipAddress>192.168.1.10</ipAddress>" not in hosts[-1]
 
 
 async def test_camera_says_whether_push_events_are_on(hass, entry):
     state = hass.states.get("camera.driveway")
     assert state.attributes["push_events"] is True
+
+
+async def test_the_switch_refuses_a_local_name(hass, entry):
+    """A device usually cannot resolve homeassistant.local, so it is not written."""
+    from unittest.mock import AsyncMock
+
+    from custom_components.hikvision_isapi.alerts import async_set_alert_server
+
+    hass.config.external_url = "http://homeassistant.local:8123"
+    hass.config.internal_url = "http://homeassistant.local:8123"
+
+    with (
+        patch.object(hass.config_entries, "async_reload", AsyncMock()) as reload,
+        pytest.raises(HomeAssistantError),
+    ):
+        await async_set_alert_server(hass, entry, True)
+    reload.assert_not_awaited()
+
+
+async def test_asking_for_the_state_it_already_has_reloads_the_entry(hass, entry):
+    """Home Assistant fires no listener for an unchanged options dict."""
+    from unittest.mock import AsyncMock
+
+    from custom_components.hikvision_isapi.alerts import async_set_alert_server
+
+    hass.config_entries.async_update_entry(entry, options={CONF_ALARM_SERVER: True})
+    with patch.object(hass.config_entries, "async_reload", AsyncMock()) as reload:
+        await async_set_alert_server(hass, entry, True)
+    reload.assert_awaited_once_with(entry.entry_id)

@@ -370,6 +370,29 @@
     "no_alert_url": {
       "title": "Keine Adresse, an die das Gerät Alarme senden kann",
       "description": "Home Assistant hat keine Adresse, die das Gerät erreichen kann, daher kann das Gerät keine Erkennungen liefern. Öffnen Sie Einstellungen → System → Netzwerk und setzen Sie die Home-Assistant-URL, oder öffnen Sie diese Integration, wählen Sie Konfigurieren und tragen Sie unter Alarm-URL die Adresse dieses Home Assistant ein (zum Beispiel http://192.168.1.10:8123). Laden Sie danach die Integration neu. Ohne sie funktioniert alles außer den gepushten Erkennungen."
+    },
+    "alert_slot_taken": {
+      "title": "Der Alarm-Slot wird von einem anderen Werkzeug belegt",
+      "description": "Das Gerät {host} hat nur einen Slot für den Alarm-Server, und {address}{path} belegt ihn. Firmware mit einem Slot nimmt keinen zweiten Eintrag an, daher erhält Home Assistant keine gesendeten Erkennungen, solange der Slot belegt ist. Wird der Slot übernommen, wird dieser Eintrag ersetzt und was er versorgt, erhält keine Ereignisse mehr. Mit „Senden“ übernehmen; vorher wird nichts geschrieben.",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Alarm-Slot übernehmen",
+            "description": "Das Gerät hat einen Slot, und {address}{path} belegt ihn. Wird er übernommen, erhält dieser Eintrag keine Ereignisse mehr und Home Assistant nimmt seinen Platz ein.",
+            "submit": "Slot übernehmen"
+          }
+        },
+        "abort": {
+          "slot_taken_unavailable": "Das Gerät ist nicht geladen, daher kann der Slot nicht übernommen werden"
+        },
+        "error": {
+          "slot_taken_failed": "Das Gerät hat die Änderung abgelehnt. Prüfen Sie das Protokoll und die Rechte des Gerätekontos."
+        }
+      }
+    },
+    "unusable_alert_url": {
+      "title": "Die von Home Assistant angegebene Adresse ist nicht erreichbar",
+      "description": "Home Assistant gibt {url} an, und ein Hikvision-Gerät erreicht diese Adresse meist nicht: entweder ein lokaler Name, den es nicht auflösen kann, oder die Loopback-Adresse. Am Gerät wurde nichts geschrieben. Setzen Sie unter Einstellungen → System → Netzwerk die IP-Adresse dieses Home Assistant oder tragen Sie sie in Alarm-URL in den Optionen dieser Integration ein (zum Beispiel http://192.168.1.10:8123) und laden Sie die Integration neu."
     }
   },
   "device_automation": {

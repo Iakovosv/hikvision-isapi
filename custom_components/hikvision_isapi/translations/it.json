@@ -370,6 +370,29 @@
     "no_alert_url": {
       "title": "Nessun indirizzo a cui il dispositivo può inviare avvisi",
       "description": "Home Assistant non ha un indirizzo raggiungibile dal dispositivo, quindi il dispositivo non può consegnare i rilevamenti. Apri Impostazioni → Sistema → Rete e imposta l'URL di Home Assistant, oppure apri questa integrazione, scegli Configura e inserisci in URL degli avvisi l'indirizzo di questo Home Assistant (per esempio http://192.168.1.10:8123). Poi ricarica l'integrazione. Senza di esso funziona tutto tranne i rilevamenti inviati."
+    },
+    "alert_slot_taken": {
+      "title": "Lo slot degli avvisi è occupato da un altro strumento",
+      "description": "Il dispositivo {host} ha un solo slot per il server degli avvisi ed è occupato da {address}{path}. Un firmware con un solo slot non accetta una seconda voce, quindi Home Assistant non riceve rilevamenti finché lo slot è occupato. Prendere lo slot sostituisce quella voce e ciò che alimenta smette di ricevere eventi. Premi Invia per prenderlo; prima non viene scritto nulla.",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Prendi lo slot degli avvisi",
+            "description": "Il dispositivo ha un solo slot ed è occupato da {address}{path}. Prendendolo, quella voce smette di ricevere eventi e Home Assistant prende il suo posto.",
+            "submit": "Prendi lo slot"
+          }
+        },
+        "abort": {
+          "slot_taken_unavailable": "Il dispositivo non è caricato, quindi lo slot non può essere preso"
+        },
+        "error": {
+          "slot_taken_failed": "Il dispositivo ha rifiutato la modifica. Controlla il registro e i permessi dell'account."
+        }
+      }
+    },
+    "unusable_alert_url": {
+      "title": "L'indirizzo annunciato da Home Assistant non è raggiungibile",
+      "description": "Home Assistant annuncia {url}, e un dispositivo Hikvision di solito non riesce a raggiungerlo: è un nome locale che non risolve, oppure l'indirizzo di loopback. Sul dispositivo non è stato scritto nulla. Imposta in Impostazioni → Sistema → Rete l'indirizzo IP di questo Home Assistant, oppure inseriscilo in URL degli avvisi nelle opzioni di questa integrazione (per esempio http://192.168.1.10:8123) e ricarica l'integrazione."
     }
   },
   "device_automation": {

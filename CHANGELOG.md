@@ -4,6 +4,30 @@ All notable changes to this integration are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [semantic versioning](https://semver.org/).
 
+## [0.6.6] - 2026-12-06
+
+### Fixed
+
+- **Registration on firmware that keeps one alert host.** A DS-7608NXI-K2 answers a second
+  `httpHosts` entry with `403` and `invalidOperation`; the integration read that as a missing
+  permission and stopped, so it never reached the replacement path. A refusal of the operation
+  is now told apart from a refusal of the account: the first falls back to the entry the device
+  holds, the second still fails loudly.
+- **Turning push events off on the same firmware.** An empty list is answered `statusCode 1`
+  and then ignored. The integration now reads the list back after writing it and, when its
+  entry survived, leaves a `0.0.0.0:80` placeholder, so the switch stays off.
+- **The switch could not retry.** Writing the same options value fired no listener, so a
+  toggle that matched the stored option did nothing. It now reloads the entry instead.
+- **Unusable alert addresses are no longer written to a device.** A `.local` name or a
+  loopback address would be accepted and then fail silently; the integration now raises a
+  repair that names the address and explains what to set instead.
+
+### Added
+
+- A repair with a button for the case where the only alert slot is held by another tool. It
+  names the entry, says what taking it would stop, and writes nothing until it is confirmed.
+- Debug logging on every branch of the alert host removal, including success.
+
 ## [0.6.5] - 2026-12-06
 
 ### Added

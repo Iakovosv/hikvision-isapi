@@ -42,7 +42,7 @@ model numbers, so the table below is about protocol capabilities, not about mark
 | --- | --- | --- |
 | DS-7204HQHI-K1, V4.25.001 | Four channel DVR with analog cameras | Calls itself `IPC` in `deviceInfo` and answers nothing on the proxy list; its channels come from `System/Video/inputs/channels`, which the video input count reveals |
 | DS-7608NXI | NVR with proxied cameras | Proxy channels with their own serial numbers, PTZ on one channel, storage and relays |
-| DS-7608NXI-K2, V4.83.013 | NVR with proxied cameras, four DS-2CD2047G2 behind it | Keeps a single alert host: a second `httpHosts` entry is refused with `invalidOperation`, while an edit of the one it holds is accepted. Its parser counts the XML declaration as a tag, so writes that carry one fail with *Tag 1 is invalid (two root tags)*. No `httpHosts` UI in its web or local menu, and no capabilities or test endpoint for the host list |
+| DS-7608NXI-K2, V4.83.013 | NVR with proxied cameras, four DS-2CD2047G2 behind it | Keeps a single alert host. A second `httpHosts` entry is refused with `403` and `invalidOperation`, not with `200` and a status code, and the list endpoint says nothing more. An empty list is answered `200` with `statusCode 1` and then ignored: the entry stays. An upsert keyed on the body `id` works on both the list and the per-id endpoint, the device keeps fields the body omits, and it returns the record as written. Document version `1.0` or `2.0` makes no difference. Its parser counts the XML declaration as a tag, so writes that carry one fail with *Tag 9 is invalid (two root tags)*. No `httpHosts` UI in its web or local menu, and no capabilities or test endpoint for the host list |
 | DS-2CD2146G2-ISU | Standalone IP camera | Single channel, no proxy list |
 | DS-2DE2C400SCG-E, V5.7.25 | PTZ dome IP camera | `momentary` with a speed of 50 and an 800 ms duration turns the head; the channel reports no zoom, so no zoom buttons are created; `PTZCtrl/channels/<ch>/status` answers, but `azimuth` and `elevation` stayed at `0` before and after a two second move, which is why the position sensor is off by default |
 
@@ -81,12 +81,15 @@ and "the device is broken" need different fixes.
   change. Presets remain the reliable way to return a camera to a known place:
   `hikvision_isapi.ptz_preset`.
 - **Some firmware keeps one alert host.** A DS-7608NXI-K2 on V4.83.013 holds a single
-  `httpHosts` entry and answers `invalidOperation` to a second one rather than dropping it.
-  The integration then replaces the entry the device already holds, keeping its id, so the
-  registration works on that model too. A host another tool registered is only overwritten
-  when there is no placeholder to take instead, and the log says when that happens. Turning
-  push events off on such a device leaves a `0.0.0.0:80` placeholder, because the same
-  firmware refuses an empty list.
+  `httpHosts` entry and answers a second one with `403` and `invalidOperation` rather than
+  dropping it. When the entry that holds the slot posts nowhere, or already carries this
+  integration's path, it is taken over silently, keeping its id. When it belongs to another
+  tool, nothing is written: a repair names the entry and asks first, because on a one-slot
+  device that entry may be someone else's working setup.
+- **Turning push events off on such a device leaves a placeholder.** The same firmware
+  answers an empty list with `statusCode 1` and keeps the entry, so the integration reads the
+  list back after writing it and, if its entry survived, leaves `0.0.0.0:80` in the slot
+  instead. Without that check the switch would flip back on at the next poll.
 - **Recording search and playback** are not implemented.
 - **Two-way audio** is not implemented.
 

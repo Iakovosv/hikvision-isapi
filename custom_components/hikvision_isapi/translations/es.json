@@ -370,6 +370,29 @@
     "no_alert_url": {
       "title": "No hay dirección a la que el dispositivo pueda enviar alertas",
       "description": "Home Assistant no tiene una dirección accesible para el dispositivo, así que el dispositivo no puede entregar detecciones. Abre Ajustes → Sistema → Red y define la URL de Home Assistant, o abre esta integración, elige Configurar y escribe en URL de alertas la dirección de este Home Assistant (por ejemplo http://192.168.1.10:8123). Después recarga la integración. Sin ella todo funciona excepto las detecciones enviadas."
+    },
+    "alert_slot_taken": {
+      "title": "La ranura de alertas la ocupa otra herramienta",
+      "description": "El dispositivo {host} tiene una sola ranura de servidor de alertas y la ocupa {address}{path}. El firmware de una ranura no acepta una segunda entrada, así que Home Assistant no recibe detecciones mientras esté ocupada. Tomarla sustituye esa entrada y lo que alimenta deja de recibir eventos. Pulsa Enviar para tomarla; no se escribe nada antes.",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Tomar la ranura de alertas",
+            "description": "El dispositivo tiene una ranura y la ocupa {address}{path}. Tomarla retira esa entrada y Home Assistant ocupa su lugar.",
+            "submit": "Tomar la ranura"
+          }
+        },
+        "abort": {
+          "slot_taken_unavailable": "El dispositivo no está cargado, así que no se puede tomar la ranura"
+        },
+        "error": {
+          "slot_taken_failed": "El dispositivo rechazó el cambio. Revisa el registro y los permisos de la cuenta."
+        }
+      }
+    },
+    "unusable_alert_url": {
+      "title": "La dirección que anuncia Home Assistant no es accesible",
+      "description": "Home Assistant anuncia {url}, y un dispositivo Hikvision normalmente no puede alcanzarla: es un nombre local que no resuelve, o la dirección de bucle. No se escribió nada en el dispositivo. Define en Ajustes → Sistema → Red la dirección IP de este Home Assistant, o escribe esa dirección en URL de alertas en las opciones de esta integración (por ejemplo http://192.168.1.10:8123) y recarga la integración."
     }
   },
   "device_automation": {

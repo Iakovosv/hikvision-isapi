@@ -9,7 +9,7 @@ from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_USERNAME, CONF_VE
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
 
-from .alerts import AlertView, alert_callback_url
+from .alerts import AlertView, alert_callback_url, unusable_alert_url
 from .api import IsapiAuthError, IsapiClient, IsapiError
 from .const import (
     CONF_ALARM_SERVER,
@@ -21,7 +21,13 @@ from .const import (
 from .coordinator import HikvisionCoordinator
 from .device import async_register_devices
 from .hub import HikvisionHub
-from .issues import async_clear_alarm_issues, async_raise_alarm_server_refused, async_raise_no_alert_url
+from .issues import (
+    async_clear_alarm_issues,
+    async_raise_alarm_server_refused,
+    async_raise_alert_slot_taken,
+    async_raise_no_alert_url,
+    async_raise_unusable_alert_url,
+)
 from .runtime import HikvisionConfigEntry, HikvisionRuntime
 from .services import async_register_services, async_unregister_services
 
@@ -153,11 +159,21 @@ async def _async_configure_alarm_server(hass: HomeAssistant, entry: HikvisionCon
         async_raise_no_alert_url(hass, entry.entry_id)
         return
 
+    if unusable_alert_url(callback) is not None:
+        _LOGGER.debug("Home Assistant announces %s, which a Hikvision device cannot reach", callback)
+        async_raise_unusable_alert_url(hass, entry.entry_id, callback)
+        return
+
     try:
         configured = await hub.async_configure_alarm_server(callback)
     except IsapiError as err:
         _LOGGER.debug("Could not register %s as alarm server: %s", callback, err)
         async_raise_alarm_server_refused(hass, entry.entry_id, hub.client.host)
+        return
+
+    if hub.alert_slot_taken_by is not None:
+        _LOGGER.debug("The alert slot of %s is held by %s", hub.client.host, hub.alert_slot_taken_by)
+        async_raise_alert_slot_taken(hass, entry.entry_id, hub.client.host, hub.alert_slot_taken_by)
         return
 
     if not configured:
