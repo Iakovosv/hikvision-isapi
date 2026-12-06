@@ -351,6 +351,32 @@ credentials you entered. Nothing is sent anywhere else and no telemetry is colle
 callback endpoint accepts unauthenticated POSTs because Hikvision devices cannot sign them;
 it only reads the event fields and ignores everything else.
 
+## Disk writes
+
+Home Assistant on a Raspberry Pi usually runs from an SD card, so the integration is built to
+write as little as possible. Detections arrive by push and are stored only when their state
+changes, and the recording volume sensor publishes whole gigabytes and whole percent, so a
+recorder that writes all day does not make the entity look different on every poll.
+
+What the recorder stores is mostly outside the integration, and a few settings go further
+than any code change. This is an example, not a requirement: adjust the patterns to the
+entity ids in your installation.
+
+```yaml
+recorder:
+  commit_interval: 30          # batch writes instead of one per second
+  purge_keep_days: 10
+  exclude:
+    entity_globs:
+      - sensor.*_codec         # stream codec, set once at setup
+      - sensor.*_alarm_*       # alarm host details, diagnostic
+      - sensor.*_ptz_position  # disabled by default anyway
+```
+
+Moving the database off the card is the single largest improvement: a USB SSD, or MariaDB on
+another machine, ends the problem rather than reducing it. Backups matter too — a full backup
+every night writes more to the card than a year of this integration.
+
 ## Troubleshooting
 
 | Symptom | First thing to check |

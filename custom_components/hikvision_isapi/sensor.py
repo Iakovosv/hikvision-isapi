@@ -60,12 +60,18 @@ class VolumeSensor(RootScoped, CoordinatorEntity, SensorEntity):
 
     @property
     def extra_state_attributes(self) -> dict:
-        """Capacity details."""
+        """Capacity details in whole units.
+
+        Free space moves with every recording, so a fractional value changes on
+        every poll and writes a new state row to the recorder each time. Whole
+        gigabytes only change when the volume actually crosses a step, which is
+        what keeps this entity from writing continuously.
+        """
         return {
             "kind": self.volume.kind,
-            "capacity_gb": round(self.volume.capacity_mb / 1024, 1),
-            "free_gb": round(self.volume.free_mb / 1024, 1),
-            "used_percent": self.volume.used_percent,
+            "capacity_gb": round(self.volume.capacity_mb / 1024),
+            "free_gb": round(self.volume.free_mb / 1024),
+            "used_percent": round(self.volume.used_percent),
             "address": self.volume.address,
         }
 
