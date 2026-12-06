@@ -1,0 +1,389 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Conectar con el dispositivo",
+        "description": "Introduce la dirección y una cuenta que pueda usar la interfaz ISAPI.",
+        "data": {
+          "host": "Dirección del dispositivo",
+          "username": "Nombre de usuario",
+          "password": "Contraseña",
+          "verify_ssl": "Verificar el certificado TLS",
+          "rtsp_port": "Puerto RTSP",
+          "alarm_server": "Registrar Home Assistant como servidor de alertas",
+          "alert_url": "URL de alertas (opcional, vacío usa la URL de Home Assistant)"
+        },
+        "data_description": {
+          "host": "La dirección IP o el nombre de host del grabador o de la cámara. No es la dirección de Home Assistant."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Volver a autenticar",
+        "description": "El dispositivo en {host} ya no acepta la contraseña guardada.",
+        "data": {
+          "password": "Contraseña"
+        }
+      },
+      "reconfigure": {
+        "title": "Actualizar la conexión",
+        "description": "Cambiar la dirección o la cuenta con la que se llega al dispositivo.",
+        "data": {
+          "host": "Dirección del dispositivo",
+          "username": "Nombre de usuario",
+          "password": "Contraseña",
+          "verify_ssl": "Verificar el certificado TLS"
+        },
+        "data_description": {
+          "host": "La dirección IP o el nombre de host del grabador o de la cámara. No es la dirección de Home Assistant."
+        }
+      },
+      "discovered": {
+        "title": "Dispositivo encontrado",
+        "description": "Un dispositivo Hikvision respondió en {host}. Introduce una cuenta que pueda usar la interfaz ISAPI.",
+        "data": {
+          "host": "Dirección del dispositivo",
+          "username": "Nombre de usuario",
+          "password": "Contraseña",
+          "verify_ssl": "Verificar el certificado TLS",
+          "rtsp_port": "Puerto RTSP",
+          "alarm_server": "Registrar Home Assistant como servidor de alertas",
+          "alert_url": "URL de alertas (opcional, vacío usa la URL de Home Assistant)"
+        },
+        "data_description": {
+          "host": "La dirección IP o el nombre de host del grabador o de la cámara. No es la dirección de Home Assistant."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "No se pudo contactar con el dispositivo",
+      "invalid_auth": "El dispositivo rechazó las credenciales",
+      "unknown": "Error inesperado"
+    },
+    "abort": {
+      "already_configured": "Este dispositivo ya está configurado",
+      "reauth_successful": "La autenticación se actualizó",
+      "reauth_failed": "No se encontró la entrada para volver a autenticar",
+      "reconfigure_successful": "La conexión se actualizó",
+      "unique_id_mismatch": "Esa dirección responde como otro dispositivo",
+      "entry_not_found": "La entrada ya no existe. Añade el dispositivo de nuevo."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opciones",
+        "data": {
+          "rtsp_port": "Puerto RTSP",
+          "alarm_server": "Registrar Home Assistant como servidor de alertas",
+          "alert_url": "URL de alertas (opcional, vacío usa la URL de Home Assistant)"
+        }
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "motion": {
+        "name": "Movimiento{suffix}"
+      },
+      "tamper": {
+        "name": "Sabotaje{suffix}"
+      },
+      "video_loss": {
+        "name": "Pérdida de vídeo{suffix}"
+      },
+      "scene_change": {
+        "name": "Cambio de escena{suffix}"
+      },
+      "intrusion": {
+        "name": "Intrusión{suffix}"
+      },
+      "line_crossing": {
+        "name": "Cruce de línea{suffix}"
+      },
+      "region_entrance": {
+        "name": "Entrada en zona{suffix}"
+      },
+      "region_exiting": {
+        "name": "Salida de zona{suffix}"
+      },
+      "alarm_input": {
+        "name": "Entrada de alarma{suffix}"
+      },
+      "pir": {
+        "name": "PIR{suffix}"
+      },
+      "thermometry": {
+        "name": "Termometría{suffix}"
+      }
+    },
+    "button": {
+      "up": {
+        "name": "Inclinar hacia arriba"
+      },
+      "down": {
+        "name": "Inclinar hacia abajo"
+      },
+      "left": {
+        "name": "Girar a la izquierda"
+      },
+      "right": {
+        "name": "Girar a la derecha"
+      },
+      "zoom_in": {
+        "name": "Acercar"
+      },
+      "zoom_out": {
+        "name": "Alejar"
+      },
+      "stop": {
+        "name": "Detener"
+      },
+      "reboot": {
+        "name": "Reiniciar"
+      }
+    },
+    "camera": {
+      "stream_2": {
+        "name": "Subflujo"
+      },
+      "stream_3": {
+        "name": "Tercer flujo"
+      },
+      "stream_4": {
+        "name": "Flujo transcodificado"
+      }
+    },
+    "event": {
+      "motion": {
+        "name": "Movimiento{suffix} (evento)"
+      },
+      "tamper": {
+        "name": "Sabotaje{suffix} (evento)"
+      },
+      "video_loss": {
+        "name": "Pérdida de vídeo{suffix} (evento)"
+      },
+      "scene_change": {
+        "name": "Cambio de escena{suffix} (evento)"
+      },
+      "intrusion": {
+        "name": "Intrusión{suffix} (evento)"
+      },
+      "line_crossing": {
+        "name": "Cruce de línea{suffix} (evento)"
+      },
+      "region_entrance": {
+        "name": "Entrada en zona{suffix} (evento)"
+      },
+      "region_exiting": {
+        "name": "Salida de zona{suffix} (evento)"
+      },
+      "alarm_input": {
+        "name": "Entrada de alarma{suffix} (evento)"
+      },
+      "pir": {
+        "name": "PIR{suffix} (evento)"
+      },
+      "thermometry": {
+        "name": "Termometría{suffix} (evento)"
+      }
+    },
+    "image": {
+      "snapshot": {
+        "name": "Instantánea"
+      }
+    },
+    "sensor": {
+      "codec_1": {
+        "name": "Códec del flujo principal"
+      },
+      "codec_2": {
+        "name": "Códec del subflujo"
+      },
+      "codec_3": {
+        "name": "Códec del tercer flujo"
+      },
+      "codec_4": {
+        "name": "Códec del flujo transcodificado"
+      },
+      "alarm_protocol": {
+        "name": "Protocolo del servidor de alertas"
+      },
+      "alarm_address": {
+        "name": "Dirección del servidor de alertas"
+      },
+      "alarm_port": {
+        "name": "Puerto del servidor de alertas"
+      },
+      "alarm_path": {
+        "name": "Ruta del servidor de alertas"
+      },
+      "ptz_position": {
+        "name": "Posición PTZ"
+      }
+    },
+    "switch": {
+      "motion": {
+        "name": "Detección de movimiento{suffix}"
+      },
+      "tamper": {
+        "name": "Detección de sabotaje{suffix}"
+      },
+      "video_loss": {
+        "name": "Detección de pérdida de vídeo{suffix}"
+      },
+      "scene_change": {
+        "name": "Detección de cambio de escena{suffix}"
+      },
+      "intrusion": {
+        "name": "Detección de intrusión{suffix}"
+      },
+      "line_crossing": {
+        "name": "Detección de cruce de línea{suffix}"
+      },
+      "region_entrance": {
+        "name": "Detección de entrada en zona{suffix}"
+      },
+      "region_exiting": {
+        "name": "Detección de salida de zona{suffix}"
+      },
+      "alarm_input": {
+        "name": "Detección de entrada de alarma{suffix}"
+      },
+      "pir": {
+        "name": "Detección PIR{suffix}"
+      },
+      "thermometry": {
+        "name": "Detección de termometría{suffix}"
+      },
+      "holiday_mode": {
+        "name": "Modo vacaciones"
+      },
+      "alert_server": {
+        "name": "Eventos push"
+      }
+    }
+  },
+  "services": {
+    "reboot": {
+      "name": "Reiniciar",
+      "description": "Reinicia el dispositivo.",
+      "fields": {
+        "device_id": {
+          "name": "Dispositivo",
+          "description": "Grabador o cámara."
+        }
+      }
+    },
+    "push_events": {
+      "name": "Eventos push",
+      "description": "Activa o desactiva el registro del servidor de alertas para un dispositivo.",
+      "fields": {
+        "device_id": {
+          "name": "Dispositivo",
+          "description": "Grabador o cámara. Todos los dispositivos si está vacío."
+        },
+        "enabled": {
+          "name": "Activado",
+          "description": "Activado para recibir eventos aquí, desactivado para detenerlos."
+        }
+      }
+    },
+    "ptz": {
+      "name": "Mover PTZ",
+      "description": "Mover una cámara PTZ o detenerla.",
+      "fields": {
+        "device_id": {
+          "name": "Dispositivo",
+          "description": "Grabador o cámara."
+        },
+        "direction": {
+          "name": "Dirección",
+          "description": "Hacia dónde moverse."
+        },
+        "speed": {
+          "name": "Velocidad",
+          "description": "Porcentaje de la velocidad máxima."
+        },
+        "duration": {
+          "name": "Duración",
+          "description": "Cuánto tiempo moverse, en milisegundos."
+        }
+      }
+    },
+    "ptz_preset": {
+      "name": "Ir a una posición PTZ",
+      "description": "Enviar una cámara PTZ a una posición que el dispositivo ya guarda.",
+      "fields": {
+        "device_id": {
+          "name": "Dispositivo",
+          "description": "Grabador o cámara."
+        },
+        "preset": {
+          "name": "Posición",
+          "description": "Número de posición en el dispositivo."
+        },
+        "channel": {
+          "name": "Canal",
+          "description": "Solo este canal de cámara. Todas las cámaras PTZ si está vacío."
+        }
+      }
+    },
+    "isapi_request": {
+      "name": "Petición ISAPI",
+      "description": "Enviar una petición a la interfaz ISAPI del dispositivo.",
+      "fields": {
+        "device_id": {
+          "name": "Dispositivo",
+          "description": "Dispositivo a consultar."
+        },
+        "method": {
+          "name": "Método",
+          "description": "Método HTTP."
+        },
+        "path": {
+          "name": "Ruta",
+          "description": "Ruta bajo /ISAPI."
+        },
+        "payload": {
+          "name": "Contenido",
+          "description": "Cuerpo XML para POST y PUT."
+        }
+      }
+    },
+    "update_snapshot": {
+      "name": "Mostrar instantánea",
+      "description": "Mostrar un archivo de imagen en una entidad de instantánea.",
+      "fields": {
+        "filename": {
+          "name": "Archivo",
+          "description": "Ruta de la imagen que se va a mostrar."
+        }
+      }
+    }
+  },
+  "issues": {
+    "alarm_server_refused": {
+      "title": "El dispositivo rechazó el servidor de alertas",
+      "description": "El dispositivo en {host} no aceptó los ajustes del servidor de alertas, así que las detecciones no se envían a Home Assistant. Comprueba que la URL de alertas sea accesible desde el dispositivo y recarga la integración."
+    },
+    "no_alert_url": {
+      "title": "No hay dirección a la que el dispositivo pueda enviar alertas",
+      "description": "Home Assistant no tiene una dirección accesible para el dispositivo, así que el dispositivo no puede entregar detecciones. Abre Ajustes → Sistema → Red y define la URL de Home Assistant, o abre esta integración, elige Configurar y escribe en URL de alertas la dirección de este Home Assistant (por ejemplo http://192.168.1.10:8123). Después recarga la integración. Sin ella todo funciona excepto las detecciones enviadas."
+    }
+  },
+  "device_automation": {
+    "trigger_type": {
+      "motion_detected": "Movimiento detectado",
+      "tamper_detected": "Sabotaje detectado",
+      "video_loss_detected": "Pérdida de vídeo detectada",
+      "scene_change_detected": "Cambio de escena detectado",
+      "intrusion_detected": "Intrusión detectada",
+      "line_crossing_detected": "Cruce de línea detectado",
+      "region_entrance_detected": "Entrada en zona detectada",
+      "region_exiting_detected": "Salida de zona detectada",
+      "pir_detected": "PIR detectado",
+      "thermometry_detected": "Termometría detectada"
+    }
+  }
+}

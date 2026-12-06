@@ -1,0 +1,389 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Подключение к устройству",
+        "description": "Введите адрес и учётную запись, которой разрешено пользоваться интерфейсом ISAPI.",
+        "data": {
+          "host": "Адрес устройства",
+          "username": "Имя пользователя",
+          "password": "Пароль",
+          "verify_ssl": "Проверять сертификат TLS",
+          "rtsp_port": "Порт RTSP",
+          "alarm_server": "Зарегистрировать Home Assistant как сервер оповещений",
+          "alert_url": "URL оповещений (необязательно; пусто — используется URL Home Assistant)"
+        },
+        "data_description": {
+          "host": "IP-адрес или имя хоста регистратора либо камеры. Это не адрес Home Assistant."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Повторная аутентификация",
+        "description": "Устройство по адресу {host} больше не принимает сохранённый пароль.",
+        "data": {
+          "password": "Пароль"
+        }
+      },
+      "reconfigure": {
+        "title": "Обновить подключение",
+        "description": "Изменить адрес или учётную запись, с которой выполняется подключение к устройству.",
+        "data": {
+          "host": "Адрес устройства",
+          "username": "Имя пользователя",
+          "password": "Пароль",
+          "verify_ssl": "Проверять сертификат TLS"
+        },
+        "data_description": {
+          "host": "IP-адрес или имя хоста регистратора либо камеры. Это не адрес Home Assistant."
+        }
+      },
+      "discovered": {
+        "title": "Устройство найдено",
+        "description": "Устройство Hikvision ответило по адресу {host}. Введите учётную запись, которой разрешено пользоваться интерфейсом ISAPI.",
+        "data": {
+          "host": "Адрес устройства",
+          "username": "Имя пользователя",
+          "password": "Пароль",
+          "verify_ssl": "Проверять сертификат TLS",
+          "rtsp_port": "Порт RTSP",
+          "alarm_server": "Зарегистрировать Home Assistant как сервер оповещений",
+          "alert_url": "URL оповещений (необязательно; пусто — используется URL Home Assistant)"
+        },
+        "data_description": {
+          "host": "IP-адрес или имя хоста регистратора либо камеры. Это не адрес Home Assistant."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Не удалось связаться с устройством",
+      "invalid_auth": "Устройство отклонило учётные данные",
+      "unknown": "Неожиданная ошибка"
+    },
+    "abort": {
+      "already_configured": "Это устройство уже настроено",
+      "reauth_successful": "Аутентификация обновлена",
+      "reauth_failed": "Не удалось найти запись для повторной аутентификации",
+      "reconfigure_successful": "Подключение обновлено",
+      "unique_id_mismatch": "По этому адресу отвечает другое устройство",
+      "entry_not_found": "Запись больше не существует. Добавьте устройство заново."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Параметры",
+        "data": {
+          "rtsp_port": "Порт RTSP",
+          "alarm_server": "Зарегистрировать Home Assistant как сервер оповещений",
+          "alert_url": "URL оповещений (необязательно; пусто — используется URL Home Assistant)"
+        }
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "motion": {
+        "name": "Движение{suffix}"
+      },
+      "tamper": {
+        "name": "Саботаж{suffix}"
+      },
+      "video_loss": {
+        "name": "Потеря видео{suffix}"
+      },
+      "scene_change": {
+        "name": "Изменение сцены{suffix}"
+      },
+      "intrusion": {
+        "name": "Вторжение{suffix}"
+      },
+      "line_crossing": {
+        "name": "Пересечение линии{suffix}"
+      },
+      "region_entrance": {
+        "name": "Вход в область{suffix}"
+      },
+      "region_exiting": {
+        "name": "Выход из области{suffix}"
+      },
+      "alarm_input": {
+        "name": "Тревожный вход{suffix}"
+      },
+      "pir": {
+        "name": "ИК-датчик{suffix}"
+      },
+      "thermometry": {
+        "name": "Термометрия{suffix}"
+      }
+    },
+    "button": {
+      "up": {
+        "name": "Наклон вверх"
+      },
+      "down": {
+        "name": "Наклон вниз"
+      },
+      "left": {
+        "name": "Поворот влево"
+      },
+      "right": {
+        "name": "Поворот вправо"
+      },
+      "zoom_in": {
+        "name": "Приблизить"
+      },
+      "zoom_out": {
+        "name": "Отдалить"
+      },
+      "stop": {
+        "name": "Стоп"
+      },
+      "reboot": {
+        "name": "Перезагрузка"
+      }
+    },
+    "camera": {
+      "stream_2": {
+        "name": "Дополнительный поток"
+      },
+      "stream_3": {
+        "name": "Третий поток"
+      },
+      "stream_4": {
+        "name": "Транскодированный поток"
+      }
+    },
+    "event": {
+      "motion": {
+        "name": "Движение{suffix} (событие)"
+      },
+      "tamper": {
+        "name": "Саботаж{suffix} (событие)"
+      },
+      "video_loss": {
+        "name": "Потеря видео{suffix} (событие)"
+      },
+      "scene_change": {
+        "name": "Изменение сцены{suffix} (событие)"
+      },
+      "intrusion": {
+        "name": "Вторжение{suffix} (событие)"
+      },
+      "line_crossing": {
+        "name": "Пересечение линии{suffix} (событие)"
+      },
+      "region_entrance": {
+        "name": "Вход в область{suffix} (событие)"
+      },
+      "region_exiting": {
+        "name": "Выход из области{suffix} (событие)"
+      },
+      "alarm_input": {
+        "name": "Тревожный вход{suffix} (событие)"
+      },
+      "pir": {
+        "name": "ИК-датчик{suffix} (событие)"
+      },
+      "thermometry": {
+        "name": "Термометрия{suffix} (событие)"
+      }
+    },
+    "image": {
+      "snapshot": {
+        "name": "Снимок"
+      }
+    },
+    "sensor": {
+      "codec_1": {
+        "name": "Кодек основного потока"
+      },
+      "codec_2": {
+        "name": "Кодек дополнительного потока"
+      },
+      "codec_3": {
+        "name": "Кодек третьего потока"
+      },
+      "codec_4": {
+        "name": "Кодек транскодированного потока"
+      },
+      "alarm_protocol": {
+        "name": "Протокол сервера оповещений"
+      },
+      "alarm_address": {
+        "name": "Адрес сервера оповещений"
+      },
+      "alarm_port": {
+        "name": "Порт сервера оповещений"
+      },
+      "alarm_path": {
+        "name": "Путь сервера оповещений"
+      },
+      "ptz_position": {
+        "name": "Положение PTZ"
+      }
+    },
+    "switch": {
+      "motion": {
+        "name": "Обнаружение движения{suffix}"
+      },
+      "tamper": {
+        "name": "Обнаружение саботажа{suffix}"
+      },
+      "video_loss": {
+        "name": "Обнаружение потери видео{suffix}"
+      },
+      "scene_change": {
+        "name": "Обнаружение изменения сцены{suffix}"
+      },
+      "intrusion": {
+        "name": "Обнаружение вторжения{suffix}"
+      },
+      "line_crossing": {
+        "name": "Обнаружение пересечения линии{suffix}"
+      },
+      "region_entrance": {
+        "name": "Обнаружение входа в область{suffix}"
+      },
+      "region_exiting": {
+        "name": "Обнаружение выхода из области{suffix}"
+      },
+      "alarm_input": {
+        "name": "Обнаружение тревожного входа{suffix}"
+      },
+      "pir": {
+        "name": "Обнаружение ИК{suffix}"
+      },
+      "thermometry": {
+        "name": "Обнаружение термометрии{suffix}"
+      },
+      "holiday_mode": {
+        "name": "Праздничный режим"
+      },
+      "alert_server": {
+        "name": "Push-события"
+      }
+    }
+  },
+  "services": {
+    "reboot": {
+      "name": "Перезагрузка",
+      "description": "Перезапустить устройство.",
+      "fields": {
+        "device_id": {
+          "name": "Устройство",
+          "description": "Регистратор или камера."
+        }
+      }
+    },
+    "push_events": {
+      "name": "Push-события",
+      "description": "Включить или выключить регистрацию сервера оповещений для устройства.",
+      "fields": {
+        "device_id": {
+          "name": "Устройство",
+          "description": "Регистратор или камера. Все устройства, если пусто."
+        },
+        "enabled": {
+          "name": "Включено",
+          "description": "Включите, чтобы получать события здесь; выключите, чтобы остановить."
+        }
+      }
+    },
+    "ptz": {
+      "name": "Движение PTZ",
+      "description": "Переместить PTZ-камеру или остановить её.",
+      "fields": {
+        "device_id": {
+          "name": "Устройство",
+          "description": "Регистратор или камера."
+        },
+        "direction": {
+          "name": "Направление",
+          "description": "Куда двигать."
+        },
+        "speed": {
+          "name": "Скорость",
+          "description": "Процент от полной скорости."
+        },
+        "duration": {
+          "name": "Длительность",
+          "description": "Сколько двигаться, в миллисекундах."
+        }
+      }
+    },
+    "ptz_preset": {
+      "name": "Перейти к пресету PTZ",
+      "description": "Отправить PTZ-камеру в позицию, которую устройство уже хранит.",
+      "fields": {
+        "device_id": {
+          "name": "Устройство",
+          "description": "Регистратор или камера."
+        },
+        "preset": {
+          "name": "Пресет",
+          "description": "Номер пресета на устройстве."
+        },
+        "channel": {
+          "name": "Канал",
+          "description": "Только этот канал камеры. Все PTZ-камеры, если пусто."
+        }
+      }
+    },
+    "isapi_request": {
+      "name": "Запрос ISAPI",
+      "description": "Отправить запрос в интерфейс ISAPI устройства.",
+      "fields": {
+        "device_id": {
+          "name": "Устройство",
+          "description": "Устройство для запроса."
+        },
+        "method": {
+          "name": "Метод",
+          "description": "HTTP-метод."
+        },
+        "path": {
+          "name": "Путь",
+          "description": "Путь ниже /ISAPI."
+        },
+        "payload": {
+          "name": "Тело",
+          "description": "XML-тело для POST и PUT."
+        }
+      }
+    },
+    "update_snapshot": {
+      "name": "Показать снимок",
+      "description": "Показать файл изображения на сущности снимка.",
+      "fields": {
+        "filename": {
+          "name": "Файл",
+          "description": "Путь к изображению."
+        }
+      }
+    }
+  },
+  "issues": {
+    "alarm_server_refused": {
+      "title": "Устройство отклонило сервер оповещений",
+      "description": "Устройство по адресу {host} не приняло настройки сервера оповещений, поэтому обнаружения не отправляются в Home Assistant. Проверьте, что URL оповещений доступен с устройства, и перезагрузите интеграцию."
+    },
+    "no_alert_url": {
+      "title": "Нет адреса, на который устройство может отправлять оповещения",
+      "description": "У Home Assistant нет адреса, доступного устройству, поэтому устройство не может доставлять обнаружения. Откройте «Настройки → Система → Сеть» и задайте URL Home Assistant либо откройте эту интеграцию, выберите «Настроить» и укажите в Alert URL адрес этого Home Assistant (например http://192.168.1.10:8123). Затем перезагрузите интеграцию. Без этого работает всё, кроме push-обнаружений."
+    }
+  },
+  "device_automation": {
+    "trigger_type": {
+      "motion_detected": "Обнаружено движение",
+      "tamper_detected": "Обнаружен саботаж",
+      "video_loss_detected": "Обнаружена потеря видео",
+      "scene_change_detected": "Обнаружено изменение сцены",
+      "intrusion_detected": "Обнаружено вторжение",
+      "line_crossing_detected": "Обнаружено пересечение линии",
+      "region_entrance_detected": "Обнаружен вход в область",
+      "region_exiting_detected": "Обнаружен выход из области",
+      "pir_detected": "Обнаружен ИК-датчик",
+      "thermometry_detected": "Обнаружена термометрия"
+    }
+  }
+}

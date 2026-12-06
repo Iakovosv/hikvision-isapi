@@ -1,0 +1,389 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Mit dem Gerät verbinden",
+        "description": "Geben Sie die Adresse und ein Konto ein, das die ISAPI-Schnittstelle nutzen darf.",
+        "data": {
+          "host": "Geräteadresse",
+          "username": "Benutzername",
+          "password": "Passwort",
+          "verify_ssl": "TLS-Zertifikat prüfen",
+          "rtsp_port": "RTSP-Port",
+          "alarm_server": "Home Assistant als Alarm-Server registrieren",
+          "alert_url": "Alarm-URL (optional, leer verwendet die Home-Assistant-URL)"
+        },
+        "data_description": {
+          "host": "Die IP-Adresse oder der Hostname des Rekorders oder der Kamera. Das ist nicht die Adresse von Home Assistant."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Erneut authentifizieren",
+        "description": "Das Gerät unter {host} akzeptiert das gespeicherte Passwort nicht mehr.",
+        "data": {
+          "password": "Passwort"
+        }
+      },
+      "reconfigure": {
+        "title": "Verbindung aktualisieren",
+        "description": "Adresse oder Konto ändern, mit dem das Gerät erreicht wird.",
+        "data": {
+          "host": "Geräteadresse",
+          "username": "Benutzername",
+          "password": "Passwort",
+          "verify_ssl": "TLS-Zertifikat prüfen"
+        },
+        "data_description": {
+          "host": "Die IP-Adresse oder der Hostname des Rekorders oder der Kamera. Das ist nicht die Adresse von Home Assistant."
+        }
+      },
+      "discovered": {
+        "title": "Gerät gefunden",
+        "description": "Ein Hikvision-Gerät hat unter {host} geantwortet. Geben Sie ein Konto ein, das die ISAPI-Schnittstelle nutzen darf.",
+        "data": {
+          "host": "Geräteadresse",
+          "username": "Benutzername",
+          "password": "Passwort",
+          "verify_ssl": "TLS-Zertifikat prüfen",
+          "rtsp_port": "RTSP-Port",
+          "alarm_server": "Home Assistant als Alarm-Server registrieren",
+          "alert_url": "Alarm-URL (optional, leer verwendet die Home-Assistant-URL)"
+        },
+        "data_description": {
+          "host": "Die IP-Adresse oder der Hostname des Rekorders oder der Kamera. Das ist nicht die Adresse von Home Assistant."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Das Gerät ist nicht erreichbar",
+      "invalid_auth": "Das Gerät hat die Zugangsdaten abgelehnt",
+      "unknown": "Unerwarteter Fehler"
+    },
+    "abort": {
+      "already_configured": "Dieses Gerät ist bereits eingerichtet",
+      "reauth_successful": "Authentifizierung wurde aktualisiert",
+      "reauth_failed": "Der Eintrag für die erneute Authentifizierung wurde nicht gefunden",
+      "reconfigure_successful": "Die Verbindung wurde aktualisiert",
+      "unique_id_mismatch": "Unter dieser Adresse antwortet ein anderes Gerät",
+      "entry_not_found": "Der Eintrag existiert nicht mehr. Fügen Sie das Gerät erneut hinzu."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Optionen",
+        "data": {
+          "rtsp_port": "RTSP-Port",
+          "alarm_server": "Home Assistant als Alarm-Server registrieren",
+          "alert_url": "Alarm-URL (optional, leer verwendet die Home-Assistant-URL)"
+        }
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "motion": {
+        "name": "Bewegung{suffix}"
+      },
+      "tamper": {
+        "name": "Sabotage{suffix}"
+      },
+      "video_loss": {
+        "name": "Videoverlust{suffix}"
+      },
+      "scene_change": {
+        "name": "Szenenwechsel{suffix}"
+      },
+      "intrusion": {
+        "name": "Eindringen{suffix}"
+      },
+      "line_crossing": {
+        "name": "Linienübertritt{suffix}"
+      },
+      "region_entrance": {
+        "name": "Bereich betreten{suffix}"
+      },
+      "region_exiting": {
+        "name": "Bereich verlassen{suffix}"
+      },
+      "alarm_input": {
+        "name": "Alarmeingang{suffix}"
+      },
+      "pir": {
+        "name": "PIR{suffix}"
+      },
+      "thermometry": {
+        "name": "Thermometrie{suffix}"
+      }
+    },
+    "button": {
+      "up": {
+        "name": "Nach oben schwenken"
+      },
+      "down": {
+        "name": "Nach unten schwenken"
+      },
+      "left": {
+        "name": "Nach links schwenken"
+      },
+      "right": {
+        "name": "Nach rechts schwenken"
+      },
+      "zoom_in": {
+        "name": "Hineinzoomen"
+      },
+      "zoom_out": {
+        "name": "Herauszoomen"
+      },
+      "stop": {
+        "name": "Stopp"
+      },
+      "reboot": {
+        "name": "Neustart"
+      }
+    },
+    "camera": {
+      "stream_2": {
+        "name": "Substream"
+      },
+      "stream_3": {
+        "name": "Dritter Stream"
+      },
+      "stream_4": {
+        "name": "Transcodierter Stream"
+      }
+    },
+    "event": {
+      "motion": {
+        "name": "Bewegung{suffix} (Ereignis)"
+      },
+      "tamper": {
+        "name": "Sabotage{suffix} (Ereignis)"
+      },
+      "video_loss": {
+        "name": "Videoverlust{suffix} (Ereignis)"
+      },
+      "scene_change": {
+        "name": "Szenenwechsel{suffix} (Ereignis)"
+      },
+      "intrusion": {
+        "name": "Eindringen{suffix} (Ereignis)"
+      },
+      "line_crossing": {
+        "name": "Linienübertritt{suffix} (Ereignis)"
+      },
+      "region_entrance": {
+        "name": "Bereich betreten{suffix} (Ereignis)"
+      },
+      "region_exiting": {
+        "name": "Bereich verlassen{suffix} (Ereignis)"
+      },
+      "alarm_input": {
+        "name": "Alarmeingang{suffix} (Ereignis)"
+      },
+      "pir": {
+        "name": "PIR{suffix} (Ereignis)"
+      },
+      "thermometry": {
+        "name": "Thermometrie{suffix} (Ereignis)"
+      }
+    },
+    "image": {
+      "snapshot": {
+        "name": "Schnappschuss"
+      }
+    },
+    "sensor": {
+      "codec_1": {
+        "name": "Codec des Hauptstreams"
+      },
+      "codec_2": {
+        "name": "Codec des Substreams"
+      },
+      "codec_3": {
+        "name": "Codec des dritten Streams"
+      },
+      "codec_4": {
+        "name": "Codec des transcodierten Streams"
+      },
+      "alarm_protocol": {
+        "name": "Protokoll des Alarm-Servers"
+      },
+      "alarm_address": {
+        "name": "Adresse des Alarm-Servers"
+      },
+      "alarm_port": {
+        "name": "Port des Alarm-Servers"
+      },
+      "alarm_path": {
+        "name": "Pfad des Alarm-Servers"
+      },
+      "ptz_position": {
+        "name": "PTZ-Position"
+      }
+    },
+    "switch": {
+      "motion": {
+        "name": "Bewegung{suffix}-Erkennung"
+      },
+      "tamper": {
+        "name": "Sabotage{suffix}-Erkennung"
+      },
+      "video_loss": {
+        "name": "Videoverlust{suffix}-Erkennung"
+      },
+      "scene_change": {
+        "name": "Szenenwechsel{suffix}-Erkennung"
+      },
+      "intrusion": {
+        "name": "Eindringen{suffix}-Erkennung"
+      },
+      "line_crossing": {
+        "name": "Linienübertritt{suffix}-Erkennung"
+      },
+      "region_entrance": {
+        "name": "Bereich betreten{suffix}-Erkennung"
+      },
+      "region_exiting": {
+        "name": "Bereich verlassen{suffix}-Erkennung"
+      },
+      "alarm_input": {
+        "name": "Alarmeingang{suffix}-Erkennung"
+      },
+      "pir": {
+        "name": "PIR{suffix}-Erkennung"
+      },
+      "thermometry": {
+        "name": "Thermometrie{suffix}-Erkennung"
+      },
+      "holiday_mode": {
+        "name": "Urlaubsmodus"
+      },
+      "alert_server": {
+        "name": "Push-Ereignisse"
+      }
+    }
+  },
+  "services": {
+    "reboot": {
+      "name": "Neustart",
+      "description": "Startet das Gerät neu.",
+      "fields": {
+        "device_id": {
+          "name": "Gerät",
+          "description": "Rekorder oder Kamera."
+        }
+      }
+    },
+    "push_events": {
+      "name": "Push-Ereignisse",
+      "description": "Die Registrierung des Alarm-Servers für ein Gerät ein- oder ausschalten.",
+      "fields": {
+        "device_id": {
+          "name": "Gerät",
+          "description": "Rekorder oder Kamera. Alle Geräte, wenn leer."
+        },
+        "enabled": {
+          "name": "Aktiviert",
+          "description": "Ein, um Ereignisse hier zu empfangen; aus, um sie zu beenden."
+        }
+      }
+    },
+    "ptz": {
+      "name": "PTZ bewegen",
+      "description": "Eine PTZ-Kamera bewegen oder anhalten.",
+      "fields": {
+        "device_id": {
+          "name": "Gerät",
+          "description": "Rekorder oder Kamera."
+        },
+        "direction": {
+          "name": "Richtung",
+          "description": "Wohin bewegt werden soll."
+        },
+        "speed": {
+          "name": "Geschwindigkeit",
+          "description": "Prozent der vollen Geschwindigkeit."
+        },
+        "duration": {
+          "name": "Dauer",
+          "description": "Wie lange bewegt wird, in Millisekunden."
+        }
+      }
+    },
+    "ptz_preset": {
+      "name": "PTZ-Preset anfahren",
+      "description": "Eine PTZ-Kamera zu einer Position fahren, die das Gerät bereits speichert.",
+      "fields": {
+        "device_id": {
+          "name": "Gerät",
+          "description": "Rekorder oder Kamera."
+        },
+        "preset": {
+          "name": "Preset",
+          "description": "Preset-Nummer auf dem Gerät."
+        },
+        "channel": {
+          "name": "Kanal",
+          "description": "Nur dieser Kamerakanal. Alle PTZ-Kameras, wenn leer."
+        }
+      }
+    },
+    "isapi_request": {
+      "name": "ISAPI-Anfrage",
+      "description": "Eine Anfrage an die ISAPI-Schnittstelle des Geräts senden.",
+      "fields": {
+        "device_id": {
+          "name": "Gerät",
+          "description": "Gerät für die Anfrage."
+        },
+        "method": {
+          "name": "Methode",
+          "description": "HTTP-Methode."
+        },
+        "path": {
+          "name": "Pfad",
+          "description": "Pfad unterhalb von /ISAPI."
+        },
+        "payload": {
+          "name": "Inhalt",
+          "description": "XML-Inhalt für POST und PUT."
+        }
+      }
+    },
+    "update_snapshot": {
+      "name": "Schnappschuss anzeigen",
+      "description": "Eine Bilddatei auf einer Schnappschuss-Entität anzeigen.",
+      "fields": {
+        "filename": {
+          "name": "Datei",
+          "description": "Pfad des anzuzeigenden Bildes."
+        }
+      }
+    }
+  },
+  "issues": {
+    "alarm_server_refused": {
+      "title": "Das Gerät hat den Alarm-Server abgelehnt",
+      "description": "Das Gerät unter {host} hat die Einstellungen für den Alarm-Server nicht übernommen, daher werden Erkennungen nicht an Home Assistant gesendet. Prüfen Sie, ob die Alarm-URL vom Gerät erreichbar ist, und laden Sie die Integration neu."
+    },
+    "no_alert_url": {
+      "title": "Keine Adresse, an die das Gerät Alarme senden kann",
+      "description": "Home Assistant hat keine Adresse, die das Gerät erreichen kann, daher kann das Gerät keine Erkennungen liefern. Öffnen Sie Einstellungen → System → Netzwerk und setzen Sie die Home-Assistant-URL, oder öffnen Sie diese Integration, wählen Sie Konfigurieren und tragen Sie unter Alarm-URL die Adresse dieses Home Assistant ein (zum Beispiel http://192.168.1.10:8123). Laden Sie danach die Integration neu. Ohne sie funktioniert alles außer den gepushten Erkennungen."
+    }
+  },
+  "device_automation": {
+    "trigger_type": {
+      "motion_detected": "Bewegung erkannt",
+      "tamper_detected": "Sabotage erkannt",
+      "video_loss_detected": "Videoverlust erkannt",
+      "scene_change_detected": "Szenenwechsel erkannt",
+      "intrusion_detected": "Eindringen erkannt",
+      "line_crossing_detected": "Linienübertritt erkannt",
+      "region_entrance_detected": "Bereich betreten erkannt",
+      "region_exiting_detected": "Bereich verlassen erkannt",
+      "pir_detected": "PIR erkannt",
+      "thermometry_detected": "Thermometrie erkannt"
+    }
+  }
+}
