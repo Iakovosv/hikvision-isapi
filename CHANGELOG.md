@@ -6,6 +6,9 @@ All notable changes to this integration are recorded here. The format follows
 
 ## [0.6.6] - 2026-12-06
 
+Registering as the alert host on a recorder that keeps one slot, and a repair with a button
+instead of a silent replacement when that slot belongs to another tool.
+
 ### Fixed
 
 - **Registration on firmware that keeps one alert host.** A DS-7608NXI-K2 answers a second
