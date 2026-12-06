@@ -140,29 +140,51 @@ serial numbers, addresses or names that belong to someone. Take a new one at a w
 
 ## Next
 
-`docs/ROADMAP.md` is the list. Open items as of 0.6.6: **PTZ button speed** (a known bug,
+`docs/ROADMAP.md` is the list. Open items as of 0.6.7: **PTZ button speed** (a known bug,
 waiting for the movement test) and **PTZ fallback / position sensor / presets**.
 
 Not planned, dropped by choice: **defocus and audio exception events** and the **ANPR licence
 plate attribute**. Not planned either, and its demand was never measured: **SADP discovery**.
 No issue has asked for it; the note that called it the big ask was written here, not reported
-by anyone. `docs/ROADMAP.md` records the cost and the reason it waits for evidence.
+by anyone. `docs/ROADMAP.md` records the cost and the reason it waits for evidence. Do not put
+it back at the top of the list without a user asking for it.
 
-What 0.6.6 settled, from the DS-7608NXI-K2 report: the `403` with `invalidOperation` on a
-second `httpHosts` entry, the empty list answered `statusCode 1` and ignored, the switch that
-could not retry, and the addresses a device cannot reach. The reporter's remaining scenario,
-an alert entry that another tool registered and is still using, is now answered by a repair
-with a button instead of a silent replacement, so nothing is overwritten before it is agreed.
+### What 0.6.6 and 0.6.7 settled
 
-0.6.7 closed what that report found next: the repair form was never shown, the takeover
-wrote the entry twice through a reload, and the camera device entry still used a `DeviceInfo`
-mapping that warns on 2026.12. The reporter's bench confirmed all three scenarios of 0.6.6 on
-the hardware and closed his issue.
+Issue #4, from a DS-7608NXI-K2 on V4.83.013, drove both releases. That device keeps one
+`httpHosts` entry, and everything below was reproduced on its owner's bench. Each item is
+covered by a test against a stand-in that behaves the same way.
 
-Still open: nothing from that report.
+- A second entry is refused with `403` **and** `invalidOperation`, not with `200` and a status
+  code. `api.py` records that as `IsapiError.refused` and `hub.py` falls back to the entry the
+  device already holds. A `403` with any other sub status stays a loud failure, because that
+  one is the account.
+- An empty list is answered `200` with `statusCode 1` and then ignored. The write is followed
+  by a read, and a `0.0.0.0:80` placeholder takes the slot when the entry survived.
+- An entry that posts nowhere, or already carries this integration's path, is replaced
+  silently and keeps its id. One that belongs to another tool is left alone: a repair names
+  the address and the path it holds, and `repairs.py` takes the slot only when the user ticks
+  the box and submits.
+- Writing an options value that matches the stored one fires no listener, so the Push events
+  switch reloads the entry instead of relying on a write that does nothing.
+- An address a device cannot reach is not written: loopback always, `.local` only when it came
+  from Home Assistant's own URL.
+- A repair form with an empty schema is submitted by the frontend without being shown, so a
+  fix flow that needs consent carries a required field. The alert slot flow uses a checkbox.
+- A takeover updates the hub and the entities in place. Reloading the entry would unload the
+  integration, drop the entry it just wrote and write it again.
+- `DeviceInfo` is not built by hand anywhere. It became a dataclass, and 2027.12 is the release
+  where item access and unpacking stop working; the camera entry is a plain mapping.
 
-The item that comes first is **active discovery with SADP**:
-a probe to `239.255.255.250:37020` that every device answers, so a device with a fixed
-address can be found without a DHCP lease. The DHCP path we ship is passive by nature and
-that is why users keep asking for a search button; the answer is SADP, not a network scan.
+### Still open
+
+- **The bench is the only hardware evidence.** The three alert-host scenarios were confirmed by
+  the reporter on 0.6.6; every other device in `docs/COMPATIBILITY.md` was checked by whoever
+  reported it, not here.
+- **What users still want is unknown.** The reporter was asked, openly, what the integration
+  does not do that he would use. Until an answer arrives, treat any feature list here as a
+  guess rather than a demand.
+- **PTZ button speed**, waiting for the movement test, and the PTZ fallback / position sensor /
+  presets trio.
+
 Keep the roadmap honest when an item lands: move it out rather than leaving it stale.
