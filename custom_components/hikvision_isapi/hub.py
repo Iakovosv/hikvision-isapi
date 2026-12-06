@@ -919,9 +919,10 @@ class HikvisionHub:
             if replaced is None:
                 self.alert_slot_taken_by = _describe_host(hosts[0])
                 _LOGGER.debug(
-                    "Device %s keeps one alert host and it belongs to %s, leaving it alone",
+                    "Device %s keeps one alert host and it belongs to %s%s, leaving it alone",
                     self.client.host,
-                    self.alert_slot_taken_by,
+                    self.alert_slot_taken_by["address"],
+                    self.alert_slot_taken_by["path"],
                 )
                 return False
             await self.client.put("Event/notification/httpHosts", self._hosts_document(replaced))
