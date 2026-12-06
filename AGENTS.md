@@ -143,8 +143,7 @@ could not retry, and the addresses a device cannot reach. The reporter's remaini
 an alert entry that another tool registered and is still using, is now answered by a repair
 with a button instead of a silent replacement, so nothing is overwritten before it is agreed.
 
-Still open: the reply to issue #4 is written but not posted, and the release needs pushing
-with a valid token.
+Still open: the reply to issue #4 is written but not posted.
 
 The item that comes first is **active discovery with SADP**:
 a probe to `239.255.255.250:37020` that every device answers, so a device with a fixed
