@@ -133,9 +133,12 @@ serial numbers, addresses or names that belong to someone. Take a new one at a w
 ## Next
 
 `docs/ROADMAP.md` is the list. Open items as of 0.6.6: **PTZ button speed** (a known bug,
-waiting for the movement test), **PTZ fallback / position sensor / presets**, **SADP
-discovery**, **defocus and audio exception events**, and the **ANPR licence plate attribute**
-(design agreed: attribute on the off to on transition only, no extra rows, off by default).
+waiting for the movement test) and **PTZ fallback / position sensor / presets**.
+
+Not planned, dropped by choice: **defocus and audio exception events** and the **ANPR licence
+plate attribute**. Not planned either, and its demand was never measured: **SADP discovery**.
+No issue has asked for it; the note that called it the big ask was written here, not reported
+by anyone. `docs/ROADMAP.md` records the cost and the reason it waits for evidence.
 
 What 0.6.6 settled, from the DS-7608NXI-K2 report: the `403` with `invalidOperation` on a
 second `httpHosts` entry, the empty list answered `statusCode 1` and ignored, the switch that

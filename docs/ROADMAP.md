@@ -8,30 +8,38 @@ the list when the device turns out not to support it.
 
 ### Confirm the alert host on firmware with one slot
 
-The registration replaces the entry a device already holds when it refuses a second one,
-which is what a DS-7608NXI-K2 on V4.83.013 needs. The writes are covered by tests against a
-device that refuses a second entry and an empty list; the hardware is not.
+0.6.6 covers what a DS-7608NXI-K2 on V4.83.013 does: the `403` with `invalidOperation` on a
+second entry, the empty list answered `statusCode 1` and ignored, and the switch that could
+not retry. The writes are covered by tests against a device that behaves that way; the
+hardware is not.
 
 Still open:
 
-- A registration on that NVR without the manual `PUT`, and the **Push events** switch going
-  off and staying off.
-- What happens to the entry another tool registered when it is the only one in the slot. A
-  placeholder is taken first and the last entry only when there is nothing else, so a second
-  integration on the same recorder may lose its host. If that turns out to be common, the
-  replacement belongs in the options rather than in a fallback.
+- A bench run of the three scenarios on that NVR, which the reporter offered.
+- The entry another tool registered when it is the only one in the slot. It is no longer
+  overwritten: a repair names it and a button takes it. Whether users find that repair or
+  find it in the way is unknown until someone meets it.
 - Whether the model reports a host limit anywhere. Its `httpHosts/capabilities` answers
   `notSupport`, so the refusal itself is the only signal the integration has.
 
 
-### Active search with SADP
+### Active search with SADP — not planned, demand unmeasured
 
 Discovery today is passive. It waits for a device to ask the DHCP server for an address,
 which never happens on a device with a fixed address. Hikvision has its own protocol for the
 other direction: SADP sends a probe to `239.255.255.250:37020` and every device answers with
 its address, model, serial and firmware.
 
-Scope:
+It stays unbuilt for three reasons. Home Assistant has no native path for it, so the
+integration would carry its own undocumented multicast probe, which dies in a container
+without host networking and across a VLAN. The payoff is one-off: only the first setup of a
+device with a fixed address. And a discovery that returns a device the integration then
+cannot authenticate reads as our bug.
+
+No issue in this repository has asked for it. Before building it, ask in the release notes
+whether anyone needs it; if the answers stay quiet, the item leaves the list.
+
+Scope, if it is ever built:
 
 - A client that sends the probe and collects the answers within a short timeout.
 - `async_step_sadp` in the config flow, reachable from a *Search for devices* entry in the
