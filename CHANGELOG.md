@@ -4,6 +4,15 @@ All notable changes to this integration are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [semantic versioning](https://semver.org/).
 
+## [0.6.5] - 2026-12-06
+
+### Added
+
+- The interface is translated into Russian, German, French, Spanish and Italian, next to
+  English and Greek. Home Assistant picks the language from the user profile, and entity
+  names, the setup dialog, the options, the services and the repairs follow it. A test keeps
+  every file in step with English, placeholders included.
+
 ## [0.6.4] - 2026-12-05
 
 ### Changed

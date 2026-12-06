@@ -1,0 +1,389 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connetti al dispositivo",
+        "description": "Inserisci l'indirizzo e un account abilitato a usare l'interfaccia ISAPI.",
+        "data": {
+          "host": "Indirizzo del dispositivo",
+          "username": "Nome utente",
+          "password": "Password",
+          "verify_ssl": "Verifica il certificato TLS",
+          "rtsp_port": "Porta RTSP",
+          "alarm_server": "Registra Home Assistant come server di allarmi",
+          "alert_url": "URL degli avvisi (facoltativo, vuoto usa l'URL di Home Assistant)"
+        },
+        "data_description": {
+          "host": "L'indirizzo IP o il nome host del registratore o della telecamera. Non è l'indirizzo di Home Assistant."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Riautentica",
+        "description": "Il dispositivo su {host} non accetta più la password salvata.",
+        "data": {
+          "password": "Password"
+        }
+      },
+      "reconfigure": {
+        "title": "Aggiorna la connessione",
+        "description": "Cambia l'indirizzo o l'account usato per raggiungere il dispositivo.",
+        "data": {
+          "host": "Indirizzo del dispositivo",
+          "username": "Nome utente",
+          "password": "Password",
+          "verify_ssl": "Verifica il certificato TLS"
+        },
+        "data_description": {
+          "host": "L'indirizzo IP o il nome host del registratore o della telecamera. Non è l'indirizzo di Home Assistant."
+        }
+      },
+      "discovered": {
+        "title": "Dispositivo trovato",
+        "description": "Un dispositivo Hikvision ha risposto su {host}. Inserisci un account abilitato a usare l'interfaccia ISAPI.",
+        "data": {
+          "host": "Indirizzo del dispositivo",
+          "username": "Nome utente",
+          "password": "Password",
+          "verify_ssl": "Verifica il certificato TLS",
+          "rtsp_port": "Porta RTSP",
+          "alarm_server": "Registra Home Assistant come server di allarmi",
+          "alert_url": "URL degli avvisi (facoltativo, vuoto usa l'URL di Home Assistant)"
+        },
+        "data_description": {
+          "host": "L'indirizzo IP o il nome host del registratore o della telecamera. Non è l'indirizzo di Home Assistant."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Impossibile raggiungere il dispositivo",
+      "invalid_auth": "Il dispositivo ha rifiutato le credenziali",
+      "unknown": "Errore imprevisto"
+    },
+    "abort": {
+      "already_configured": "Questo dispositivo è già configurato",
+      "reauth_successful": "L'autenticazione è stata aggiornata",
+      "reauth_failed": "Impossibile trovare la voce da riautenticare",
+      "reconfigure_successful": "La connessione è stata aggiornata",
+      "unique_id_mismatch": "A questo indirizzo risponde un altro dispositivo",
+      "entry_not_found": "La voce non esiste più. Aggiungi di nuovo il dispositivo."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opzioni",
+        "data": {
+          "rtsp_port": "Porta RTSP",
+          "alarm_server": "Registra Home Assistant come server di allarmi",
+          "alert_url": "URL degli avvisi (facoltativo, vuoto usa l'URL di Home Assistant)"
+        }
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "motion": {
+        "name": "Movimento{suffix}"
+      },
+      "tamper": {
+        "name": "Manomissione{suffix}"
+      },
+      "video_loss": {
+        "name": "Perdita video{suffix}"
+      },
+      "scene_change": {
+        "name": "Cambio di scena{suffix}"
+      },
+      "intrusion": {
+        "name": "Intrusione{suffix}"
+      },
+      "line_crossing": {
+        "name": "Attraversamento linea{suffix}"
+      },
+      "region_entrance": {
+        "name": "Ingresso area{suffix}"
+      },
+      "region_exiting": {
+        "name": "Uscita area{suffix}"
+      },
+      "alarm_input": {
+        "name": "Ingresso allarme{suffix}"
+      },
+      "pir": {
+        "name": "PIR{suffix}"
+      },
+      "thermometry": {
+        "name": "Termometria{suffix}"
+      }
+    },
+    "button": {
+      "up": {
+        "name": "Inclina su"
+      },
+      "down": {
+        "name": "Inclina giù"
+      },
+      "left": {
+        "name": "Ruota a sinistra"
+      },
+      "right": {
+        "name": "Ruota a destra"
+      },
+      "zoom_in": {
+        "name": "Zoom avanti"
+      },
+      "zoom_out": {
+        "name": "Zoom indietro"
+      },
+      "stop": {
+        "name": "Stop"
+      },
+      "reboot": {
+        "name": "Riavvia"
+      }
+    },
+    "camera": {
+      "stream_2": {
+        "name": "Flusso secondario"
+      },
+      "stream_3": {
+        "name": "Terzo flusso"
+      },
+      "stream_4": {
+        "name": "Flusso transcodificato"
+      }
+    },
+    "event": {
+      "motion": {
+        "name": "Movimento{suffix} (evento)"
+      },
+      "tamper": {
+        "name": "Manomissione{suffix} (evento)"
+      },
+      "video_loss": {
+        "name": "Perdita video{suffix} (evento)"
+      },
+      "scene_change": {
+        "name": "Cambio di scena{suffix} (evento)"
+      },
+      "intrusion": {
+        "name": "Intrusione{suffix} (evento)"
+      },
+      "line_crossing": {
+        "name": "Attraversamento linea{suffix} (evento)"
+      },
+      "region_entrance": {
+        "name": "Ingresso area{suffix} (evento)"
+      },
+      "region_exiting": {
+        "name": "Uscita area{suffix} (evento)"
+      },
+      "alarm_input": {
+        "name": "Ingresso allarme{suffix} (evento)"
+      },
+      "pir": {
+        "name": "PIR{suffix} (evento)"
+      },
+      "thermometry": {
+        "name": "Termometria{suffix} (evento)"
+      }
+    },
+    "image": {
+      "snapshot": {
+        "name": "Istantanea"
+      }
+    },
+    "sensor": {
+      "codec_1": {
+        "name": "Codec del flusso principale"
+      },
+      "codec_2": {
+        "name": "Codec del flusso secondario"
+      },
+      "codec_3": {
+        "name": "Codec del terzo flusso"
+      },
+      "codec_4": {
+        "name": "Codec del flusso transcodificato"
+      },
+      "alarm_protocol": {
+        "name": "Protocollo del server di allarmi"
+      },
+      "alarm_address": {
+        "name": "Indirizzo del server di allarmi"
+      },
+      "alarm_port": {
+        "name": "Porta del server di allarmi"
+      },
+      "alarm_path": {
+        "name": "Percorso del server di allarmi"
+      },
+      "ptz_position": {
+        "name": "Posizione PTZ"
+      }
+    },
+    "switch": {
+      "motion": {
+        "name": "Rilevamento movimento{suffix}"
+      },
+      "tamper": {
+        "name": "Rilevamento manomissione{suffix}"
+      },
+      "video_loss": {
+        "name": "Rilevamento perdita video{suffix}"
+      },
+      "scene_change": {
+        "name": "Rilevamento cambio di scena{suffix}"
+      },
+      "intrusion": {
+        "name": "Rilevamento intrusione{suffix}"
+      },
+      "line_crossing": {
+        "name": "Rilevamento attraversamento linea{suffix}"
+      },
+      "region_entrance": {
+        "name": "Rilevamento ingresso area{suffix}"
+      },
+      "region_exiting": {
+        "name": "Rilevamento uscita area{suffix}"
+      },
+      "alarm_input": {
+        "name": "Rilevamento ingresso allarme{suffix}"
+      },
+      "pir": {
+        "name": "Rilevamento PIR{suffix}"
+      },
+      "thermometry": {
+        "name": "Rilevamento termometria{suffix}"
+      },
+      "holiday_mode": {
+        "name": "Modalità vacanza"
+      },
+      "alert_server": {
+        "name": "Eventi push"
+      }
+    }
+  },
+  "services": {
+    "reboot": {
+      "name": "Riavvia",
+      "description": "Riavvia il dispositivo.",
+      "fields": {
+        "device_id": {
+          "name": "Dispositivo",
+          "description": "Registratore o telecamera."
+        }
+      }
+    },
+    "push_events": {
+      "name": "Eventi push",
+      "description": "Attiva o disattiva la registrazione del server di allarmi per un dispositivo.",
+      "fields": {
+        "device_id": {
+          "name": "Dispositivo",
+          "description": "Registratore o telecamera. Tutti i dispositivi se vuoto."
+        },
+        "enabled": {
+          "name": "Attivo",
+          "description": "Attivo per ricevere gli eventi qui, disattivo per fermarli."
+        }
+      }
+    },
+    "ptz": {
+      "name": "Muovi PTZ",
+      "description": "Muovi una telecamera PTZ o fermala.",
+      "fields": {
+        "device_id": {
+          "name": "Dispositivo",
+          "description": "Registratore o telecamera."
+        },
+        "direction": {
+          "name": "Direzione",
+          "description": "Dove muoversi."
+        },
+        "speed": {
+          "name": "Velocità",
+          "description": "Percentuale della velocità massima."
+        },
+        "duration": {
+          "name": "Durata",
+          "description": "Per quanto tempo muoversi, in millisecondi."
+        }
+      }
+    },
+    "ptz_preset": {
+      "name": "Vai a un preset PTZ",
+      "description": "Invia una telecamera PTZ a una posizione che il dispositivo già memorizza.",
+      "fields": {
+        "device_id": {
+          "name": "Dispositivo",
+          "description": "Registratore o telecamera."
+        },
+        "preset": {
+          "name": "Preset",
+          "description": "Numero del preset sul dispositivo."
+        },
+        "channel": {
+          "name": "Canale",
+          "description": "Solo questo canale della telecamera. Tutte le telecamere PTZ se vuoto."
+        }
+      }
+    },
+    "isapi_request": {
+      "name": "Richiesta ISAPI",
+      "description": "Invia una richiesta all'interfaccia ISAPI del dispositivo.",
+      "fields": {
+        "device_id": {
+          "name": "Dispositivo",
+          "description": "Dispositivo da interrogare."
+        },
+        "method": {
+          "name": "Metodo",
+          "description": "Metodo HTTP."
+        },
+        "path": {
+          "name": "Percorso",
+          "description": "Percorso sotto /ISAPI."
+        },
+        "payload": {
+          "name": "Contenuto",
+          "description": "Corpo XML per POST e PUT."
+        }
+      }
+    },
+    "update_snapshot": {
+      "name": "Mostra istantanea",
+      "description": "Mostra un file immagine su un'entità istantanea.",
+      "fields": {
+        "filename": {
+          "name": "File",
+          "description": "Percorso dell'immagine da mostrare."
+        }
+      }
+    }
+  },
+  "issues": {
+    "alarm_server_refused": {
+      "title": "Il dispositivo ha rifiutato il server di allarmi",
+      "description": "Il dispositivo su {host} non ha accettato le impostazioni del server di allarmi, quindi i rilevamenti non vengono inviati a Home Assistant. Verifica che l'URL degli avvisi sia raggiungibile dal dispositivo, poi ricarica l'integrazione."
+    },
+    "no_alert_url": {
+      "title": "Nessun indirizzo a cui il dispositivo può inviare avvisi",
+      "description": "Home Assistant non ha un indirizzo raggiungibile dal dispositivo, quindi il dispositivo non può consegnare i rilevamenti. Apri Impostazioni → Sistema → Rete e imposta l'URL di Home Assistant, oppure apri questa integrazione, scegli Configura e inserisci in URL degli avvisi l'indirizzo di questo Home Assistant (per esempio http://192.168.1.10:8123). Poi ricarica l'integrazione. Senza di esso funziona tutto tranne i rilevamenti inviati."
+    }
+  },
+  "device_automation": {
+    "trigger_type": {
+      "motion_detected": "Movimento rilevato",
+      "tamper_detected": "Manomissione rilevata",
+      "video_loss_detected": "Perdita video rilevata",
+      "scene_change_detected": "Cambio di scena rilevato",
+      "intrusion_detected": "Intrusione rilevata",
+      "line_crossing_detected": "Attraversamento linea rilevato",
+      "region_entrance_detected": "Ingresso area rilevato",
+      "region_exiting_detected": "Uscita area rilevata",
+      "pir_detected": "PIR rilevato",
+      "thermometry_detected": "Termometria rilevata"
+    }
+  }
+}

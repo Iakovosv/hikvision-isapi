@@ -351,6 +351,16 @@ credentials you entered. Nothing is sent anywhere else and no telemetry is colle
 callback endpoint accepts unauthenticated POSTs because Hikvision devices cannot sign them;
 it only reads the event fields and ignores everything else.
 
+## Languages
+
+The interface is available in English, Greek, Russian, German, French, Spanish and Italian.
+Home Assistant picks the language set in your profile, and entity names, the setup dialog,
+the options, the services and the repairs follow it.
+
+Translations live in `custom_components/hikvision_isapi/translations/`. A test checks that
+every file carries the same strings and the same placeholders as English, so a new string
+cannot be added in one language and forgotten in the others.
+
 ## Disk writes
 
 Home Assistant on a Raspberry Pi usually runs from an SD card, so the integration is built to
