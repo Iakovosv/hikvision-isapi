@@ -64,6 +64,14 @@ attributes alone. `asyncio_mode = "auto"` is set, so async tests need no decorat
 - `unusable_alert_url()` refuses a loopback address always, and a `.local` name only when it
   came from Home Assistant's own `external_url` or `internal_url`. An address typed in the
   `alert_url` option is the user saying it resolves on their network, so it is used as given.
+- A repair form with an empty schema is submitted by the frontend without being shown, so a
+  fix flow that needs consent carries a required field. The alert slot flow uses a checkbox
+  that has to be ticked; without it the click on the repair card was the whole dialog.
+- `DeviceInfo` became a dataclass: item access and unpacking it warn, and 2027.12 is named as
+  the release where they stop working. `device.py` and the entity bases return plain mappings
+  and never build one.
+- A repair flow that reloads the config entry after writing to the device unloads the entry,
+  which undoes the write and repeats it. Update the hub state and the entities in place.
 - Discovery runs through `async_step_dhcp` and then the shared `discovered` form; the host is
   fixed there, so the address the DHCP lease reported is what gets probed.
 - `deviceInfo.deviceType` is not trustworthy: a DS-7204HQHI-K1 DVR calls itself `IPC` and
@@ -146,7 +154,12 @@ could not retry, and the addresses a device cannot reach. The reporter's remaini
 an alert entry that another tool registered and is still using, is now answered by a repair
 with a button instead of a silent replacement, so nothing is overwritten before it is agreed.
 
-Still open: the reply to issue #4 is written but not posted.
+0.6.7 closed what that report found next: the repair form was never shown, the takeover
+wrote the entry twice through a reload, and the camera device entry still used a `DeviceInfo`
+mapping that warns on 2026.12. The reporter's bench confirmed all three scenarios of 0.6.6 on
+the hardware and closed his issue.
+
+Still open: nothing from that report.
 
 The item that comes first is **active discovery with SADP**:
 a probe to `239.255.255.250:37020` that every device answers, so a device with a fixed

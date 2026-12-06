@@ -378,14 +378,18 @@
           "init": {
             "title": "Tomar la ranura de alertas",
             "description": "El dispositivo {host} tiene una sola ranura de servidor de alertas y la ocupa {address}{path}. El firmware de una ranura no acepta una segunda entrada, así que Home Assistant no recibe detecciones mientras esté ocupada. Tomarla sustituye esa entrada y lo que alimenta deja de recibir eventos. Pulsa Enviar para tomarla; no se escribe nada antes.",
-            "submit": "Tomar la ranura"
+            "submit": "Tomar la ranura",
+            "data": {
+              "confirm": "Entiendo que la entrada anterior deja de recibir eventos"
+            }
           }
         },
         "abort": {
           "slot_taken_unavailable": "El dispositivo no está cargado, así que no se puede tomar la ranura"
         },
         "error": {
-          "slot_taken_failed": "El dispositivo rechazó el cambio. Revisa el registro y los permisos de la cuenta."
+          "slot_taken_failed": "El dispositivo rechazó el cambio. Revisa el registro y los permisos de la cuenta.",
+          "slot_taken_not_confirmed": "Marca la casilla para tomar la ranura."
         }
       }
     },

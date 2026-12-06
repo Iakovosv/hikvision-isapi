@@ -16,6 +16,10 @@ from .const import DOMAIN
 from .issues import ISSUE_ALERT_SLOT_TAKEN
 from .runtime import HikvisionRuntime
 
+# A required field, not an empty form: the frontend submits a repair form that has nothing
+# to fill in without showing it, and the description is the whole point of asking.
+CONFIRM_SCHEMA = vol.Schema({vol.Required("confirm", default=False): bool})
+
 
 async def async_create_fix_flow(
     hass: HomeAssistant,
@@ -43,6 +47,12 @@ class AlertSlotFlow(RepairsFlow):
             return self.async_abort(reason="slot_taken_unavailable")
 
         if user_input is not None:
+            if not user_input.get("confirm"):
+                return self.async_show_form(
+                    step_id="init",
+                    data_schema=CONFIRM_SCHEMA,
+                    errors={"base": "slot_taken_not_confirmed"},
+                )
             try:
                 taken = await runtime.hub.async_take_over_alert_host(callback)
             except IsapiError:
@@ -50,15 +60,17 @@ class AlertSlotFlow(RepairsFlow):
             if not taken:
                 return self.async_show_form(
                     step_id="init",
-                    data_schema=vol.Schema({}),
+                    data_schema=CONFIRM_SCHEMA,
                     errors={"base": "slot_taken_failed"},
                 )
-            await self.hass.config_entries.async_reload(entry.entry_id)
+            # The hub already holds the new state; reloading would unload the entry, drop the
+            # entry just written and write it again.
+            runtime.coordinator.async_update_listeners()
             return self.async_create_entry(data={})
 
         issue = ir.async_get(self.hass).async_get_issue(DOMAIN, self.issue_id)
         return self.async_show_form(
             step_id="init",
-            data_schema=vol.Schema({}),
+            data_schema=CONFIRM_SCHEMA,
             description_placeholders=dict(issue.translation_placeholders or {}) if issue else None,
         )

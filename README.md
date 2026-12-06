@@ -25,8 +25,9 @@ no code was copied into it.
 
 ## Where this stands
 
-Current version **0.6.6** — registration on recorders that keep a single alert host, and a
-repair with a button instead of a silent replacement when another tool holds it. Three
+Current version **0.6.7** — registration on recorders that keep a single alert host, a repair
+that asks before it takes a slot from another tool, and the fixes that came back from a bench
+report on that firmware. Three
 documents answer "what changed, what is left, and on which hardware":
 
 | Question | Document |

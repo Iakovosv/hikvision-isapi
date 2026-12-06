@@ -378,14 +378,18 @@
           "init": {
             "title": "Alarm-Slot übernehmen",
             "description": "Das Gerät {host} hat nur einen Slot für den Alarm-Server, und {address}{path} belegt ihn. Firmware mit einem Slot nimmt keinen zweiten Eintrag an, daher erhält Home Assistant keine gesendeten Erkennungen, solange der Slot belegt ist. Wird der Slot übernommen, wird dieser Eintrag ersetzt und was er versorgt, erhält keine Ereignisse mehr. Mit „Senden“ übernehmen; vorher wird nichts geschrieben.",
-            "submit": "Slot übernehmen"
+            "submit": "Slot übernehmen",
+            "data": {
+              "confirm": "Mir ist klar, dass der obige Eintrag keine Ereignisse mehr erhält"
+            }
           }
         },
         "abort": {
           "slot_taken_unavailable": "Das Gerät ist nicht geladen, daher kann der Slot nicht übernommen werden"
         },
         "error": {
-          "slot_taken_failed": "Das Gerät hat die Änderung abgelehnt. Prüfen Sie das Protokoll und die Rechte des Gerätekontos."
+          "slot_taken_failed": "Das Gerät hat die Änderung abgelehnt. Prüfen Sie das Protokoll und die Rechte des Gerätekontos.",
+          "slot_taken_not_confirmed": "Aktivieren Sie das Kästchen, um den Slot zu übernehmen."
         }
       }
     },

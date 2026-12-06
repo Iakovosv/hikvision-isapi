@@ -393,3 +393,39 @@ async def test_asking_for_the_state_it_already_has_reloads_the_entry(hass, entry
     with patch.object(hass.config_entries, "async_reload", AsyncMock()) as reload:
         await async_set_alert_server(hass, entry, True)
     reload.assert_awaited_once_with(entry.entry_id)
+
+
+def test_the_camera_entry_is_a_plain_mapping():
+    """Home Assistant warns on DeviceInfo item access since it became a dataclass."""
+    from custom_components.hikvision_isapi.device import device_info
+    from custom_components.hikvision_isapi.hub import HikvisionHub
+    from custom_components.hikvision_isapi.models import Camera, Identity
+
+    from .conftest import FakeClient
+
+    hub = HikvisionHub(FakeClient(None, "http://192.168.1.100"))
+    hub.identity = Identity(
+        serial="DS-7608NXI0120260101",
+        name="Test NVR",
+        model="DS-7608NXI-K2",
+        firmware="V4.83.013",
+        mac="44:19:B6:00:00:01",
+        device_type="NVR",
+        is_recorder=True,
+    )
+    camera = Camera(
+        channel=2,
+        name="Yard",
+        serial="DS-2CD2146G2-ISU20200102",
+        model="DS-2CD2146G2-ISU",
+        firmware="V5.7.3",
+        is_ip=True,
+        proxied=True,
+    )
+
+    info = device_info(hub, camera, "root-device-id")
+
+    assert type(info) is dict
+    assert info["identifiers"] == {("hikvision_isapi", camera.serial)}
+    assert info["serial_number"] == camera.serial
+    assert "via_device_id" in info or "via_device" in info

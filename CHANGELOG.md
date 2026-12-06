@@ -4,6 +4,25 @@ All notable changes to this integration are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [semantic versioning](https://semver.org/).
 
+## [0.6.7] - 2026-12-06
+
+The repair now shows its form, a takeover no longer writes the alert entry twice, and the
+device entries stop using a `DeviceInfo` that Home Assistant warns about.
+
+### Fixed
+
+- **The repair form is shown.** Home Assistant submits a repair form that has nothing to fill
+  in without showing it, so a click on the repair card took the slot and the text saying what
+  it would stop was never read. The form now carries a checkbox that has to be ticked, and the
+  takeover is refused until it is.
+- **A takeover no longer flaps the slot.** The repair flow reloaded the entry after writing,
+  which unloaded the integration, dropped the entry it had just written and wrote it again.
+  The hub already holds the new state, so the entities are updated in place instead.
+- **Device entries no longer build a `DeviceInfo` mapping.** Home Assistant made `DeviceInfo`
+  a dataclass and warns on the item access and the unpacking a hand-built one needs, naming
+  2027.12 as the release where it stops working. The camera entry is a plain mapping now, as
+  the recorder entry already was.
+
 ## [0.6.6] - 2026-12-06
 
 Registering as the alert host on a recorder that keeps one slot, and a repair with a button

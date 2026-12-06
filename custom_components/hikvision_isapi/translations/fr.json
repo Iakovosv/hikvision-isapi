@@ -378,14 +378,18 @@
           "init": {
             "title": "Prendre l'emplacement d'alerte",
             "description": "L'appareil {host} n'a qu'un emplacement de serveur d'alertes, et {address}{path} l'occupe. Un firmware à un seul emplacement n'accepte pas de seconde entrée, donc Home Assistant ne reçoit aucune détection tant que l'emplacement est pris. Le prendre remplace cette entrée, et ce qu'elle alimente cesse de recevoir des événements. Appuyez sur Envoyer pour le prendre ; rien n'est écrit avant.",
-            "submit": "Prendre l'emplacement"
+            "submit": "Prendre l'emplacement",
+            "data": {
+              "confirm": "Je comprends que l'entrée ci-dessus cesse de recevoir des événements"
+            }
           }
         },
         "abort": {
           "slot_taken_unavailable": "L'appareil n'est pas chargé, l'emplacement ne peut pas être pris"
         },
         "error": {
-          "slot_taken_failed": "L'appareil a refusé la modification. Vérifiez le journal et les droits du compte."
+          "slot_taken_failed": "L'appareil a refusé la modification. Vérifiez le journal et les droits du compte.",
+          "slot_taken_not_confirmed": "Cochez la case pour prendre l'emplacement."
         }
       }
     },

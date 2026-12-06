@@ -3,15 +3,11 @@
 from __future__ import annotations
 
 import inspect
+from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
-
-try:  # Home Assistant moved DeviceInfo into the device registry helper
-    from homeassistant.helpers.device_registry import DeviceInfo
-except ImportError:  # pragma: no cover - older releases
-    from homeassistant.helpers.entity import DeviceInfo
 
 from .const import DOMAIN, MANUFACTURER
 from .hub import HikvisionHub
@@ -31,16 +27,20 @@ def _connections(mac: str) -> set[tuple[str, str]]:
     return {(dr.CONNECTION_NETWORK_MAC, dr.format_mac(mac))} if mac else set()
 
 
-def device_info(hub: HikvisionHub, camera: Camera, root_device_id: str | None) -> DeviceInfo:
-    """Describe a camera, nested under the recorder when there is one."""
-    info = DeviceInfo(
-        identifiers={(DOMAIN, camera.serial)},
-        name=camera.name,
-        manufacturer=MANUFACTURER,
-        model=camera.model or None,
-        sw_version=camera.firmware or None,
-        serial_number=camera.serial,
-    )
+def device_info(hub: HikvisionHub, camera: Camera, root_device_id: str | None) -> dict[str, Any]:
+    """Describe a camera, nested under the recorder when there is one.
+
+    A plain mapping, not a `DeviceInfo`: Home Assistant turned that into a dataclass and
+    warns on the item access that a hand-built one needs.
+    """
+    info: dict[str, Any] = {
+        "identifiers": {(DOMAIN, camera.serial)},
+        "name": camera.name,
+        "manufacturer": MANUFACTURER,
+        "model": camera.model or None,
+        "sw_version": camera.firmware or None,
+        "serial_number": camera.serial,
+    }
     if hub.is_recorder and root_device_id and camera.serial != hub.serial:
         if _DEVICE_LINK_KEY == "via_device_id":
             info["via_device_id"] = root_device_id

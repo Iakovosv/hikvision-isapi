@@ -345,15 +345,22 @@ async def test_the_repair_button_takes_the_slot(hass, custom_integrations):
     result = await flow.async_step_init()
     assert result["type"] is FlowResultType.FORM
     assert result["step_id"] == "init"
+    assert "confirm" in result["data_schema"].schema
     assert "/old/hook" in client.documents["Event/notification/httpHosts"]
 
-    with patch("custom_components.hikvision_isapi.IsapiClient", lambda *args, **kwargs: client):
-        result = await flow.async_step_init(user_input={})
-        await hass.async_block_till_done()
+    result = await flow.async_step_init(user_input={"confirm": False})
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {"base": "slot_taken_not_confirmed"}
+    assert "/old/hook" in client.documents["Event/notification/httpHosts"]
+
+    writes_before = len(client.writes)
+    result = await flow.async_step_init(user_input={"confirm": True})
+    await hass.async_block_till_done()
 
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert "/old/hook" not in client.documents["Event/notification/httpHosts"]
     assert ALERT_PATH in client.documents["Event/notification/httpHosts"]
+    assert len(client.writes) == writes_before + 1
 
 
 async def test_a_local_name_the_user_typed_is_used(hass, custom_integrations):

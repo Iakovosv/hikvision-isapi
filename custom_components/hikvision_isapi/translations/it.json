@@ -378,14 +378,18 @@
           "init": {
             "title": "Prendi lo slot degli avvisi",
             "description": "Il dispositivo {host} ha un solo slot per il server degli avvisi ed è occupato da {address}{path}. Un firmware con un solo slot non accetta una seconda voce, quindi Home Assistant non riceve rilevamenti finché lo slot è occupato. Prendere lo slot sostituisce quella voce e ciò che alimenta smette di ricevere eventi. Premi Invia per prenderlo; prima non viene scritto nulla.",
-            "submit": "Prendi lo slot"
+            "submit": "Prendi lo slot",
+            "data": {
+              "confirm": "Capisco che la voce sopra smette di ricevere eventi"
+            }
           }
         },
         "abort": {
           "slot_taken_unavailable": "Il dispositivo non è caricato, quindi lo slot non può essere preso"
         },
         "error": {
-          "slot_taken_failed": "Il dispositivo ha rifiutato la modifica. Controlla il registro e i permessi dell'account."
+          "slot_taken_failed": "Il dispositivo ha rifiutato la modifica. Controlla il registro e i permessi dell'account.",
+          "slot_taken_not_confirmed": "Spunta la casella per prendere lo slot."
         }
       }
     },
