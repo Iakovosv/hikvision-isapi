@@ -61,6 +61,9 @@ attributes alone. `asyncio_mode = "auto"` is set, so async tests need no decorat
 - A fixable issue is fixed by `repairs.py`, not by a config flow step: Home Assistant calls
   `async_create_fix_flow()` and falls back to `ConfirmRepairFlow` when the module is missing.
   The strings live under `issues.<key>.fix_flow`.
+- `unusable_alert_url()` refuses a loopback address always, and a `.local` name only when it
+  came from Home Assistant's own `external_url` or `internal_url`. An address typed in the
+  `alert_url` option is the user saying it resolves on their network, so it is used as given.
 - Discovery runs through `async_step_dhcp` and then the shared `discovered` form; the host is
   fixed there, so the address the DHCP lease reported is what gets probed.
 - `deviceInfo.deviceType` is not trustworthy: a DS-7204HQHI-K1 DVR calls itself `IPC` and
@@ -129,10 +132,19 @@ serial numbers, addresses or names that belong to someone. Take a new one at a w
 
 ## Next
 
-`docs/ROADMAP.md` is the list. Open items as of 0.3.6: **PTZ button speed** (a known bug,
-waiting for the movement test), **PTZ fallback / position sensor / presets**, and **SADP
-discovery**. The first real device to report back was a DS-7204HQHI-K1 DVR; its quirks are
-recorded in `docs/COMPATIBILITY.md`.
+`docs/ROADMAP.md` is the list. Open items as of 0.6.6: **PTZ button speed** (a known bug,
+waiting for the movement test), **PTZ fallback / position sensor / presets**, **SADP
+discovery**, **defocus and audio exception events**, and the **ANPR licence plate attribute**
+(design agreed: attribute on the off to on transition only, no extra rows, off by default).
+
+What 0.6.6 settled, from the DS-7608NXI-K2 report: the `403` with `invalidOperation` on a
+second `httpHosts` entry, the empty list answered `statusCode 1` and ignored, the switch that
+could not retry, and the addresses a device cannot reach. The reporter's remaining scenario,
+an alert entry that another tool registered and is still using, is now answered by a repair
+with a button instead of a silent replacement, so nothing is overwritten before it is agreed.
+
+Still open: the reply to issue #4 is written but not posted, and the release needs pushing
+with a valid token.
 
 The item that comes first is **active discovery with SADP**:
 a probe to `239.255.255.250:37020` that every device answers, so a device with a fixed

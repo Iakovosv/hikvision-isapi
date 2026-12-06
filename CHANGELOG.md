@@ -18,9 +18,11 @@ All notable changes to this integration are recorded here. The format follows
   entry survived, leaves a `0.0.0.0:80` placeholder, so the switch stays off.
 - **The switch could not retry.** Writing the same options value fired no listener, so a
   toggle that matched the stored option did nothing. It now reloads the entry instead.
-- **Unusable alert addresses are no longer written to a device.** A `.local` name or a
-  loopback address would be accepted and then fail silently; the integration now raises a
-  repair that names the address and explains what to set instead.
+- **Unusable alert addresses are no longer written to a device.** A `.local` name taken from
+  Home Assistant's own URL, or a loopback address, would be accepted and then fail silently;
+  the integration now raises a repair that names the address and explains what to set
+  instead. A `.local` name typed into the Alert URL option is still used, because that is the
+  user saying it resolves on their network.
 
 ### Added
 

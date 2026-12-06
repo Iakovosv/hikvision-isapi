@@ -65,7 +65,9 @@ and "the device is broken" need different fixes.
 
 - **Detection sensors depend on push.** Without a reachable Home Assistant URL there is no
   event stream. Nothing polls the detection state, by design: the cost on the device is not
-  worth it.
+  worth it. A loopback address is refused outright, and a `.local` name is refused when it
+  comes from Home Assistant's own URL, because a device rarely resolves one. Typing the
+  address in the Alert URL option overrides that: you know your network.
 - **Long running detections clear after ten seconds** when the device does not repeat them.
   See [EVENTS.md](EVENTS.md).
 - **Third and fourth streams** are read but only the first two get camera entities. A fourth

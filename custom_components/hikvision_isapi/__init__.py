@@ -9,7 +9,7 @@ from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_USERNAME, CONF_VE
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
 
-from .alerts import AlertView, alert_callback_url, unusable_alert_url
+from .alerts import AlertView, alert_callback_url, alert_url_from_options, unusable_alert_url
 from .api import IsapiAuthError, IsapiClient, IsapiError
 from .const import (
     CONF_ALARM_SERVER,
@@ -159,7 +159,7 @@ async def _async_configure_alarm_server(hass: HomeAssistant, entry: HikvisionCon
         async_raise_no_alert_url(hass, entry.entry_id)
         return
 
-    if unusable_alert_url(callback) is not None:
+    if unusable_alert_url(callback, explicit=alert_url_from_options(entry) is not None) is not None:
         _LOGGER.debug("Home Assistant announces %s, which a Hikvision device cannot reach", callback)
         async_raise_unusable_alert_url(hass, entry.entry_id, callback)
         return

@@ -15,7 +15,13 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_fire_time_changed
 
-from custom_components.hikvision_isapi.const import ALERT_CLEAR_SECONDS, DOMAIN, EVENT_KINDS, FAMILY_IO
+from custom_components.hikvision_isapi.const import (
+    ALERT_CLEAR_SECONDS,
+    CONF_ALERT_URL,
+    DOMAIN,
+    EVENT_KINDS,
+    FAMILY_IO,
+)
 from custom_components.hikvision_isapi.device_trigger import async_get_triggers
 
 from .conftest import FakeClient
@@ -348,3 +354,25 @@ async def test_the_repair_button_takes_the_slot(hass, custom_integrations):
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert "/old/hook" not in client.documents["Event/notification/httpHosts"]
     assert ALERT_PATH in client.documents["Event/notification/httpHosts"]
+
+
+async def test_a_local_name_the_user_typed_is_used(hass, custom_integrations):
+    """Someone who typed the address has said it resolves on their network."""
+    hass.config.external_url = "http://192.168.1.10:8123"
+    hass.config.internal_url = "http://192.168.1.10:8123"
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        data=dict(ENTRY_DATA),
+        options={CONF_ALERT_URL: "http://homeassistant.local:8123"},
+        unique_id="DS-7608NXI0120260101",
+        title="Test NVR",
+    )
+    entry.add_to_hass(hass)
+    client = FakeClient(hass, "http://192.168.1.100", "admin", "secret")
+
+    with patch("custom_components.hikvision_isapi.IsapiClient", lambda *args, **kwargs: client):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+
+    assert ir.async_get(hass).async_get_issue(DOMAIN, f"unusable_alert_url_{entry.entry_id}") is None
+    assert "<hostName>homeassistant.local</hostName>" in client.documents["Event/notification/httpHosts"]

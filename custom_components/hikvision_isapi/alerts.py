@@ -21,14 +21,14 @@ from .xmlutil import as_int, dig, load
 _LOGGER = logging.getLogger(__name__)
 
 
+def alert_url_from_options(entry: ConfigEntry) -> str | None:
+    """The address the user typed, which overrides anything Home Assistant guesses."""
+    return entry.options.get(CONF_ALERT_URL) or entry.data.get(CONF_ALERT_URL) or None
+
+
 def alert_callback_url(hass: HomeAssistant, entry: ConfigEntry) -> str | None:
     """Build the URL a device should post alerts to, if there is a usable base."""
-    base_url = (
-        entry.options.get(CONF_ALERT_URL)
-        or entry.data.get(CONF_ALERT_URL)
-        or hass.config.external_url
-        or hass.config.internal_url
-    )
+    base_url = alert_url_from_options(entry) or hass.config.external_url or hass.config.internal_url
     if not base_url:
         return None
 
@@ -38,17 +38,18 @@ def alert_callback_url(hass: HomeAssistant, entry: ConfigEntry) -> str | None:
     return callback
 
 
-def unusable_alert_url(url: str) -> str | None:
+def unusable_alert_url(url: str, *, explicit: bool = False) -> str | None:
     """Say why a device should not be pointed at this address, if it should not.
 
     A Hikvision device posts alerts with a plain HTTP request to a literal address.
-    A local name it cannot resolve, or the loopback address, would be written into
-    the slot and then fail silently: no events, no error.
+    The loopback address can never work, so it is refused either way. A local name is
+    refused only when it came from Home Assistant's own URL: a user who typed one has
+    said it resolves on their network, and their choice is theirs to make.
     """
     host = urlsplit(url).hostname or ""
     if host in ("localhost", "127.0.0.1", "::1"):
         return "loopback"
-    if host.endswith(".local"):
+    if host.endswith(".local") and not explicit:
         return "local_name"
     return None
 
@@ -66,7 +67,7 @@ async def async_set_alert_server(hass: HomeAssistant, entry: ConfigEntry, enable
                 "Home Assistant has no address the device can reach. Set the Home Assistant URL in "
                 "Settings > System > Network, or fill in the alert URL in the options of this integration."
             )
-        if unusable_alert_url(callback) is not None:
+        if unusable_alert_url(callback, explicit=alert_url_from_options(entry) is not None) is not None:
             raise HomeAssistantError(
                 f"Home Assistant announces {callback}, which a Hikvision device usually cannot reach. "
                 "Set the address in Settings > System > Network to the IP address of this Home Assistant, "
