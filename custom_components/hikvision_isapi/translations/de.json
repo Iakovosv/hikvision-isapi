@@ -373,12 +373,11 @@
     },
     "alert_slot_taken": {
       "title": "Der Alarm-Slot wird von einem anderen Werkzeug belegt",
-      "description": "Das Gerät {host} hat nur einen Slot für den Alarm-Server, und {address}{path} belegt ihn. Firmware mit einem Slot nimmt keinen zweiten Eintrag an, daher erhält Home Assistant keine gesendeten Erkennungen, solange der Slot belegt ist. Wird der Slot übernommen, wird dieser Eintrag ersetzt und was er versorgt, erhält keine Ereignisse mehr. Mit „Senden“ übernehmen; vorher wird nichts geschrieben.",
       "fix_flow": {
         "step": {
           "init": {
             "title": "Alarm-Slot übernehmen",
-            "description": "Das Gerät hat einen Slot, und {address}{path} belegt ihn. Wird er übernommen, erhält dieser Eintrag keine Ereignisse mehr und Home Assistant nimmt seinen Platz ein.",
+            "description": "Das Gerät {host} hat nur einen Slot für den Alarm-Server, und {address}{path} belegt ihn. Firmware mit einem Slot nimmt keinen zweiten Eintrag an, daher erhält Home Assistant keine gesendeten Erkennungen, solange der Slot belegt ist. Wird der Slot übernommen, wird dieser Eintrag ersetzt und was er versorgt, erhält keine Ereignisse mehr. Mit „Senden“ übernehmen; vorher wird nichts geschrieben.",
             "submit": "Slot übernehmen"
           }
         },

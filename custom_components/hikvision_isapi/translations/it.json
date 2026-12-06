@@ -373,12 +373,11 @@
     },
     "alert_slot_taken": {
       "title": "Lo slot degli avvisi è occupato da un altro strumento",
-      "description": "Il dispositivo {host} ha un solo slot per il server degli avvisi ed è occupato da {address}{path}. Un firmware con un solo slot non accetta una seconda voce, quindi Home Assistant non riceve rilevamenti finché lo slot è occupato. Prendere lo slot sostituisce quella voce e ciò che alimenta smette di ricevere eventi. Premi Invia per prenderlo; prima non viene scritto nulla.",
       "fix_flow": {
         "step": {
           "init": {
             "title": "Prendi lo slot degli avvisi",
-            "description": "Il dispositivo ha un solo slot ed è occupato da {address}{path}. Prendendolo, quella voce smette di ricevere eventi e Home Assistant prende il suo posto.",
+            "description": "Il dispositivo {host} ha un solo slot per il server degli avvisi ed è occupato da {address}{path}. Un firmware con un solo slot non accetta una seconda voce, quindi Home Assistant non riceve rilevamenti finché lo slot è occupato. Prendere lo slot sostituisce quella voce e ciò che alimenta smette di ricevere eventi. Premi Invia per prenderlo; prima non viene scritto nulla.",
             "submit": "Prendi lo slot"
           }
         },

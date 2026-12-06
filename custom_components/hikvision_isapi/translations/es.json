@@ -373,12 +373,11 @@
     },
     "alert_slot_taken": {
       "title": "La ranura de alertas la ocupa otra herramienta",
-      "description": "El dispositivo {host} tiene una sola ranura de servidor de alertas y la ocupa {address}{path}. El firmware de una ranura no acepta una segunda entrada, así que Home Assistant no recibe detecciones mientras esté ocupada. Tomarla sustituye esa entrada y lo que alimenta deja de recibir eventos. Pulsa Enviar para tomarla; no se escribe nada antes.",
       "fix_flow": {
         "step": {
           "init": {
             "title": "Tomar la ranura de alertas",
-            "description": "El dispositivo tiene una ranura y la ocupa {address}{path}. Tomarla retira esa entrada y Home Assistant ocupa su lugar.",
+            "description": "El dispositivo {host} tiene una sola ranura de servidor de alertas y la ocupa {address}{path}. El firmware de una ranura no acepta una segunda entrada, así que Home Assistant no recibe detecciones mientras esté ocupada. Tomarla sustituye esa entrada y lo que alimenta deja de recibir eventos. Pulsa Enviar para tomarla; no se escribe nada antes.",
             "submit": "Tomar la ranura"
           }
         },

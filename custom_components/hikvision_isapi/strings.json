@@ -373,12 +373,11 @@
     },
     "alert_slot_taken": {
       "title": "The alert slot is held by another tool",
-      "description": "The device at {host} has a single alert host slot and it is taken by {address}{path}. Firmware with one slot cannot hold a second entry, so Home Assistant receives no pushed detections until the slot is free. Taking the slot replaces that entry, and whatever it feeds stops receiving events. Press Submit to take it; nothing is written until you do.",
       "fix_flow": {
         "step": {
           "init": {
             "title": "Take the alert slot",
-            "description": "The device has one alert host slot and {address}{path} holds it. Taking it stops that entry receiving events and Home Assistant takes its place.",
+            "description": "The device {host} has a single alert host slot and {address}{path} holds it. A Hikvision device with one slot cannot hold a second entry, so Home Assistant receives no pushed detections until the slot is free. Taking the slot replaces that entry, and whatever it feeds stops receiving events. Press Submit to take it; nothing is written until you do.",
             "submit": "Take the slot"
           }
         },

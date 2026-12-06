@@ -373,12 +373,11 @@
     },
     "alert_slot_taken": {
       "title": "L'emplacement d'alerte est occupé par un autre outil",
-      "description": "L'appareil {host} n'a qu'un emplacement de serveur d'alertes, et {address}{path} l'occupe. Un firmware à un seul emplacement n'accepte pas de seconde entrée, donc Home Assistant ne reçoit aucune détection tant que l'emplacement est pris. Le prendre remplace cette entrée, et ce qu'elle alimente cesse de recevoir des événements. Appuyez sur Envoyer pour le prendre ; rien n'est écrit avant.",
       "fix_flow": {
         "step": {
           "init": {
             "title": "Prendre l'emplacement d'alerte",
-            "description": "L'appareil n'a qu'un emplacement, et {address}{path} l'occupe. Le prendre retire cette entrée et Home Assistant prend sa place.",
+            "description": "L'appareil {host} n'a qu'un emplacement de serveur d'alertes, et {address}{path} l'occupe. Un firmware à un seul emplacement n'accepte pas de seconde entrée, donc Home Assistant ne reçoit aucune détection tant que l'emplacement est pris. Le prendre remplace cette entrée, et ce qu'elle alimente cesse de recevoir des événements. Appuyez sur Envoyer pour le prendre ; rien n'est écrit avant.",
             "submit": "Prendre l'emplacement"
           }
         },
