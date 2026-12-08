@@ -185,6 +185,9 @@ covered by a test against a stand-in that behaves the same way.
   integration's own timeout, so a slow full-resolution JPEG on a busy dashboard arrives too late
   and the card stays grey.
 - A failed still returns the last image that worked, held in memory on the entity.
+- Detection sensors are push only and say so: `available` follows `hub.alert_host_registered`.
+  There is no polling fallback because the device has no readable "detecting now" state, so a
+  sensor with nothing to hear must be `unavailable`, never `off`.
 
 ### Still open
 

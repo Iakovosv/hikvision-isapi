@@ -4,6 +4,18 @@ All notable changes to this integration are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [semantic versioning](https://semver.org/).
 
+## [0.6.9] - 2026-12-06
+
+A detection sensor that cannot receive anything now says so instead of reporting a calm.
+
+### Changed
+
+- **Detection sensors are `unavailable` when no alert host is registered.** The state of a
+  motion sensor comes only from the alerts the device posts; there is nothing to poll. Without
+  a registered alert host every sensor sat at `off` for ever, which reads as "nothing happened"
+  when it means "nothing was ever delivered". The repair that already covered this case says
+  the same thing from the other side.
+
 ## [0.6.8] - 2026-12-06
 
 A card that showed a grey image now shows the last frame the camera gave, and a dashboard full

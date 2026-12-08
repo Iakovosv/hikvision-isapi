@@ -46,6 +46,16 @@ class DetectionSensor(CameraScoped, BinarySensorEntity):
         self._attr_device_class = self.kind.device_class
         self._attr_is_on = False
 
+    @property
+    def available(self) -> bool:
+        """Whether the device can deliver this alert at all.
+
+        The sensor never polls: its state comes only from the alerts the device posts. A
+        device that was never given an address to post to would leave it reporting a calm
+        nobody measured, so it says it does not know instead.
+        """
+        return self.hub.alert_host_registered
+
     async def async_added_to_hass(self) -> None:
         """Listen for pushed alerts."""
         self.async_on_remove(

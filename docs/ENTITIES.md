@@ -80,6 +80,14 @@ A sensor turns on when an alert arrives and turns off when the device reports th
 event. If the end never arrives, the sensor is cleared after ten seconds, so a lost packet
 cannot leave a motion sensor on until the next restart.
 
+These sensors never poll, and there is no fallback: a Hikvision device does not expose "motion
+is happening now" as something that can be read, only as an event it posts. So when the device
+has no address to post to — no alert host registered, which happens when Home Assistant has no
+URL the device can reach — the sensors are `unavailable` rather than `off`. A `clear` state
+means the device was asked and answered nothing; it does not mean the camera saw nothing. The
+repair *No address for the device to send alerts to* is the same condition, seen from the
+other side.
+
 ## Switch
 
 ### Detection switch

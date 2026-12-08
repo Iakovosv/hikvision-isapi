@@ -121,6 +121,20 @@ async def test_missing_url_raises_a_repair(hass, custom_integrations):
     assert issue.translation_key == "no_alert_url"
 
 
+async def test_a_detection_sensor_says_it_does_not_know_without_alerts(hass, custom_integrations):
+    await _setup(hass, base_url=None)
+
+    state = hass.states.get("binary_sensor.front_door_motion")
+    assert state.state == "unavailable"
+
+
+async def test_a_detection_sensor_is_available_when_alerts_are_registered(hass, custom_integrations):
+    await _setup(hass)
+
+    state = hass.states.get("binary_sensor.front_door_motion")
+    assert state.state == "off"
+
+
 async def test_refused_alarm_host_raises_a_repair(hass, custom_integrations):
     client = FakeClient(hass, "http://192.168.1.100", "admin", "secret")
     client.reject_hosts = True

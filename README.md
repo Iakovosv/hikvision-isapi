@@ -26,8 +26,9 @@ no code was copied into it.
 
 ## Where this stands
 
-Current version **0.6.8** — stills are fetched at the size a card displays, so a dashboard of
-cameras stops going grey, and a failed fetch keeps the last frame instead of blanking the card. Three
+Current version **0.6.9** — stills are fetched at the size a card displays so a dashboard
+stops going grey, a failed fetch keeps the last frame, and a detection sensor that cannot
+receive alerts says `unavailable` instead of reporting a calm nobody measured. Three
 documents answer "what changed, what is left, and on which hardware":
 
 | Question | Document |
