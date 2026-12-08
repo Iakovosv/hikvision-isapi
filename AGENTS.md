@@ -7,7 +7,7 @@ interface. Domain `hikvision_isapi`, folder `custom_components/hikvision_isapi`.
 
 ```bash
 pip install -r requirements.test.txt   # Home Assistant test harness, pytest, ruff
-pytest                                 # 131 tests, no hardware needed
+pytest                                 # 137 tests, no hardware needed
 ruff check . && ruff format --check .  # style and docstrings
 ```
 
@@ -23,6 +23,9 @@ ruff check . && ruff format --check .  # style and docstrings
 - Errors a user can act on become `HomeAssistantError`; everything else is logged with the
   path and the device sub status.
 - No blocking I/O in the event loop.
+- Nothing in this repository names an AI tool or an agent: not the code, not the docs, not the
+  commit author, not the tag tagger, not the release text. Commits are authored as
+  `Iakovos <Iakovosv@users.noreply.github.com>`, which is the owner of the repository.
 - Nothing here writes to disk. No file caches, no state outside Home Assistant's own storage,
   and no `info`-level line per poll or per snapshot — the last still a camera returned is kept
   in memory on the entity for exactly that reason. Home Assistant commonly runs from an SD
@@ -144,7 +147,7 @@ serial numbers, addresses or names that belong to someone. Take a new one at a w
 
 ## Next
 
-`docs/ROADMAP.md` is the list. Open items as of 0.6.7: **PTZ button speed** (a known bug,
+`docs/ROADMAP.md` is the list. Open items as of 0.6.12: **PTZ button speed** (a known bug,
 waiting for the movement test) and **PTZ fallback / position sensor / presets**.
 
 Not planned, dropped by choice: **defocus and audio exception events** and the **ANPR licence
@@ -153,11 +156,15 @@ No issue has asked for it; the note that called it the big ask was written here,
 by anyone. `docs/ROADMAP.md` records the cost and the reason it waits for evidence. Do not put
 it back at the top of the list without a user asking for it.
 
-### What 0.6.6 to 0.6.8 settled
+### What each release since 0.6.6 settled
 
-Issue #4, from a DS-7608NXI-K2 on V4.83.013, drove both releases. That device keeps one
-`httpHosts` entry, and everything below was reproduced on its owner's bench. Each item is
-covered by a test against a stand-in that behaves the same way.
+A record, not a backlog. Every item is covered by a test against a stand-in that behaves the
+same way, and the release it landed in says why it exists.
+
+#### 0.6.6 and 0.6.7 — the alert host
+
+Issue #4, from a DS-7608NXI-K2 on V4.83.013, drove both. That device keeps one `httpHosts`
+entry, and everything below was reproduced on its owner's bench.
 
 - A second entry is refused with `403` **and** `invalidOperation`, not with `200` and a status
   code. `api.py` records that as `IsapiError.refused` and `hub.py` falls back to the entry the
@@ -179,37 +186,75 @@ covered by a test against a stand-in that behaves the same way.
   integration, drop the entry it just wrote and write it again.
 - `DeviceInfo` is not built by hand anywhere. It became a dataclass, and 2027.12 is the release
   where item access and unpacking stop working; the camera entry is a plain mapping.
+
+#### 0.6.8 — stills
+
 - A still image is requested at the size the card displays, with the stream's own resolution as
   the fallback for devices that ignore the parameter, and at most three are in flight per
   device. Home Assistant abandons the request after ten seconds, which is shorter than this
   integration's own timeout, so a slow full-resolution JPEG on a busy dashboard arrives too late
   and the card stays grey.
 - A failed still returns the last image that worked, held in memory on the entity.
+
+#### 0.6.9 — a sensor that cannot hear says so
+
+- Detection sensors are push only: `available` follows `hub.alert_host_registered`. There is no
+  polling fallback because a device has no readable "detecting now" state, so a sensor with
+  nothing to hear is `unavailable`, never `off`. `off` means the device reported the end of an
+  event; it must not also mean that nobody ever spoke.
+
+#### 0.6.10 — the port survives a missing scheme
+
 - The alert address is completed to `http://` when the user typed no scheme, before it is split.
   The split is what carries the port to the device; without it the device posts to port 80 and
   the whole feature looks broken while every sensor quietly reports nothing.
-- The port is part of an alert host entry's identity. An entry with our path and address on
-  another port is ours and stale: rewrite it in place, keeping its id, never add a second one
-  next to a dead address.
+
+#### 0.6.11 — the port is part of the entry
+
+- An entry with our path and address on another port is ours and stale: rewrite it in place,
+  keeping its id, never add a second one next to a dead address. `_is_alert_host()` compares the
+  port; `_is_our_entry()` deliberately does not, because removal has to take out an entry that
+  an older version left on the wrong port.
+
+#### 0.6.12 — what arrived, matched or not
+
 - `hub.last_alert` is written for every entry on every received notification, before the match
   is judged, and it is what diagnostics reports. Keep that ordering: a record written only after
   a successful match cannot distinguish silence from an unread event.
-- Detection sensors are push only and say so: `available` follows `hub.alert_host_registered`.
-  There is no polling fallback because the device has no readable "detecting now" state, so a
-  sensor with nothing to hear must be `unavailable`, never `off`.
 
 ### Still open
 
-- **The bench is the only hardware evidence.** The three alert-host scenarios were confirmed by
-  the reporter on 0.6.6; every other device in `docs/COMPATIBILITY.md` was checked by whoever
-  reported it, not here.
-- **What users still want is unknown.** The reporter was asked, openly, what the integration
-  does not do that he would use. Until an answer arrives, treat any feature list here as a
-  guess rather than a demand.
-- **PTZ button speed**, waiting for the movement test, and the PTZ fallback / position sensor /
-  presets trio.
-- **Grey camera cards.** Reported from one installation on a Raspberry Pi with about ten
-  cameras; 0.6.8 addresses the three likely causes at once (request size, concurrency, the last
-  good frame), so the report has to come back before any of them can be called the cause.
+**Detection sensors never fire on a real installation.** Open as of 0.6.12. A DS-2CD2387G2-LU
+on V5.7.19 registers the alert host correctly — address, path and, since 0.6.11, port 8123 —
+and the motion sensor still reads `clear` after a vehicle passes.
+
+- Settled: the host is written and read back with the right port (0.6.11); the address gets a
+  scheme when one is missing (0.6.10); a sensor with no host is `unavailable` rather than `off`
+  (0.6.9); a POST to `/api/hikvision_isapi/alert` turns the sensor on for `ALERT_CLEAR_SECONDS`,
+  and that path is covered by tests.
+- Unknown: whether the device posts at all, and whether what it posts is recognised. Those two
+  looked identical from outside, which is why 0.6.12 records `last_alert`.
+- Next, in this order: (1) read `last_alert` after something moves in front of the camera — no
+  entry means the device never posted, `matched: false` means the event type is not in
+  `EVENT_KINDS`; (2) POST the sample document from `docs/TROUBLESHOOTING.md` by hand to prove the
+  endpoint; (3) only then go to the device: *Notify Surveillance Center* on the detection, the
+  *Test* button under HTTP listening, and a route from the camera to port 8123.
+- Do not "fix" this by polling a detection state. There is nothing to poll, and a guess that
+  answers `off` hides the problem again — the exact thing 0.6.9 removed.
+
+**The bench is the only hardware evidence.** The three alert-host scenarios were confirmed by
+the reporter on 0.6.6; every other device in `docs/COMPATIBILITY.md` was checked by whoever
+reported it, not here.
+
+**What users still want is unknown.** The reporter was asked, openly, what the integration does
+not do that he would use. Until an answer arrives, treat any feature list here as a guess rather
+than a demand.
+
+**PTZ button speed**, waiting for the movement test, and the PTZ fallback / position sensor /
+presets trio.
+
+**Grey camera cards.** Reported from one installation on a Raspberry Pi with about ten cameras;
+0.6.8 addresses the three likely causes at once (request size, concurrency, the last good
+frame), so the report has to come back before any of them can be called the cause.
 
 Keep the roadmap honest when an item lands: move it out rather than leaving it stale.

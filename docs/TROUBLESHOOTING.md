@@ -109,29 +109,48 @@ Enable motion detection on the device, save, then reload the integration.
 
 This is the most common problem, and it is almost always the callback URL.
 
-0. **Did anything arrive at all?** Download diagnostics and look at `last_alert`. It holds the
-   last notification the endpoint received: time, source, event type, channel, and whether a
-   camera claimed it. Empty means the device never posted; `matched: false` means it posted
-   something no camera recognises — the event type is in the same block.
-1. **Is the URL reachable?** Open
+Work down this list in order. Each step is cheaper than the one after it, and the first four
+answer *where* the notification stops.
+
+1. **Did anything arrive at all?** Download diagnostics and read `last_alert`. It holds the last
+   notification the endpoint received: time, source, event type, channel, state, and whether a
+   camera claimed it. No `last_alert` at all means the device never posted. `matched: false`
+   means something arrived that no camera recognises, and the event type is in the same block —
+   that is what new firmware reporting an event this integration has not seen looks like.
+2. **Is the endpoint reachable?** Open
    `http://<your-home-assistant>:8123/api/hikvision_isapi/alert` from a browser. A `405` or
-   `400` means Home Assistant is there and the endpoint exists. A timeout means the device
-   will not reach it either.
-2. **Is the URL set, with its port?** **Settings → System → Network** → internal URL, or the
-   *Alert URL* option on the integration. Type the whole address,
-   `http://192.168.2.13:8123`: an address with no port makes the device post to port 80, where
-   Home Assistant is not listening. Since 0.6.10 a missing `http://` is added for you and the
-   port is then kept. A `http://homeassistant.local:8123` that the device cannot resolve is a
-   classic.
-3. **Did the device accept it?** The four *Alarm server* diagnostic sensors show what the
-   device was given. If they are empty, the integration did not register; check the log for
-   *refused the alarm server configuration*.
-4. **Is the host slot free?** Devices accept three alarm hosts. When all three are taken the
+   `400` means Home Assistant is there and the endpoint exists. A timeout means the device will
+   not reach it either.
+3. **Is the URL set, with its port?** **Settings → System → Network** → internal URL, or the
+   *Alert URL* option on the integration. Type the whole address, `http://192.168.2.13:8123`:
+   an address with no port makes the device post to port 80, where Home Assistant is not
+   listening. Since 0.6.10 a missing `http://` is added for you and the port is then kept.
+   `http://homeassistant.local:8123` that the device cannot resolve is a classic.
+4. **Did the device keep it, port and all?** The *Alarm server* diagnostic sensors show what the
+   device holds. Port 80 on a Home Assistant that listens on 8123 means the device ignored the
+   port element; since 0.6.11 an entry left on the wrong port is rewritten in place, so this
+   should now only happen on firmware that refuses the element. Empty sensors mean the
+   integration did not register at all; check the log for *refused the alarm server
+   configuration*.
+5. **Is the host slot free?** Devices accept three alarm hosts. When all three are taken the
    last one is replaced, which can remove a host someone else configured. Look under
    *Configuration → Network → Advanced → HTTP listening* on the device.
-5. **Is the permission there?** The account needs *Remote: Notification*.
-6. **Is the device behind a different subnet or VLAN?** Push needs a route from the device to
+6. **Is the permission there?** The account needs *Remote: Notification*.
+7. **Is the device behind a different subnet or VLAN?** Push needs a route from the device to
    Home Assistant, not the other way round.
+
+If nothing arrives, send a notification by hand before blaming the device. From a machine on
+the same network:
+
+```bash
+curl -i -X POST http://<your-home-assistant>:8123/api/hikvision_isapi/alert \
+  -H "Content-Type: application/xml" \
+  --data '<EventNotificationAlert version="2.0" xmlns="http://www.hikvision.com/ver20/XMLSchema"><ipAddress>192.168.1.64</ipAddress><channelID>1</channelID><eventType>VMD</eventType><eventState>active</eventState></EventNotificationAlert>'
+```
+
+A `200` and a motion sensor that turns on for ten seconds means Home Assistant and this
+integration are working, and the device is the one not sending. A `200` with the sensor still
+clear means the alert arrived and matched nothing: `last_alert` will say so.
 
 If push cannot work in your network, the detection switches still work and the bus event
 simply never fires.

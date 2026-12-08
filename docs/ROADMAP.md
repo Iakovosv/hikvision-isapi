@@ -6,6 +6,21 @@ the list when the device turns out not to support it.
 
 ## Next
 
+### See a device's alerts arrive
+
+The alert host is written, read back, and since 0.6.11 corrected when a device keeps it on the
+wrong port. What has not been seen end to end is a device posting to it: on a DS-2CD2387G2-LU
+on V5.7.19 the host is right — address, path and port 8123 — and the detection sensors still
+stay clear.
+
+0.6.12 records the last notification the endpoint received, so the next report answers what the
+last one could not: nothing arrived, or something arrived that no camera recognises. The
+answer decides whether this is a device setting, a route, or an event type missing from
+`EVENT_KINDS`.
+
+Do not add a polling fallback for detection state in the meantime. There is nothing to poll,
+and a guess that answers `off` hides the problem instead of reporting it.
+
 ### Confirm the alert host on firmware with one slot
 
 0.6.6 covers what a DS-7608NXI-K2 on V4.83.013 does: the `403` with `invalidOperation` on a
