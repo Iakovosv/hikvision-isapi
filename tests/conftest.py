@@ -50,6 +50,8 @@ class FakeClient:
         self.username = "admin"
         self.password = "secret"
         self.locked = False
+        self.bytes_requests: list[tuple[str, dict[str, str]]] = []
+        self.fail_next_bytes = 0
         self.reject_hosts = False
         self.forbid_hosts = False
         self.refuse_extra_hosts = False
@@ -94,6 +96,12 @@ class FakeClient:
         return lowered[path.lower()]
 
     async def get_bytes(self, path: str, **params: str) -> bytes:
+        from custom_components.hikvision_isapi.api import IsapiError
+
+        self.bytes_requests.append((path, dict(params)))
+        if self.fail_next_bytes:
+            self.fail_next_bytes -= 1
+            raise IsapiError("device is busy", status=503)
         return b"\xff\xd8\xff\xe0jpeg"
 
     async def put(self, path: str, data: str) -> dict:

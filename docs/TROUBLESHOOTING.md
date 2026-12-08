@@ -148,6 +148,26 @@ cannot write that detection; `notSupport` means this firmware keeps the setting 
 fallback. A device that returns an XML error document instead of a JPEG gives an empty image.
 Check the stream id: on a recorder, camera 2 main stream is `201`, not `2`.
 
+## A card shows a grey image but the camera works when opened
+
+The card asks for a still image, not for the stream. Opening it starts the stream, which is a
+different request — that is why one works and the other does not.
+
+Home Assistant gives the still request ten seconds. A device producing a full-resolution JPEG
+while a dozen other cards ask at the same moment answers some of them too late, and the card
+stays grey until the next poll. Since 0.6.8 the still is requested at the size the card
+displays, at most three at a time per device, and a failed request returns the last image that
+worked instead of nothing.
+
+If a card is still grey:
+
+1. Set the integration's log level to debug and look for `Snapshot for camera.<name> failed` —
+   the reason is in that line.
+2. If it says the device refused with `401`, the account is out of simultaneous sessions:
+   another client (the web UI, an app, another integration) is holding them.
+3. If it says `503` or a timeout, the device is overloaded. Lower the main stream resolution,
+   or give the card the sub stream entity instead.
+
 ## PTZ does nothing
 
 The channel must appear in `GET /ISAPI/PTZCtrl/channels`. If it does, the buttons exist. If a

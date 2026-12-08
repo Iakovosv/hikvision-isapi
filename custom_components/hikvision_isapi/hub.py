@@ -25,6 +25,9 @@ from .xmlutil import ISAPI_NS, as_bool, as_float, as_int, as_list, dig, parse, s
 _LOGGER = logging.getLogger(__name__)
 
 MAX_PARALLEL = 4
+# Snapshots are heavier for the device than a document read, and a dashboard asks for every
+# camera at once. Three at a time keeps the queue short without exhausting its connections.
+SNAPSHOT_CONCURRENCY = 3
 MAX_ALARM_HOSTS = 3
 
 # What a device that refuses an empty alert host list is left with instead: an
@@ -124,6 +127,7 @@ class HikvisionHub:
         """Initialise the hub."""
         self.client = client
         self.rtsp_port = rtsp_port
+        self._snapshot_gate = asyncio.Semaphore(SNAPSHOT_CONCURRENCY)
         self.identity: Identity | None = None
         self.cameras: dict[int, Camera] = {}
         self.device_camera: Camera | None = None
@@ -1167,24 +1171,42 @@ class HikvisionHub:
         """Stop a camera that is moving continuously."""
         await self.async_move_ptz(channel, 0, 0, 0, 0)
 
-    async def async_snapshot(self, stream: Stream) -> bytes:
-        """Fetch a JPEG still image for a stream."""
-        params = {}
+    async def async_snapshot(self, stream: Stream, width: int | None = None, height: int | None = None) -> bytes:
+        """Fetch a JPEG still image for a stream.
+
+        The frontend asks for the size it will display, and a device produces a small JPEG
+        far faster than a full one. Asking for the stream's own resolution on every card is
+        what makes a dashboard with a dozen cameras time out on the slowest of them.
+        """
+        sizes: list[tuple[int, int] | None] = []
+        if width and height:
+            sizes.append((min(width, stream.width or width), min(height, stream.height or height)))
         if stream.width and stream.height:
-            params = {
-                "videoResolutionWidth": str(stream.width),
-                "videoResolutionHeight": str(stream.height),
-            }
+            sizes.append((stream.width, stream.height))
+        if not sizes:
+            sizes.append(None)
 
         paths = (
             f"Streaming/channels/{stream.id}/picture",
             f"ContentMgmt/StreamingProxy/channels/{stream.id}/picture",
         )
-        for path in paths:
-            with suppress(IsapiError):
-                data = await self.client.get_bytes(path, **params)
-                if data and not data.startswith(b"<?xml"):
-                    return data
+        # A device serves a handful of connections; a dashboard asks for every camera at
+        # once, and the requests that lose the race come back empty.
+        async with self._snapshot_gate:
+            for size in sizes:
+                params = (
+                    {
+                        "videoResolutionWidth": str(size[0]),
+                        "videoResolutionHeight": str(size[1]),
+                    }
+                    if size
+                    else {}
+                )
+                for path in paths:
+                    with suppress(IsapiError):
+                        data = await self.client.get_bytes(path, **params)
+                        if data and not data.startswith(b"<?xml"):
+                            return data
         raise IsapiError(f"No snapshot available for stream {stream.id}")
 
     def stream_source(self, stream: Stream) -> str:

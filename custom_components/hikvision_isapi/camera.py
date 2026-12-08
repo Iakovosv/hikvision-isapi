@@ -43,6 +43,7 @@ class CameraView(CameraScoped, Camera):
         Camera.__init__(self)
         CameraScoped.__init__(self, runtime, camera)
         self.stream_info = stream
+        self._last_image: bytes | None = None
         self._attr_unique_id = f"{camera.serial}_{stream.id}"
         if stream.index == 1:
             self._attr_name = None
@@ -61,9 +62,11 @@ class CameraView(CameraScoped, Camera):
         return self.hub.stream_source(self.stream_info)
 
     async def async_camera_image(self, width: int | None = None, height: int | None = None) -> bytes | None:
-        """Return a still image."""
+        """Return a still image, or the last one that worked."""
         try:
-            return await self.hub.async_snapshot(self.stream_info)
+            image = await self.hub.async_snapshot(self.stream_info, width=width, height=height)
         except IsapiError as err:
             _LOGGER.debug("Snapshot for %s failed: %s", self.entity_id, err)
-            return None
+            return self._last_image
+        self._last_image = image
+        return image

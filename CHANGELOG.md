@@ -4,6 +4,21 @@ All notable changes to this integration are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [semantic versioning](https://semver.org/).
 
+## [0.6.8] - 2026-12-06
+
+A card that showed a grey image now shows the last frame the camera gave, and a dashboard full
+of cameras asks for stills a device can deliver.
+
+### Fixed
+
+- **Grey camera cards.** A card requests a still image and Home Assistant gives up after ten
+  seconds. A device asked for a 2688x1520 JPEG while a dozen other cards ask at the same moment
+  answers some of them too late, and the card shows nothing at all. The still is now requested
+  at the size the card displays — falling back to the stream's own resolution when the device
+  ignores it — and no more than three are in flight per device.
+- **A failed still no longer blanks the card.** The last image that worked is returned instead,
+  so a momentary refusal does not turn a working camera grey until the next poll.
+
 ## [0.6.7] - 2026-12-06
 
 The repair now shows its form, a takeover no longer writes the alert entry twice, and the

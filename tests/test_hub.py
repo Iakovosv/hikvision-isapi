@@ -181,6 +181,39 @@ async def test_snapshot(hub):
     assert await hub.async_snapshot(hub.cameras[1].main_stream) == b"\xff\xd8\xff\xe0jpeg"
 
 
+async def test_a_snapshot_asks_for_the_size_the_frontend_wants(hub, fake_client):
+    await hub.async_snapshot(hub.cameras[1].main_stream, width=320, height=180)
+    _, params = fake_client.bytes_requests[-1]
+    assert params == {"videoResolutionWidth": "320", "videoResolutionHeight": "180"}
+
+
+async def test_a_snapshot_falls_back_to_the_stream_size(hub, fake_client):
+    stream = hub.cameras[1].main_stream
+    fake_client.fail_next_bytes = 2
+
+    assert await hub.async_snapshot(stream, width=320, height=180) == b"\xff\xd8\xff\xe0jpeg"
+    _, params = fake_client.bytes_requests[-1]
+    assert params == {
+        "videoResolutionWidth": str(stream.width),
+        "videoResolutionHeight": str(stream.height),
+    }
+
+
+async def test_a_failed_snapshot_keeps_the_last_still(hub, fake_client):
+    from custom_components.hikvision_isapi.camera import CameraView
+    from custom_components.hikvision_isapi.runtime import HikvisionRuntime
+
+    camera = hub.cameras[1]
+    runtime = HikvisionRuntime(hub=hub, coordinator=None, root_device_id="root", entry_id="entry")
+    view = CameraView(runtime, camera, camera.main_stream)
+
+    first = await view.async_camera_image()
+    assert first == b"\xff\xd8\xff\xe0jpeg"
+
+    fake_client.fail_next_bytes = 10
+    assert await view.async_camera_image() == first
+
+
 async def test_resolve_alert(hub):
     from custom_components.hikvision_isapi.models import Alert
 

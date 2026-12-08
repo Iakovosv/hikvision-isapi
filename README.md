@@ -26,9 +26,8 @@ no code was copied into it.
 
 ## Where this stands
 
-Current version **0.6.7** — registration on recorders that keep a single alert host, a repair
-that asks before it takes a slot from another tool, and the fixes that came back from a bench
-report on that firmware. Three
+Current version **0.6.8** — stills are fetched at the size a card displays, so a dashboard of
+cameras stops going grey, and a failed fetch keeps the last frame instead of blanking the card. Three
 documents answer "what changed, what is left, and on which hardware":
 
 | Question | Document |
