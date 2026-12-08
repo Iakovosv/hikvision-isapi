@@ -70,6 +70,40 @@ async def test_alarm_server_registered(hass, entry):
     )
 
 
+async def test_the_last_alert_is_recorded_for_diagnostics(hass, entry, hass_client):
+    client = await hass_client()
+    await client.post(
+        "/api/hikvision_isapi/alert",
+        data=ALERT_DOCUMENT,
+        headers={"Content-Type": "application/xml"},
+    )
+    await hass.async_block_till_done()
+
+    last = entry.runtime_data.hub.last_alert
+    assert last["matched"] is True
+    assert last["event_type"].lower() == "vmd"
+    assert last["channel"] == 1
+    assert last["state"] == "active"
+
+
+async def test_an_alert_that_matches_nothing_is_still_recorded(hass, entry, hass_client):
+    client = await hass_client()
+    await client.post(
+        "/api/hikvision_isapi/alert",
+        data='<EventNotificationAlert version="2.0" '
+        'xmlns="http://www.hikvision.com/ver20/XMLSchema">'
+        "<ipAddress>192.168.1.200</ipAddress><channelID>9</channelID>"
+        "<eventType>somethingUnheardOf</eventType><eventState>active</eventState>"
+        "</EventNotificationAlert>",
+        headers={"Content-Type": "application/xml"},
+    )
+    await hass.async_block_till_done()
+
+    last = entry.runtime_data.hub.last_alert
+    assert last["matched"] is False
+    assert last["event_type"] == "somethingUnheardOf"
+
+
 async def test_alert_turns_the_binary_sensor_on(hass, entry, hass_client):
     client = await hass_client()
     response = await client.post(

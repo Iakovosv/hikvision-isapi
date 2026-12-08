@@ -191,6 +191,9 @@ covered by a test against a stand-in that behaves the same way.
 - The port is part of an alert host entry's identity. An entry with our path and address on
   another port is ours and stale: rewrite it in place, keeping its id, never add a second one
   next to a dead address.
+- `hub.last_alert` is written for every entry on every received notification, before the match
+  is judged, and it is what diagnostics reports. Keep that ordering: a record written only after
+  a successful match cannot distinguish silence from an unread event.
 - Detection sensors are push only and say so: `available` follows `hub.alert_host_registered`.
   There is no polling fallback because the device has no readable "detecting now" state, so a
   sensor with nothing to hear must be `unavailable`, never `off`.

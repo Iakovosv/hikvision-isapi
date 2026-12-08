@@ -109,6 +109,10 @@ Enable motion detection on the device, save, then reload the integration.
 
 This is the most common problem, and it is almost always the callback URL.
 
+0. **Did anything arrive at all?** Download diagnostics and look at `last_alert`. It holds the
+   last notification the endpoint received: time, source, event type, channel, and whether a
+   camera claimed it. Empty means the device never posted; `matched: false` means it posted
+   something no camera recognises — the event type is in the same block.
 1. **Is the URL reachable?** Open
    `http://<your-home-assistant>:8123/api/hikvision_isapi/alert` from a browser. A `405` or
    `400` means Home Assistant is there and the endpoint exists. A timeout means the device

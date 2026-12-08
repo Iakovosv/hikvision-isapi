@@ -4,6 +4,19 @@ All notable changes to this integration are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [semantic versioning](https://semver.org/).
 
+## [0.6.12] - 2026-12-06
+
+Diagnostics now answer the first question about push events: did anything arrive at all.
+
+### Added
+
+- **`last_alert` in diagnostics.** The last notification the endpoint received, with its time,
+  source address, event type, channel and whether any camera claimed it. A device that never
+  posts and a device that posts something unrecognised used to look identical from outside — a
+  sensor that stays `off` — and the difference is now one download away.
+- **A debug line when an alert matches nothing.** It names the event type and the source, which
+  is what a new firmware reporting an unknown event looks like.
+
 ## [0.6.11] - 2026-12-06
 
 A device that kept an old port for the alert host is corrected instead of being left alone.

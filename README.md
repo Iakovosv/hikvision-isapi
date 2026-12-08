@@ -26,10 +26,10 @@ no code was copied into it.
 
 ## Where this stands
 
-Current version **0.6.11** — stills are fetched at the size a card displays so a dashboard
-stops going grey, a detection sensor that cannot receive alerts says `unavailable` instead of
-reporting a calm nobody measured, and an alert host a device kept on the wrong port is rewritten
-instead of being trusted. Three
+Current version **0.6.12** — stills are fetched at the size a card displays so a dashboard
+stops going grey, an alert host a device kept on the wrong port is rewritten instead of being
+trusted, and diagnostics record the last alert that arrived so "nothing happened" can be told
+apart from "nothing arrived". Three
 documents answer "what changed, what is left, and on which hardware":
 
 | Question | Document |

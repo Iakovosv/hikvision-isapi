@@ -151,6 +151,7 @@ class HikvisionHub:
         self.alert_callback: str | None = None
         self.ptz_position_channels: set[int] = set()
         self.alert_host_registered = False
+        self.last_alert: dict[str, Any] | None = None
         # Set when the only slot is held by something that is not ours, so the
         # caller can ask before taking it over.
         self.alert_slot_taken_by: dict[str, str] | None = None

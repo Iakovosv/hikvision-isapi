@@ -13,6 +13,7 @@ from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import async_call_later
+from homeassistant.util import dt as dt_util
 
 from .const import ALERT_CLEAR_SECONDS, ALERT_PATH, CONF_ALARM_SERVER, CONF_ALERT_URL, DOMAIN, EVENT_FIRED
 from .models import Alert
@@ -170,7 +171,23 @@ class AlertView(HomeAssistantView):
         """Fan the alert out to the entries that know this camera."""
         for entry_id, runtime in self.hass.data.get(DOMAIN, {}).items():
             camera, key, port = runtime.hub.resolve_alert(alert)
+            # Recorded before the match is judged, so diagnostics can tell a device that
+            # never posted from one whose alert arrived and matched nothing.
+            runtime.hub.last_alert = {
+                "received": dt_util.utcnow().isoformat(),
+                "source": source,
+                "event_type": alert.event_type,
+                "channel": alert.channel,
+                "state": alert.state,
+                "matched": camera is not None and key is not None,
+            }
             if camera is None or key is None:
+                _LOGGER.debug(
+                    "Alert %s from %s matched no camera on %s",
+                    alert.event_type,
+                    source,
+                    runtime.hub.client.host,
+                )
                 continue
 
             active = alert.state != "inactive"

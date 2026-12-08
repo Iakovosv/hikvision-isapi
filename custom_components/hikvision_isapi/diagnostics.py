@@ -48,6 +48,7 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: ConfigE
             "stream_channels": hub.stream_channels,
         },
         "alarm_host": hub.alarm_host,
+        "last_alert": hub.last_alert,
         "storage": [asdict(volume) for volume in hub.storage],
         "outputs": [asdict(output) for output in hub.outputs],
         "event_states": {f"{channel}_{key}": state for (channel, key), state in hub.event_states.items()},
