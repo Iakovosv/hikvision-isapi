@@ -32,6 +32,12 @@ def alert_callback_url(hass: HomeAssistant, entry: ConfigEntry) -> str | None:
     if not base_url:
         return None
 
+    base_url = base_url.strip()
+    if "://" not in base_url:
+        # Without a scheme there is no host and no port to split, and the device falls back
+        # to port 80, which is where a Home Assistant on 8123 is not listening.
+        base_url = f"http://{base_url}"
+
     callback = base_url.rstrip("/")
     if not callback.endswith(ALERT_PATH):
         callback = f"{callback}{ALERT_PATH}"

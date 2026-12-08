@@ -121,6 +121,27 @@ async def test_missing_url_raises_a_repair(hass, custom_integrations):
     assert issue.translation_key == "no_alert_url"
 
 
+async def test_an_address_without_a_scheme_keeps_its_port(hass, custom_integrations):
+    hass.config.external_url = None
+    hass.config.internal_url = None
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        data={**ENTRY_DATA, CONF_ALERT_URL: "192.168.1.10:8123"},
+        unique_id="DS-7608NXI0120260101",
+        title="Test NVR",
+    )
+    entry.add_to_hass(hass)
+
+    client = FakeClient(hass, "http://192.168.1.100", "admin", "secret")
+    with patch("custom_components.hikvision_isapi.IsapiClient", lambda *args, **kwargs: client):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+
+    document = _host_puts(client)[-1]
+    assert "<ipAddress>192.168.1.10</ipAddress>" in document
+    assert "<portNo>8123</portNo>" in document
+
+
 async def test_a_detection_sensor_says_it_does_not_know_without_alerts(hass, custom_integrations):
     await _setup(hass, base_url=None)
 

@@ -26,9 +26,9 @@ no code was copied into it.
 
 ## Where this stands
 
-Current version **0.6.9** — stills are fetched at the size a card displays so a dashboard
-stops going grey, a failed fetch keeps the last frame, and a detection sensor that cannot
-receive alerts says `unavailable` instead of reporting a calm nobody measured. Three
+Current version **0.6.10** — stills are fetched at the size a card displays so a dashboard
+stops going grey, a detection sensor that cannot receive alerts says `unavailable` instead of
+reporting a calm nobody measured, and an alert address typed without `http://` keeps its port. Three
 documents answer "what changed, what is left, and on which hardware":
 
 | Question | Document |
@@ -155,7 +155,7 @@ appear under it as channels.
 | Verify the TLS certificate | Turn off only for a device with a self-signed certificate |
 | RTSP port | Port for live view, usually 554 |
 | Register Home Assistant as the alert server | Let the integration configure the device so it pushes events. The **Push events** switch on the device does the same later, without opening this form |
-| Alert URL | Optional. The address the device should call. Empty means the Home Assistant internal or external URL |
+| Alert URL | Optional. The full address the device should call, port included: `http://192.168.1.10:8123`. Empty means the Home Assistant internal or external URL |
 
 After the first setup, **Configure** on the integration entry opens the same options: RTSP
 port, alert server, alert URL. The alert server choice also has a switch on the device page,

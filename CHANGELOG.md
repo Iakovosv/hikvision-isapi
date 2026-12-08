@@ -4,6 +4,17 @@ All notable changes to this integration are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [semantic versioning](https://semver.org/).
 
+## [0.6.10] - 2026-12-06
+
+An address typed without `http://` keeps its port, instead of the device quietly posting to port 80.
+
+### Fixed
+
+- **The alert port was lost when the scheme was missing.** An *Alert URL* of `192.168.2.13:8123`
+  has no scheme, so there was no host and no port to split: the device was told only a URL and
+  fell back to port 80, where nothing listens. The scheme is now added when it is missing, and
+  the port travels with it.
+
 ## [0.6.9] - 2026-12-06
 
 A detection sensor that cannot receive anything now says so instead of reporting a calm.

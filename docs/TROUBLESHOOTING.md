@@ -113,9 +113,12 @@ This is the most common problem, and it is almost always the callback URL.
    `http://<your-home-assistant>:8123/api/hikvision_isapi/alert` from a browser. A `405` or
    `400` means Home Assistant is there and the endpoint exists. A timeout means the device
    will not reach it either.
-2. **Is the URL set?** **Settings → System → Network** → internal URL, or the *Alert URL*
-   option on the integration. A `http://homeassistant.local:8123` that the device cannot
-   resolve is a classic.
+2. **Is the URL set, with its port?** **Settings → System → Network** → internal URL, or the
+   *Alert URL* option on the integration. Type the whole address,
+   `http://192.168.2.13:8123`: an address with no port makes the device post to port 80, where
+   Home Assistant is not listening. Since 0.6.10 a missing `http://` is added for you and the
+   port is then kept. A `http://homeassistant.local:8123` that the device cannot resolve is a
+   classic.
 3. **Did the device accept it?** The four *Alarm server* diagnostic sensors show what the
    device was given. If they are empty, the integration did not register; check the log for
    *refused the alarm server configuration*.
