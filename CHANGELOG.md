@@ -4,6 +4,20 @@ All notable changes to this integration are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [semantic versioning](https://semver.org/).
 
+## [0.6.11] - 2026-12-06
+
+A device that kept an old port for the alert host is corrected instead of being left alone.
+
+### Fixed
+
+- **An alert host on the wrong port counted as registered.** The check compared the address and
+  the path but not the port, so a device that had stored port 80 — from an address typed before
+  0.6.10 — was left untouched, and nothing ever reached Home Assistant while every sensor
+  reported a calm. The entry is now recognised as stale and rewritten where it stands, keeping
+  its id and its notification settings, so no extra host slot is spent.
+- **Removal ignores the port.** Unloading takes our entry out even when its port is not the one
+  we serve, which is exactly the state an older version leaves a device in.
+
 ## [0.6.10] - 2026-12-06
 
 An address typed without `http://` keeps its port, instead of the device quietly posting to port 80.

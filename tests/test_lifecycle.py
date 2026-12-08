@@ -39,6 +39,17 @@ ENTRY_DATA = {
 ALERT_URL = "http://192.168.1.10:8123/api/hikvision_isapi/alert"
 ALERT_PATH = "/api/hikvision_isapi/alert"
 
+STALE_HOSTS = (
+    '<HttpHostNotificationList version="2.0" '
+    'xmlns="http://www.hikvision.com/ver20/XMLSchema">'
+    "<HttpHostNotification><id>3</id><url>/api/hikvision_isapi/alert</url>"
+    "<protocolType>HTTP</protocolType><parameterFormatType>XML</parameterFormatType>"
+    "<addressingFormatType>ipaddress</addressingFormatType>"
+    "<ipAddress>192.168.1.10</ipAddress><portNo>80</portNo>"
+    "<httpAuthenticationMethod>none</httpAuthenticationMethod></HttpHostNotification>"
+    "</HttpHostNotificationList>"
+)
+
 EMPTY_HOSTS = (
     '<HttpHostNotificationList version="2.0" '
     'xmlns="http://www.hikvision.com/ver20/XMLSchema"></HttpHostNotificationList>'
@@ -119,6 +130,21 @@ async def test_missing_url_raises_a_repair(hass, custom_integrations):
     assert issue is not None
     assert issue.severity == ir.IssueSeverity.WARNING
     assert issue.translation_key == "no_alert_url"
+
+
+async def test_an_entry_on_the_wrong_port_is_rewritten_in_place(hass, custom_integrations):
+    client = FakeClient(hass, "http://192.168.1.100", "admin", "secret")
+    client.documents["Event/notification/httpHosts"] = STALE_HOSTS
+    entry, _ = await _setup(hass, client=client)
+
+    document = _host_puts(client)[-1]
+    assert "<portNo>8123</portNo>" in document
+    assert "<portNo>80</portNo>" not in document
+    assert document.count("<HttpHostNotification>") == 1
+    assert "<id>3</id>" in document
+
+    diagnostics = await hass.config_entries.async_get_entry(entry.entry_id).runtime_data.hub.async_load_alert_host()
+    assert diagnostics is True
 
 
 async def test_an_address_without_a_scheme_keeps_its_port(hass, custom_integrations):

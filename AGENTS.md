@@ -188,6 +188,9 @@ covered by a test against a stand-in that behaves the same way.
 - The alert address is completed to `http://` when the user typed no scheme, before it is split.
   The split is what carries the port to the device; without it the device posts to port 80 and
   the whole feature looks broken while every sensor quietly reports nothing.
+- The port is part of an alert host entry's identity. An entry with our path and address on
+  another port is ours and stale: rewrite it in place, keeping its id, never add a second one
+  next to a dead address.
 - Detection sensors are push only and say so: `available` follows `hub.alert_host_registered`.
   There is no polling fallback because the device has no readable "detecting now" state, so a
   sensor with nothing to hear must be `unavailable`, never `off`.

@@ -75,15 +75,27 @@ def alarm_host_fields(callback_url: str) -> dict[str, str]:
     }
 
 
-def _is_alert_host(host: dict, callback_url: str, fields: dict[str, str]) -> bool:
-    """Whether a host entry is the one this instance registered."""
-    url = str(host.get("url", "")).rstrip("/")
-    if url == callback_url.rstrip("/"):
-        return True  # written by an older version, which stored the whole URL
-    if url != fields["url"].rstrip("/"):
+def _is_our_entry(host: dict, fields: dict[str, str]) -> bool:
+    """Whether an entry carries this integration's path at this address, whatever its port."""
+    if not _shares_our_path(host, fields):
         return False
     address = str(host.get("ipAddress") or host.get("hostName") or "").lower()
     return address == (fields.get("ipAddress") or fields.get("hostName") or "").lower()
+
+
+def _is_alert_host(host: dict, callback_url: str, fields: dict[str, str]) -> bool:
+    """Whether a host entry is the one this instance registered, port included.
+
+    The port is part of the entry, and a device keeps posting to the one it holds. An
+    entry with our path and address but the wrong port is ours and stale, not registered.
+    """
+    url = str(host.get("url", "")).rstrip("/")
+    if url == callback_url.rstrip("/"):
+        return True  # written by an older version, which stored the whole URL
+    if not _is_our_entry(host, fields):
+        return False
+    port = str(host.get("portNo") or "")
+    return not port or port == fields["portNo"]
 
 
 def _is_placeholder(host: dict) -> bool:
@@ -903,6 +915,20 @@ class HikvisionHub:
                 _LOGGER.debug("Device %s already posts its alerts to %s", self.client.host, callback_url)
                 return True
 
+        stale = self._stale_alert_host(hosts, fields)
+        if stale is not None:
+            position, corrected = stale
+            replaced = [*hosts[:position], corrected, *hosts[position + 1 :]]
+            await self.client.put("Event/notification/httpHosts", self._hosts_document(replaced))
+            self._remember_alarm_host(corrected)
+            self.alert_host_registered = True
+            _LOGGER.debug(
+                "Device %s held this entry on another port; rewritten for %s",
+                self.client.host,
+                callback_url,
+            )
+            return True
+
         kept = hosts[:-1] if len(hosts) >= MAX_ALARM_HOSTS else hosts
         candidate = {
             "id": str(max((as_int(host.get("id")) for host in kept), default=0) + 1),
@@ -936,6 +962,23 @@ class HikvisionHub:
         self._remember_alarm_host(candidate)
         self.alert_host_registered = True
         return True
+
+    @staticmethod
+    def _stale_alert_host(hosts: list[dict], fields: dict[str, str]) -> tuple[int, dict] | None:
+        """Our own entry, still holding a port this instance no longer serves.
+
+        The entry is rewritten where it stands, keeping its id and its notification
+        settings: adding a second one would leave a dead address behind and spend a slot.
+        """
+        for position, host in enumerate(hosts):
+            if not _is_our_entry(host, fields):
+                continue
+            port = str(host.get("portNo") or "")
+            if not port or port == fields["portNo"]:
+                continue
+            base = {key: value for key, value in host.items() if key not in ("ipAddress", "hostName")}
+            return position, {**base, **fields, "id": str(host.get("id") or position + 1)}
+        return None
 
     @staticmethod
     def _replace_alert_host(hosts: list[dict], fields: dict[str, str]) -> list[dict] | None:
@@ -1003,7 +1046,7 @@ class HikvisionHub:
         hosts = [host for host in hosts if isinstance(host, dict)]
         fields = alarm_host_fields(callback_url)
         self.alert_callback = callback_url
-        remaining = [host for host in hosts if not _is_alert_host(host, callback_url, fields)]
+        remaining = [host for host in hosts if not _is_our_entry(host, fields)]
         self.alarm_host = {}
         if len(remaining) == len(hosts):
             _LOGGER.debug("Device %s does not post its alerts to %s", self.client.host, callback_url)
