@@ -138,6 +138,10 @@ document in the same commit; the docs are part of the deliverable, not an aftert
 release tag is cut only when `manifest.json`, `CHANGELOG.md` and the tag agree on the same
 version.
 
+A release is titled `0.6.x — one line of what it does`, never the bare number: the releases page
+is read as a list, and a column of numbers says nothing. The line is the release, not the whole
+changelog — "stills from the stream that fits, and alerts routed by serial", not a paragraph.
+
 ## Screenshots
 
 `docs/screenshots/` holds the images the README shows. They come from a local Home Assistant
