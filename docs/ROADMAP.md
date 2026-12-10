@@ -14,9 +14,14 @@ on V5.7.19 the host is right — address, path and port 8123 — and the detecti
 stay clear.
 
 0.6.12 records the last notification the endpoint received, so the next report answers what the
-last one could not: nothing arrived, or something arrived that no camera recognises. The
-answer decides whether this is a device setting, a route, or an event type missing from
-`EVENT_KINDS`.
+last one could not: nothing arrived, or something arrived that no camera recognises. The answer
+decides whether this is a device setting, a route, or an event type missing from `EVENT_KINDS`.
+
+A second report showed something else: an entry whose device held no host was claiming alerts
+that a neighbour posted, because both devices report channel 1. 0.6.13 routes an alert by the
+serial it carries, so a camera that never registered now says `unavailable` instead of a calm.
+What remains is the registration itself on a DS-2CD2347G3-LIS2UY/SL on V5.8.30, and `alarm_hosts`
+in diagnostics is what says whether the device keeps nothing or holds someone else's entry.
 
 Do not add a polling fallback for detection state in the meantime. There is nothing to poll,
 and a guess that answers `off` hides the problem instead of reporting it.

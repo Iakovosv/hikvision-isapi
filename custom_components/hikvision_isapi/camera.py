@@ -53,6 +53,17 @@ class CameraView(CameraScoped, Camera):
         self._attr_model = camera.model or None
 
     @property
+    def available(self) -> bool:
+        """Whether this integration can serve the camera.
+
+        Home Assistant's Camera marks itself unavailable as soon as its stream worker stops,
+        and that worker is optional: the still image and the stream source both come from
+        here and keep working. A card that shows a still must not go grey because a decoder
+        gave up on a heavy stream.
+        """
+        return True
+
+    @property
     def extra_state_attributes(self) -> dict:
         """Whether this device posts its detections here, read back from the device."""
         return {"push_events": self.hub.alert_host_registered}
@@ -63,8 +74,9 @@ class CameraView(CameraScoped, Camera):
 
     async def async_camera_image(self, width: int | None = None, height: int | None = None) -> bytes | None:
         """Return a still image, or the last one that worked."""
+        stream = self.camera.still_stream(width, height) or self.stream_info
         try:
-            image = await self.hub.async_snapshot(self.stream_info, width=width, height=height)
+            image = await self.hub.async_snapshot(stream, width=width, height=height)
         except IsapiError as err:
             _LOGGER.debug("Snapshot for %s failed: %s", self.entity_id, err)
             return self._last_image

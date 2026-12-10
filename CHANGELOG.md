@@ -4,6 +4,37 @@ All notable changes to this integration are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [semantic versioning](https://semver.org/).
 
+## [0.6.13] - 2026-12-10
+
+A camera that keeps going grey, and a sensor that reports another camera's detections.
+
+### Fixed
+
+- **A camera went unavailable because its stream worker died.** Home Assistant marks a camera
+  unavailable as soon as the worker decoding its stream stops, and the card then shows nothing
+  while the still image and the stream address keep working. The entity now reports what this
+  integration can serve — the still and the stream — instead of inheriting the state of an
+  optional decoder.
+- **A still was pulled from the main stream at full resolution.** On a camera with a four
+  megapixel main stream and a 704x576 sub stream, a dashboard card asked for 480 pixels and the
+  device answered with a still many times that size, on the device and on the board decoding it.
+  The still now comes from the smallest stream that still covers the size the card asked for,
+  and from the main stream only when nothing smaller covers it.
+- **An alert was claimed by every entry that had a camera on its channel.** Two devices on one
+  network both report channel 1, so a single camera entry acted on a neighbour's detections: a
+  motion sensor turned on for a camera that never posted anything. An alert now goes only to the
+  entry whose device serial it names, or, when the serial names nothing we know, to the entry whose
+  address it came from. One that matches neither keeps the old behaviour rather than being
+  dropped, because some firmware sends nothing else.
+
+### Added
+
+- **`alarm_hosts` in diagnostics.** Every host the device reports, not only the one that
+  matched. A registration the device accepts and then forgets is now visible as an empty list,
+  and a slot held by another tool shows its address and path.
+- **`snapshots` in diagnostics.** Per stream: whether the last still worked, how long it took,
+  how large it was, and what size was asked for.
+
 ## [0.6.12] - 2026-12-06
 
 Diagnostics now answer the first question about push events: did anything arrive at all.

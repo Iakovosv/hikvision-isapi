@@ -44,6 +44,7 @@ model numbers, so the table below is about protocol capabilities, not about mark
 | DS-7608NXI | NVR with proxied cameras | Proxy channels with their own serial numbers, PTZ on one channel, storage and relays |
 | DS-7608NXI-K2, V4.83.013 | NVR with proxied cameras, four DS-2CD2047G2 behind it | Keeps a single alert host. A second `httpHosts` entry is refused with `403` and `invalidOperation`, not with `200` and a status code, and the list endpoint says nothing more. An empty list is answered `200` with `statusCode 1` and then ignored: the entry stays. An upsert keyed on the body `id` works on both the list and the per-id endpoint, the device keeps fields the body omits, and it returns the record as written. Document version `1.0` or `2.0` makes no difference. Its parser counts the XML declaration as a tag, so writes that carry one fail with *Tag 9 is invalid (two root tags)*. No `httpHosts` UI in its web or local menu, and no capabilities or test endpoint for the host list. Confirmed on the bench in 0.6.6: registration on a placeholder, push events off and back on, and a live entry of another tool left alone until the repair is confirmed |
 | DS-2CD2146G2-ISU | Standalone IP camera | Single channel, no proxy list |
+| DS-2CD2347G3-LIS2UY/SL, V5.8.30 | Standalone 4 MP ColorVu turret | Answers the alert host write with a success and then reports no host at all on the next read: `alarm_host` stays empty and `alarm_hosts` is an empty list while every other endpoint works. Its main stream is 2688x1520 H.265, which is what made one dashboard card go grey on a Raspberry Pi until stills came from the sub stream. Motion and tamper were set to notify the surveillance center and still posted nothing, which the empty host list explains. Why this firmware forgets the host is open; the diagnostics of 0.6.13 are what answers it |
 | DS-2DE2C400SCG-E, V5.7.25 | PTZ dome IP camera | `momentary` with a speed of 50 and an 800 ms duration turns the head; the channel reports no zoom, so no zoom buttons are created; `PTZCtrl/channels/<ch>/status` answers, but `azimuth` and `elevation` stayed at `0` before and after a two second move, which is why the position sensor is off by default |
 
 ### Reported working, without a protocol lesson
@@ -59,7 +60,6 @@ shape rather than a promise.
 | DS-7608NXI-I2/S | NVR with proxied cameras | 15 |
 | DS-2CD2387G2-LU | 8 MP ColorVu turret | 29 |
 | DS-2CD2347G2H-LISU/SL | 4 MP ColorVu turret | 33 |
-| DS-2CD2347G3-LIS2UY/SL | 4 MP ColorVu turret, later generation | 33 |
 | DS-2CD2343G2-IU | 4 MP AcuSense turret | 16 |
 | DS-2CD2343G2-LI2U | 4 MP AcuSense turret | 16 |
 

@@ -5,9 +5,12 @@ from __future__ import annotations
 import asyncio
 import ipaddress
 import logging
+import time
 from contextlib import suppress
 from typing import Any
 from urllib.parse import quote, urlsplit
+
+from homeassistant.util import dt as dt_util
 
 from .api import IsapiClient, IsapiError
 from .const import (
@@ -148,6 +151,9 @@ class HikvisionHub:
         self.holiday_enabled = False
         self.event_states: dict[tuple[int, str], bool] = {}
         self.alarm_host: dict[str, str] = {}
+        # Everything the device reports, so a registration that does not stick can be seen.
+        self.alarm_hosts: list[dict[str, str]] = []
+        self.snapshot_health: dict[int, dict[str, Any]] = {}
         self.alert_callback: str | None = None
         self.ptz_position_channels: set[int] = set()
         self.alert_host_registered = False
@@ -884,6 +890,15 @@ class HikvisionHub:
             return self.alert_host_registered
 
         hosts = [host for host in as_list(dig(data, "HttpHostNotificationList.HttpHostNotification", []))]
+        self.alarm_hosts = [
+            {
+                "address": str(host.get("ipAddress") or host.get("hostName") or ""),
+                "port_no": str(host.get("portNo") or ""),
+                "path": str(host.get("url") or ""),
+            }
+            for host in hosts
+            if isinstance(host, dict)
+        ]
         fields = alarm_host_fields(self.alert_callback)
         for host in hosts:
             if isinstance(host, dict) and _is_alert_host(host, self.alert_callback, fields):
@@ -1234,6 +1249,7 @@ class HikvisionHub:
             f"Streaming/channels/{stream.id}/picture",
             f"ContentMgmt/StreamingProxy/channels/{stream.id}/picture",
         )
+        started = time.monotonic()
         # A device serves a handful of connections; a dashboard asks for every camera at
         # once, and the requests that lose the race come back empty.
         async with self._snapshot_gate:
@@ -1250,7 +1266,20 @@ class HikvisionHub:
                     with suppress(IsapiError):
                         data = await self.client.get_bytes(path, **params)
                         if data and not data.startswith(b"<?xml"):
+                            self.snapshot_health[stream.id] = {
+                                "ok": True,
+                                "at": dt_util.utcnow().isoformat(),
+                                "ms": round((time.monotonic() - started) * 1000),
+                                "bytes": len(data),
+                                "asked": list(size) if size else None,
+                            }
                             return data
+        self.snapshot_health[stream.id] = {
+            "ok": False,
+            "at": dt_util.utcnow().isoformat(),
+            "ms": round((time.monotonic() - started) * 1000),
+            "asked": list(sizes[0]) if sizes[0] else None,
+        }
         raise IsapiError(f"No snapshot available for stream {stream.id}")
 
     def stream_source(self, stream: Stream) -> str:
@@ -1262,6 +1291,14 @@ class HikvisionHub:
         return f"rtsp://{user}:{password}@{host}:{self.rtsp_port}/Streaming/channels/{stream.id}"
 
     # --------------------------------------------------------------------- alerts
+
+    @property
+    def serials(self) -> set[str]:
+        """Every serial this device answers to: its own and those of its channels."""
+        serials = {camera.serial.lower() for camera in self.cameras.values() if camera.serial}
+        if self.identity and self.identity.serial:
+            serials.add(self.identity.serial.lower())
+        return serials
 
     def resolve_alert(self, alert: Alert) -> tuple[Camera | None, str | None, int]:
         """Find the camera and the detection an incoming alert belongs to.

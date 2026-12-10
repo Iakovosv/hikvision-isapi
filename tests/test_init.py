@@ -242,6 +242,79 @@ async def test_update_snapshot_service(hass, entry, tmp_path):
     assert await entity.async_image() == b"\xff\xd8jpegdata"
 
 
+async def test_diagnostics_show_every_host_the_device_reports(hass, entry):
+    from custom_components.hikvision_isapi.diagnostics import (
+        async_get_config_entry_diagnostics,
+    )
+
+    await entry.runtime_data.hub.async_load_alert_host()
+    diagnostics = await async_get_config_entry_diagnostics(hass, entry)
+
+    assert diagnostics["alarm_hosts"] == [
+        {"address": "192.168.1.2", "port_no": "80", "path": "/old/hook"},
+        {"address": "192.168.1.10", "port_no": "8123", "path": "/api/hikvision_isapi/alert"},
+    ]
+    assert diagnostics["snapshots"] == {}
+
+
+async def test_a_still_comes_from_the_stream_that_covers_the_card(entry):
+    camera = entry.runtime_data.hub.cameras[1]
+
+    assert camera.still_stream(480, 270).id == 102
+    assert camera.still_stream(2688, 1520).id == 101
+    assert camera.still_stream(4000, 3000).id == 101
+    assert camera.still_stream().id == 101
+
+
+async def test_a_camera_stays_available_when_its_stream_worker_dies(entry):
+    from types import SimpleNamespace
+
+    from custom_components.hikvision_isapi.camera import CameraView
+
+    runtime = entry.runtime_data
+    camera = runtime.hub.cameras[1]
+    entity = CameraView(runtime, camera, camera.main_stream)
+    entity.__dict__["stream"] = SimpleNamespace(available=False)
+
+    assert entity.available is True
+
+
+def test_an_alert_is_claimed_only_by_the_entry_that_knows_its_serial():
+    from types import SimpleNamespace
+
+    from custom_components.hikvision_isapi.alerts import AlertView, decode_alert
+
+    alert = decode_alert(ALERT_DOCUMENT)
+    mine = SimpleNamespace(hub=SimpleNamespace(serials={"ds-2cd2146g2-isu20200101"}))
+    other = SimpleNamespace(hub=SimpleNamespace(serials={"ds-7608nxi0120260101"}))
+
+    assert AlertView._owner(alert, {"mine": mine, "other": other}) == "mine"
+    assert AlertView._owner(alert, {"other": other}) is None
+
+
+def test_an_alert_that_names_no_device_falls_back_to_the_address_it_came_from():
+    from types import SimpleNamespace
+
+    from custom_components.hikvision_isapi.alerts import AlertView, decode_alert
+
+    without_serial = ALERT_DOCUMENT.replace(
+        "<Extensions><serialNumber>DS-2CD2146G2-ISU20200101</serialNumber></Extensions>", ""
+    )
+    alert = decode_alert(without_serial)
+    assert alert.serial == ""
+
+    near = SimpleNamespace(
+        hub=SimpleNamespace(serials={"ds-7608nxi0120260101"}, client=SimpleNamespace(host="http://192.168.1.100"))
+    )
+    far = SimpleNamespace(
+        hub=SimpleNamespace(serials={"ds-2cd0000other"}, client=SimpleNamespace(host="http://192.168.1.101"))
+    )
+
+    assert AlertView._owner(alert, {"near": near, "far": far}, "192.168.1.101") == "far"
+    assert AlertView._owner(alert, {"near": near, "far": far}, "192.168.1.200") is None
+    assert AlertView._owner(alert, {"near": near, "far": far}) is None
+
+
 async def test_diagnostics_carry_the_device_level_detections(hass, entry):
     from custom_components.hikvision_isapi.diagnostics import (
         async_get_config_entry_diagnostics,

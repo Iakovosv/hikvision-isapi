@@ -197,13 +197,18 @@ hold a token.
 2. `decode_alert` parses it and returns `None` for anything that is not an
    `EventNotificationAlert`. Malformed bodies are dropped with a debug log, never an
    exception: a device that sends junk must not produce error noise or a 500.
-3. `hub.resolve_alert` finds the camera. The channel id is used first, then the serial
+3. The alert is routed to the entry that owns the device that posted it, by the serial it
+   carries, or by the address the request came from when the serial names nothing known. Two
+   devices on one network both report channel 1, and a single camera entry would otherwise act
+   on a neighbour's detections. An alert that matches neither is offered to every entry, so
+   firmware that sends no serial keeps working.
+4. `hub.resolve_alert` finds the camera. The channel id is used first, then the serial
    number, then the only camera when the device has exactly one.
-4. The state is sent on a dispatcher signal unique per entry, channel and detection. Only
+5. The state is sent on a dispatcher signal unique per entry, channel and detection. Only
    the matching binary sensor listens to it.
-5. The same alert is fired on the bus as `hikvision_isapi_event` with the camera name, the
+6. The same alert is fired on the bus as `hikvision_isapi_event` with the camera name, the
    detection key, the raw device event name, the state and the detection target.
-6. If the alert is active, a timer is armed. If the device never sends the matching
+7. If the alert is active, a timer is armed. If the device never sends the matching
    `inactive`, the timer clears the sensor after ten seconds, so a lost packet cannot leave
    a motion sensor on until Home Assistant restarts.
 

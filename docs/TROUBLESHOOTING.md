@@ -177,21 +177,35 @@ Check the stream id: on a recorder, camera 2 main stream is `201`, not `2`.
 ## A card shows a grey image but the camera works when opened
 
 The card asks for a still image, not for the stream. Opening it starts the stream, which is a
-different request — that is why one works and the other does not.
+different request — that is why one works and the other does not. Two things go wrong, and the
+entity state tells them apart.
 
-Home Assistant gives the still request ten seconds. A device producing a full-resolution JPEG
-while a dozen other cards ask at the same moment answers some of them too late, and the card
-stays grey until the next poll. Since 0.6.8 the still is requested at the size the card
-displays, at most three at a time per device, and a failed request returns the last image that
-worked instead of nothing.
+**The entity says unavailable.** Home Assistant marks a camera unavailable the moment the
+worker decoding its live stream stops, and that worker is optional: the still and the stream
+address come from the integration and keep working. Since 0.6.13 the camera entity no longer
+inherits that state, so a card shows its still instead of going grey. The live view in the
+Home Assistant player may still fail on a heavy stream; the WebRTC card plays the same camera
+directly and does not care.
+
+**The entity is fine and the image is grey.** The still did not arrive in time. Home Assistant
+gives it ten seconds, and a device producing a full-resolution JPEG while a dozen other cards
+ask at the same moment answers some of them too late. Since 0.6.8 the still is requested at the
+size the card displays, at most three at a time per device, and a failed request returns the
+last image that worked. Since 0.6.13 it also comes from the smallest stream that still covers
+that size, so a 480-pixel card on a four megapixel camera no longer pulls four megapixels out
+of the device.
 
 If a card is still grey:
 
-1. Set the integration's log level to debug and look for `Snapshot for camera.<name> failed` —
+1. Download diagnostics and read `snapshots`: the last still per stream, with `ok`, the time it
+   took, its size in bytes, and the size that was asked for. A large `bytes` next to a small
+   `asked` means the device ignored the size parameter, which is what the stream choice in
+   0.6.13 works around.
+2. Set the integration's log level to debug and look for `Snapshot for camera.<name> failed` —
    the reason is in that line.
-2. If it says the device refused with `401`, the account is out of simultaneous sessions:
+3. If it says the device refused with `401`, the account is out of simultaneous sessions:
    another client (the web UI, an app, another integration) is holding them.
-3. If it says `503` or a timeout, the device is overloaded. Lower the main stream resolution,
+4. If it says `503` or a timeout, the device is overloaded. Lower the main stream resolution,
    or give the card the sub stream entity instead.
 
 ## PTZ does nothing

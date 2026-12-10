@@ -26,10 +26,11 @@ no code was copied into it.
 
 ## Where this stands
 
-Current version **0.6.12** — stills are fetched at the size a card displays so a dashboard
-stops going grey, an alert host a device kept on the wrong port is rewritten instead of being
-trusted, and diagnostics record the last alert that arrived so "nothing happened" can be told
-apart from "nothing arrived". Three
+Current version **0.6.13** — a camera no longer goes unavailable because the worker decoding
+its live stream stopped, stills come from the smallest stream that covers the size a card asks
+for, and an alert is routed by the serial it carries so a camera cannot report a neighbour's
+detections. Diagnostics record the last alert that arrived and every alert host the device
+holds, so "nothing happened" can be told apart from "nothing arrived". Three
 documents answer "what changed, what is left, and on which hardware":
 
 | Question | Document |

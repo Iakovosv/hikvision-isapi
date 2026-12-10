@@ -32,6 +32,19 @@ recorder, camera 2 stream 1 is `201`.
 If the device refuses the snapshot endpoint the entity still plays video; the snapshot is
 logged at debug level only.
 
+The entity is available as long as the integration can serve it: a still from the device and a
+stream address. Home Assistant's own camera class marks a camera unavailable the moment the
+worker decoding its live stream stops, which is a separate and optional piece of machinery, so
+this integration does not inherit that state — a card keeps showing the still while the live
+view may need the WebRTC card instead.
+
+A still is requested from the smallest stream that still covers the size the card asked for.
+A four megapixel main stream answering a 480 pixel card costs the device and the board that
+decodes it four times the work for no visible gain, and on a small board that is the
+difference between a card that fills and one that stays grey. The main stream is used when
+nothing smaller covers the requested size, and the snapshot entity always asks the main
+stream because it has no size to work from.
+
 ## Image
 
 One snapshot entity per camera that has a stream.

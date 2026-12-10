@@ -88,6 +88,24 @@ class Camera:
         """Secondary stream, when the device exposes one."""
         return self.streams.get(2)
 
+    def still_stream(self, width: int | None = None, height: int | None = None) -> Stream | None:
+        """The smallest stream that still covers the size a card will show.
+
+        A still from a four megapixel main stream carries many times the pixels of a
+        dashboard card, and on a small board that is the difference between a card that fills
+        and one that stays grey. With no size asked for, the largest stream is the right one.
+        """
+        candidates = [stream for stream in self.streams.values() if stream.enabled] or list(self.streams.values())
+        if not candidates:
+            return None
+        largest = max(candidates, key=lambda stream: (stream.width or 0) * (stream.height or 0))
+        if not width or not height:
+            return largest
+        covering = [stream for stream in candidates if (stream.width or 0) >= width and (stream.height or 0) >= height]
+        if not covering:
+            return largest
+        return min(covering, key=lambda stream: (stream.width or 0) * (stream.height or 0))
+
 
 @dataclass(slots=True)
 class StorageVolume:

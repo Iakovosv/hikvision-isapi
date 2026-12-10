@@ -22,6 +22,14 @@ from .xmlutil import as_int, dig, load
 _LOGGER = logging.getLogger(__name__)
 
 
+def _host_address(host: str | None) -> str:
+    """The bare address of a device, without scheme, port or path."""
+    if not host:
+        return ""
+    parts = urlsplit(host if "//" in host else f"//{host}")
+    return parts.hostname or ""
+
+
 def alert_url_from_options(entry: ConfigEntry) -> str | None:
     """The address the user typed, which overrides anything Home Assistant guesses."""
     return entry.options.get(CONF_ALERT_URL) or entry.data.get(CONF_ALERT_URL) or None
@@ -166,10 +174,36 @@ class AlertView(HomeAssistantView):
         self._dispatch(alert, request.remote)
         return web.Response(status=200)
 
+    @staticmethod
+    def _owner(alert: Alert, entries: dict[str, Any], source: str | None = None) -> str | None:
+        """The entry whose device posted this alert, when the alert names a device we know.
+
+        Matching by channel alone lights up the wrong camera: two devices on one network both
+        report channel 1, and a single camera entry will claim anything. The serial the alert
+        carries decides, and the address it came from decides when the serial names nothing we
+        know — the peer of the request is the device that posted. An alert that matches neither
+        keeps the old behaviour rather than being dropped, because some firmware sends nothing
+        else.
+        """
+        serial = (alert.serial or "").strip().lower()
+        if serial:
+            for entry_id, runtime in entries.items():
+                if serial in runtime.hub.serials:
+                    return entry_id
+        if source:
+            for entry_id, runtime in entries.items():
+                if _host_address(runtime.hub.client.host) == source:
+                    return entry_id
+        return None
+
     @callback
     def _dispatch(self, alert: Alert, source: str | None) -> None:
-        """Fan the alert out to the entries that know this camera."""
-        for entry_id, runtime in self.hass.data.get(DOMAIN, {}).items():
+        """Fan the alert out to the entry that owns the device that posted it."""
+        entries = self.hass.data.get(DOMAIN, {})
+        owner = self._owner(alert, entries, source)
+        for entry_id, runtime in entries.items():
+            if owner is not None and entry_id != owner:
+                continue
             camera, key, port = runtime.hub.resolve_alert(alert)
             # Recorded before the match is judged, so diagnostics can tell a device that
             # never posted from one whose alert arrived and matched nothing.

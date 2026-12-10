@@ -7,7 +7,7 @@ interface. Domain `hikvision_isapi`, folder `custom_components/hikvision_isapi`.
 
 ```bash
 pip install -r requirements.test.txt   # Home Assistant test harness, pytest, ruff
-pytest                                 # 137 tests, no hardware needed
+pytest                                 # 142 tests, no hardware needed
 ruff check . && ruff format --check .  # style and docstrings
 ```
 
@@ -216,6 +216,26 @@ entry, and everything below was reproduced on its owner's bench.
   port; `_is_our_entry()` deliberately does not, because removal has to take out an entry that
   an older version left on the wrong port.
 
+#### 0.6.13 — the grey card, and an alert that belongs to someone else
+
+- A camera entity does not inherit the state of Home Assistant's stream worker. `Camera.available`
+  goes false the moment the worker decoding the live stream stops, and that worker is optional:
+  the still and the stream address come from this integration. A card that shows a still went
+  grey with the entity, while opening it started a new worker and played.
+- A still comes from `Camera.still_stream()`, the smallest stream that still covers the size the
+  card asked for. A four megapixel main stream answering a 480 pixel card is four megapixels of
+  work for the device and for the board that decodes it, and on a small board that is the
+  difference between a card that fills and one that stays grey.
+- An alert goes only to the entry whose device serial it names. Two devices on one network both
+  report channel 1, and a single camera entry will claim anything on its channel: a motion sensor
+  turned on for a camera that never posted, while its own alert host was never registered. The
+  serial decides; the peer address of the request decides when the serial names nothing we know,
+  because that peer is the device that posted. An alert that matches neither keeps the old channel
+  behaviour rather than being dropped, because some firmware sends no serial at all.
+- Diagnostics grew `alarm_hosts`, every host the device reports, and `snapshots`, the last still
+  per stream with its outcome, duration, size and the size that was asked for. A registration the
+  device accepts and then forgets used to look identical to one that never happened.
+
 #### 0.6.12 — what arrived, matched or not
 
 - `hub.last_alert` is written for every entry on every received notification, before the match
@@ -224,9 +244,17 @@ entry, and everything below was reproduced on its owner's bench.
 
 ### Still open
 
-**Detection sensors never fire on a real installation.** Open as of 0.6.12. A DS-2CD2387G2-LU
-on V5.7.19 registers the alert host correctly — address, path and, since 0.6.11, port 8123 —
-and the motion sensor still reads `clear` after a vehicle passes.
+**Detection sensors never fire on a real installation.** Open as of 0.6.13. Two installations
+report it, and they are not the same problem.
+
+- A DS-2CD2387G2-LU on V5.7.19 registers the alert host correctly — address, path and, since
+  0.6.11, port 8123 — and the motion sensor still reads `clear` after a vehicle passes.
+- A DS-2CD2347G3-LIS2UY/SL on V5.8.30 reports no alert host at all (`alarm_host` empty), and its
+  `last_alert` named a notification from a *different address* that a neighbour's camera posted:
+  the entry claimed it because both devices report channel 1. 0.6.13 stops that, so the entry now
+  reports `unavailable` instead of a calm it never measured. Why this device forgets the host is
+  the open question, and `alarm_hosts` in the next diagnostics answers it: an empty list means the
+  device keeps nothing, a list without our entry means it holds someone else's.
 
 - Settled: the host is written and read back with the right port (0.6.11); the address gets a
   scheme when one is missing (0.6.10); a sensor with no host is `unavailable` rather than `off`
@@ -234,11 +262,13 @@ and the motion sensor still reads `clear` after a vehicle passes.
   and that path is covered by tests.
 - Unknown: whether the device posts at all, and whether what it posts is recognised. Those two
   looked identical from outside, which is why 0.6.12 records `last_alert`.
-- Next, in this order: (1) read `last_alert` after something moves in front of the camera — no
-  entry means the device never posted, `matched: false` means the event type is not in
-  `EVENT_KINDS`; (2) POST the sample document from `docs/TROUBLESHOOTING.md` by hand to prove the
-  endpoint; (3) only then go to the device: *Notify Surveillance Center* on the detection, the
-  *Test* button under HTTP listening, and a route from the camera to port 8123.
+- Next, in this order: (1) read `alarm_hosts` — empty means the device kept nothing, and a list
+  without our entry means a slot is held by something else; (2) read `last_alert` after something
+  moves in front of the camera — no entry means the device never posted, `matched: false` means
+  the event type is not in `EVENT_KINDS`; (3) POST the sample document from
+  `docs/TROUBLESHOOTING.md` by hand to prove the endpoint; (4) only then go to the device: *Notify
+  Surveillance Center* on the detection, the *Test* button under HTTP listening, and a route from
+  the camera to port 8123.
 - Do not "fix" this by polling a detection state. There is nothing to poll, and a guess that
   answers `off` hides the problem again — the exact thing 0.6.9 removed.
 
