@@ -95,6 +95,17 @@ Three things are still open:
 
 ## Later
 
+### An empty channel, and the warning it costs
+
+A DVR with more channels than cameras answers `notSupport` for the streams of a channel with
+nothing on it. Keeping the entity is right; warning about it on every restart is noise, and on
+an Embedded Net DVR with two cameras it costs 6.7 s of setup, because each empty channel is
+asked three times.
+
+Not worth a release on its own. When something else is being cut: ask once, stop at
+`notSupport`, log that case at debug, and keep `warning` for a timeout or a `403` — there the
+channel exists and the device refuses to describe it. The entities do not change.
+
 ### Recording state per channel
 
 `ContentMgmt/record/status` reports whether a channel is recording. As a binary sensor it

@@ -298,6 +298,19 @@ report it, and they are not the same problem.
 - Do not "fix" this by polling a detection state. There is nothing to poll, and a guess that
   answers `off` hides the problem again — the exact thing 0.6.9 removed.
 
+**An empty channel warns on every restart.** Left as it is on 0.6.14, by decision. The
+Embedded Net DVR lists four channels and carries cameras on two; for channels 3 and 4 neither
+`Streaming/channels` nor `Streaming/channels/301` to `03` describes a stream, so the fallback
+keeps the entities and warns — two warnings and about 6.7 s of setup on every restart. The
+owner confirmed those channels hold no camera, so the warning is noise rather than a defect,
+and the entities are right to exist.
+
+When a release carries something else, and only then: probe once and stop at `notSupport`,
+which is where the 6.7 s goes; log that case at debug; keep `warning` for a timeout or a `403`,
+where the channel exists and the device refuses to describe it. Entities stay as they are
+either way. Do not cut a release for this alone, and do not hide the entity to silence a log
+line — a firmware that stays quiet would lose a camera.
+
 **The bench is the only hardware evidence.** The three alert-host scenarios were confirmed by
 the reporter on 0.6.6; every other device in `docs/COMPATIBILITY.md` was checked by whoever
 reported it, not here.
