@@ -208,6 +208,26 @@ If a card is still grey:
 4. If it says `503` or a timeout, the device is overloaded. Lower the main stream resolution,
    or give the card the sub stream entity instead.
 
+## Every entity of one device is unavailable, and the log repeats an error
+
+The poll failed, so everything the coordinator feeds reports `unavailable` at once and the
+camera card has no still to show. The RTSP stream still plays, because it never goes through
+this path. One device can fail while the rest of the installation is fine, and the log is
+shared: the error shows on every device page, but the first line names the device it belongs
+to.
+
+Read the first line of the error. Since 0.6.14 an expected failure is one warning per poll and
+the traceback is at debug level, so a repeating traceback is itself the sign of a version
+older than that.
+
+- `UnicodeEncodeError ... surrogates not allowed` — a device whose Digest realm is not UTF-8.
+  Before 0.6.14 the header could not be built at all. Update; nothing on the device changes.
+- `Cannot reach <host>` — the device is off the network, or the account is out of sessions.
+- `Device rejected the credentials` — the password changed, or the account is locked.
+
+Reloading the entry brings the entities back until the next poll fails, which is why this
+looks like a stuck integration rather than a device that answers nothing.
+
 ## PTZ does nothing
 
 The channel must appear in `GET /ISAPI/PTZCtrl/channels`. If it does, the buttons exist. If a

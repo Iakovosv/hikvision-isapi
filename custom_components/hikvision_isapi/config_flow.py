@@ -173,21 +173,18 @@ class IsapiConfigFlow(ConfigFlow, domain=DOMAIN):
             data[CONF_PASSWORD],
             verify_ssl=data.get(CONF_VERIFY_SSL, True),
         )
-        try:
-            info = dig(await client.probe(), "DeviceInfo", {})
-            if not isinstance(info, dict) or not dig(info, "serialNumber"):
-                raise IsapiError("Device did not report a serial number")
-            return Identity(
-                serial=str(dig(info, "serialNumber")),
-                name=str(dig(info, "deviceName") or "Hikvision"),
-                model=str(dig(info, "model", "")),
-                firmware=str(dig(info, "firmwareVersion", "")),
-                mac=str(dig(info, "macAddress", "")).upper(),
-                device_type=str(dig(info, "deviceType", "")),
-                is_recorder=False,
-            )
-        finally:
-            await client.close()
+        info = dig(await client.probe(), "DeviceInfo", {})
+        if not isinstance(info, dict) or not dig(info, "serialNumber"):
+            raise IsapiError("Device did not report a serial number")
+        return Identity(
+            serial=str(dig(info, "serialNumber")),
+            name=str(dig(info, "deviceName") or "Hikvision"),
+            model=str(dig(info, "model", "")),
+            firmware=str(dig(info, "firmwareVersion", "")),
+            mac=str(dig(info, "macAddress", "")).upper(),
+            device_type=str(dig(info, "deviceType", "")),
+            is_recorder=False,
+        )
 
     @staticmethod
     @callback

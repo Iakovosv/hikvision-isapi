@@ -26,11 +26,12 @@ no code was copied into it.
 
 ## Where this stands
 
-Current version **0.6.13** — a camera no longer goes unavailable because the worker decoding
-its live stream stopped, stills come from the smallest stream that covers the size a card asks
-for, and an alert is routed by the serial it carries so a camera cannot report a neighbour's
-detections. Diagnostics record the last alert that arrived and every alert host the device
-holds, so "nothing happened" can be told apart from "nothing arrived". Three
+Current version **0.6.14** — a device whose Digest realm is not UTF-8 no longer takes every
+entity down with it, a camera no longer goes unavailable because the worker decoding its live
+stream stopped, stills come from the smallest stream that covers the size a card asks for, and
+an alert is routed by the serial it carries so a camera cannot report a neighbour's detections.
+Diagnostics record the last alert that arrived and every alert host the device holds, so
+"nothing happened" can be told apart from "nothing arrived". Three
 documents answer "what changed, what is left, and on which hardware":
 
 | Question | Document |

@@ -60,10 +60,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: HikvisionConfigEntry) ->
     try:
         await hub.async_setup()
     except IsapiAuthError as err:
-        await client.close()
         raise ConfigEntryAuthFailed(str(err)) from err
     except IsapiError as err:
-        await client.close()
         raise ConfigEntryNotReady(str(err)) from err
 
     coordinator = HikvisionCoordinator(hass, entry, hub)
@@ -102,7 +100,6 @@ async def async_unload_entry(hass: HomeAssistant, entry: HikvisionConfigEntry) -
 
     hass.data.get(DOMAIN, {}).pop(entry.entry_id, None)
     async_clear_alarm_issues(hass, entry.entry_id)
-    await hub.client.close()
 
     if not hass.data.get(DOMAIN):
         async_unregister_services(hass)

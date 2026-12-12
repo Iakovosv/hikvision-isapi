@@ -3,12 +3,16 @@
 from __future__ import annotations
 
 import logging
+import secrets
 from http import HTTPStatus
 
 import aiohttp
+from aiohttp import hdrs
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.aiohttp_client import async_create_clientsession, async_get_clientsession
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from yarl import URL
 
+from . import digest
 from .const import DEFAULT_TIMEOUT
 from .xmlutil import as_int, load
 
@@ -112,7 +116,9 @@ class IsapiClient:
         self._timeout = timeout
         self._mode: str | None = None
         self._session = async_get_clientsession(hass, verify_ssl=verify_ssl)
-        self._digest_session: aiohttp.ClientSession | None = None
+        self._challenge: dict[str, str] = {}
+        self._nonce_count = 0
+        self._cnonce = secrets.token_hex(8)
         self.locked = False
 
     @property
@@ -136,36 +142,6 @@ class IsapiClient:
         """Build an absolute ISAPI URL."""
         return f"{self.host}/ISAPI/{path.lstrip('/')}"
 
-    async def close(self) -> None:
-        """Release the dedicated session, if one was created.
-
-        detach() retires the session without touching the connector, which Home
-        Assistant owns and shares between integrations.
-        """
-        if self._digest_session is not None:
-            self._digest_session.detach()
-            self._digest_session = None
-
-    async def _digest(self) -> aiohttp.ClientSession:
-        if self._digest_session is not None:
-            return self._digest_session
-
-        middleware = getattr(aiohttp, "DigestAuthMiddleware", None)
-        # auto_cleanup=False keeps Home Assistant from also closing the session:
-        # this client owns it and closes it in close().
-        if middleware is not None:
-            self._digest_session = async_create_clientsession(
-                self.hass,
-                verify_ssl=self._verify_ssl,
-                auto_cleanup=False,
-                middlewares=[middleware(login=self._username, password=self._password)],
-            )
-        else:  # pragma: no cover - only for aiohttp releases without the middleware
-            self._digest_session = async_create_clientsession(
-                self.hass, verify_ssl=self._verify_ssl, auto_cleanup=False
-            )
-        return self._digest_session
-
     async def _send(
         self,
         method: str,
@@ -173,32 +149,42 @@ class IsapiClient:
         *,
         data: str | None = None,
         params: dict | None = None,
-        digest: bool = False,
-    ) -> tuple[int, bytes]:
+        challenge: dict[str, str] | None = None,
+    ) -> tuple[int, bytes, str]:
+        """One request, answering with status, body and the auth challenge it carried."""
         timeout = aiohttp.ClientTimeout(total=self._timeout)
         headers = {"Accept": CONTENT_TYPE_XML}
         if data is not None:
             headers["Content-Type"] = CONTENT_TYPE_XML
+        auth = None
+        if challenge is None:
+            auth = aiohttp.BasicAuth(self._username, self._password)
+        else:
+            self._nonce_count += 1
+            headers[hdrs.AUTHORIZATION] = digest.authorization(
+                method=method,
+                target=(URL(url).with_query(params) if params else URL(url)).raw_path_qs,
+                challenge=challenge,
+                username=self._username,
+                password=self._password,
+                nonce_count=self._nonce_count,
+                cnonce=self._cnonce,
+            )
 
         try:
-            if digest:
-                session = await self._digest()
-                auth = (
-                    None
-                    if getattr(aiohttp, "DigestAuthMiddleware", None)
-                    else aiohttp.DigestAuth(self._username, self._password)
-                )
-            else:
-                session = self._session
-                auth = aiohttp.BasicAuth(self._username, self._password)
-
-            async with session.request(
+            async with self._session.request(
                 method, url, data=data, params=params, headers=headers, auth=auth, timeout=timeout
             ) as response:
                 body = await response.read()
-                return response.status, body
+                return response.status, body, response.headers.get(hdrs.WWW_AUTHENTICATE, "")
         except (TimeoutError, aiohttp.ClientError, OSError) as err:
             raise IsapiConnectionError(f"Cannot reach {self.host}: {err}") from err
+        except Exception as err:  # noqa: BLE001 - the transport must not leak
+            # Anything else still belongs to this device alone. Letting it escape
+            # turns one broken device into a traceback on every poll, and the
+            # coordinator cannot tell an expected failure from a crash.
+            _LOGGER.debug("Unexpected failure talking to %s", self.host, exc_info=True)
+            raise IsapiError(f"Cannot talk to {self.host}: {err}") from err
 
     async def _dispatch(
         self,
@@ -208,16 +194,25 @@ class IsapiClient:
         data: str | None = None,
         params: dict | None = None,
     ) -> bytes:
-        digest = self._mode == "digest"
-        status, body = await self._send(method, url, data=data, params=params, digest=digest)
+        challenge = self._challenge if self._mode == "digest" else None
+        status, body, header = await self._send(method, url, data=data, params=params, challenge=challenge)
 
         # A 401 carrying a ResponseStatus document is the device rejecting the
         # credentials, not asking for Digest, so there is nothing to negotiate.
-        challenged = status == HTTPStatus.UNAUTHORIZED and not _sub_status(body.decode("utf-8", "replace"))
-        if challenged and self._mode is None:
-            status, body = await self._send(method, url, data=data, params=params, digest=True)
-            if status < HTTPStatus.BAD_REQUEST:
-                self._mode = "digest"
+        # A 401 with a challenge is a first login or a nonce that has gone
+        # stale, and either way the answer is one retry with the new challenge.
+        if status == HTTPStatus.UNAUTHORIZED and not _sub_status(body.decode("utf-8", "replace")):
+            fresh = digest.parse_challenge(header)
+            if fresh:
+                # Parallel reads meet the same challenge at the same moment. Only
+                # the first of them may reset the count, or two requests would
+                # carry the same nonce count and one of them would look replayed.
+                if fresh != self._challenge:
+                    self._challenge = fresh
+                    self._nonce_count = 0
+                status, body, _ = await self._send(method, url, data=data, params=params, challenge=fresh)
+                if status < HTTPStatus.BAD_REQUEST:
+                    self._mode = "digest"
 
         if status >= HTTPStatus.BAD_REQUEST:
             self._raise_for_status(status, body, url)

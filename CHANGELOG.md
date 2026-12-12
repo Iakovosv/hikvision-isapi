@@ -4,6 +4,35 @@ All notable changes to this integration are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [semantic versioning](https://semver.org/).
 
+## [0.6.14] - 2026-12-12
+
+A device that sends a Digest realm which is not UTF-8 no longer takes every entity down with it.
+
+### Fixed
+
+- **Every request to one device failed before it was sent.** aiohttp's Digest middleware
+  encodes the challenge realm as strict UTF-8. Firmware that sends a realm carrying a byte
+  which is not valid UTF-8 gave it a string with a lone surrogate, and it raised
+  `UnicodeEncodeError` while building the `Authorization` header — so the device answered
+  nothing at all, the poll failed every time, every entity went `unavailable`, the camera card
+  had no still to show, and only the RTSP stream kept working. The header is now built here,
+  from the bytes the device actually sent, which is also what the device hashes. Nothing needs
+  changing on the device: this firmware was always going to be a problem for any client that
+  trusted aiohttp to build the header.
+
+- **An unexpected failure in the transport is now an error the coordinator understands.** A
+  `UnicodeEncodeError` is not an `IsapiError`, so it escaped the coordinator's mapping and
+  produced a full traceback on every poll — 2,592 of them in one evening on one installation.
+  Anything the transport does not recognise is now logged at debug level with the traceback
+  and raised as `IsapiError`, which becomes one `UpdateFailed` warning per poll while the
+  entities are unavailable.
+
+### Changed
+
+- **The Digest session is gone.** The middleware needed a second session of its own; with the
+  header built directly there is one session, the one Home Assistant already shares, and
+  `IsapiClient.close()` no longer exists because there is nothing left to close.
+
 ## [0.6.13] - 2026-12-10
 
 A camera that keeps going grey, and a sensor that reports another camera's detections.

@@ -7,7 +7,7 @@ interface. Domain `hikvision_isapi`, folder `custom_components/hikvision_isapi`.
 
 ```bash
 pip install -r requirements.test.txt   # Home Assistant test harness, pytest, ruff
-pytest                                 # 142 tests, no hardware needed
+pytest                                 # 146 tests, no hardware needed
 ruff check . && ruff format --check .  # style and docstrings
 ```
 
@@ -49,6 +49,8 @@ attributes alone. `asyncio_mode = "auto"` is set, so async tests need no decorat
 - `DeviceInfo` moved modules and `via_device` became `via_device_id`; `device.py` inspects the
   signature instead of pinning one spelling.
 - The alert endpoint is unauthenticated by necessity; it must never raise on a bad body.
+- Do not hand the Digest challenge to aiohttp: its middleware encodes the realm as strict
+  UTF-8 and firmware exists that sends one which is not. `digest.py` builds the header.
 - Entity names are translation keys, not strings: a platform sets `_attr_translation_key` and
   the name lives in `strings.json`. Adding a key means adding it to `strings.json`,
   `translations/en.json` and `translations/el.json`; hassfest compares the three.
@@ -219,6 +221,26 @@ entry, and everything below was reproduced on its owner's bench.
   keeping its id, never add a second one next to a dead address. `_is_alert_host()` compares the
   port; `_is_our_entry()` deliberately does not, because removal has to take out an entry that
   an older version left on the wrong port.
+
+#### 0.6.14 — a realm that is not UTF-8
+
+- The Digest header is built in `digest.py`, not by aiohttp. `DigestAuthMiddleware` encodes the
+  challenge realm as strict UTF-8; firmware that sends a realm with a byte which is not valid
+  UTF-8 (0xB7 on a DS-2CD2347G3-LIS2UY/SL and on a second device in the same installation)
+  makes a header decode into a lone surrogate, and the middleware raises `UnicodeEncodeError`
+  while building `Authorization` — before the request leaves. Nothing answers, the poll fails,
+  every coordinator entity goes unavailable and the card has no still, while RTSP plays.
+- The response is hashed from the bytes the device sent (`str.encode("utf-8", "surrogateescape")`
+  recovers them), because the device hashes its own realm bytes. Only the echo of the realm is
+  made printable; no server checks it.
+- The header carries the request target exactly as it goes on the wire (`URL(url).with_query(
+  params).raw_path_qs`), because a still asked for at a size hashes differently from the same
+  path without one.
+- The transport catches everything and raises `IsapiError`: a `UnicodeEncodeError` is not an
+  `IsapiError`, so it escaped the coordinator's mapping and produced 2,592 tracebacks in one
+  evening. The traceback is at debug level now, and the coordinator logs one warning per poll.
+- `IsapiClient.close()` is gone, with the second session it existed for. There is one session,
+  the one Home Assistant shares.
 
 #### 0.6.13 — the grey card, and an alert that belongs to someone else
 

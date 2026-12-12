@@ -7,6 +7,7 @@ error mapping and the binary snapshot path.
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import hashlib
 import re
@@ -317,17 +318,86 @@ async def test_request_accepts_a_full_url(hass, basic_server):
     assert "DS-7608NXI0120260101" in text
 
 
-async def test_close_releases_the_digest_session(hass, digest_server):
-    """The client owns the Digest session and closes it exactly once."""
-    client = _client(hass, digest_server)
-    await client.get("System/deviceInfo")
-    session = client._digest_session
+# Firmware that sends a realm which is not UTF-8. 0xB7 alone is not a valid
+# UTF-8 sequence, so the header arrives carrying a lone surrogate.
+_NON_UTF8_REALM = b"\xb7IP Camera"
+_NONCE = b"dcd98b7102dd2f0e"
+_NON_UTF8_CHALLENGE = b'Digest qop="auth", realm="' + _NON_UTF8_REALM + b'", nonce="' + _NONCE + b'", stale="FALSE"'
 
-    await client.close()
 
-    assert session is not None
-    assert session.closed
-    assert client._digest_session is None
+def _non_utf8_expected(method: bytes, params: dict[str, bytes]) -> bytes:
+    """What the device expects, hashed from the bytes it actually sent."""
+
+    def md5(*parts: bytes) -> bytes:
+        return hashlib.md5(b":".join(parts)).hexdigest().encode()
+
+    ha1 = md5(USERNAME.encode(), _NON_UTF8_REALM, PASSWORD.encode())
+    ha2 = md5(method, params["uri"])
+    return md5(ha1, _NONCE, params["nc"], params["cnonce"], b"auth", ha2)
+
+
+async def _non_utf8_device(seen: list[tuple[str, str]]):
+    """A raw server, because aiohttp cannot put a non UTF-8 realm on the wire."""
+
+    async def handle(reader, writer):
+        raw = await reader.readuntil(b"\r\n\r\n")
+        lines = raw.decode("latin-1").split("\r\n")
+        method, target, _ = lines[0].split(" ")
+        header = ""
+        for line in lines[1:]:
+            if line.lower().startswith("authorization:"):
+                header = line.split(":", 1)[1].strip()
+        seen.append((method, header))
+
+        accepted = False
+        if header.startswith("Digest "):
+            params = {key: value.encode() for key, value in _parse_digest(header[7:]).items()}
+            accepted = params.get("uri") == target.encode() and params.get("response") == _non_utf8_expected(
+                method.encode(), params
+            )
+
+        if accepted:
+            body = DEVICE_INFO.encode()
+            writer.write(
+                b"HTTP/1.1 200 OK\r\nContent-Type: application/xml\r\nConnection: close\r\n"
+                b"Content-Length: " + str(len(body)).encode() + b"\r\n\r\n" + body
+            )
+        else:
+            writer.write(
+                b"HTTP/1.1 401 Unauthorized\r\nConnection: close\r\n"
+                b"WWW-Authenticate: " + _NON_UTF8_CHALLENGE + b"\r\nContent-Length: 0\r\n\r\n"
+            )
+        await writer.drain()
+        writer.close()
+
+    return await asyncio.start_server(handle, "127.0.0.1", 0)
+
+
+async def test_a_realm_that_is_not_utf8_still_authenticates(hass):
+    """A device whose realm is not UTF-8 must not take every entity down.
+
+    aiohttp's digest middleware encodes the realm as strict UTF-8, so a realm
+    carrying a byte that is not valid UTF-8 raised UnicodeEncodeError before a
+    single request was sent: the device answered nothing, every coordinator
+    entity went unavailable, and the card stayed grey until a reload.
+    """
+    seen: list[tuple[str, str]] = []
+    server = await _non_utf8_device(seen)
+    port = server.sockets[0].getsockname()[1]
+    client = IsapiClient(hass, f"http://127.0.0.1:{port}", USERNAME, PASSWORD)
+    try:
+        data = await client.get("System/deviceInfo")
+        assert data["DeviceInfo"]["model"] == "DS-7608NXI"
+        assert client._mode == "digest"
+
+        # A query string is part of what the device hashes, so a still asked for
+        # at a size has to carry the same target in the header and on the wire.
+        await client.get("System/deviceInfo", width="480", height="270")
+    finally:
+        server.close()
+        await server.wait_closed()
+
+    assert [header.startswith("Digest ") for _, header in seen] == [False, True, True]
 
 
 async def test_unreachable_device_raises_connection_error(hass):

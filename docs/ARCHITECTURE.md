@@ -110,6 +110,15 @@ status containing `lock`, which means the account is temporarily locked after re
 failed logins; that is `IsapiLockedError`. `403` becomes `IsapiForbiddenError`, which the
 setup flow reports as *insufficient permission* so it is not confused with a wrong password.
 
+The Digest header is built in `digest.py`, not by aiohttp. aiohttp's digest middleware
+encodes the challenge realm as strict UTF-8, and firmware exists that sends a realm which is
+not UTF-8: a header is decoded with surrogateescape, so that realm arrives carrying a lone
+surrogate and the middleware raises `UnicodeEncodeError` before the request leaves. The
+response is hashed from the bytes the device actually sent, which is what the device hashes
+too; only the echo of the realm is made printable, because no server checks it. The header
+also carries the request target exactly as it goes on the wire, query string included, since
+a still asked for at a size is a different hash from the same path without one.
+
 All requests are XML. The client sends `Accept: application/xml` and, when there is a body,
 `Content-Type: application/xml`. Timeouts are 20 seconds.
 
