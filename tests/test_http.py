@@ -318,26 +318,31 @@ async def test_request_accepts_a_full_url(hass, basic_server):
     assert "DS-7608NXI0120260101" in text
 
 
-# Firmware that sends a realm which is not UTF-8. 0xB7 alone is not a valid
-# UTF-8 sequence, so the header arrives carrying a lone surrogate.
-_NON_UTF8_REALM = b"\xb7IP Camera"
+# Firmware sends challenge fields a header cannot carry back out: 0xB7 is not
+# valid UTF-8, and a nonce may hold a byte no header may contain at all.
+_NOT_UTF8_REALM = b"\xb7IP Camera"
+_CONTROL_NONCE = b"ab\x0bcd"
 _NONCE = b"dcd98b7102dd2f0e"
-_NON_UTF8_CHALLENGE = b'Digest qop="auth", realm="' + _NON_UTF8_REALM + b'", nonce="' + _NONCE + b'", stale="FALSE"'
 
 
-def _non_utf8_expected(method: bytes, params: dict[str, bytes]) -> bytes:
+def _challenge(realm: bytes, nonce: bytes) -> bytes:
+    return b'Digest qop="auth", realm="' + realm + b'", nonce="' + nonce + b'", stale="FALSE"'
+
+
+def _expected(method: bytes, params: dict[str, bytes], realm: bytes, nonce: bytes) -> bytes:
     """What the device expects, hashed from the bytes it actually sent."""
 
     def md5(*parts: bytes) -> bytes:
         return hashlib.md5(b":".join(parts)).hexdigest().encode()
 
-    ha1 = md5(USERNAME.encode(), _NON_UTF8_REALM, PASSWORD.encode())
+    ha1 = md5(USERNAME.encode(), realm, PASSWORD.encode())
     ha2 = md5(method, params["uri"])
-    return md5(ha1, _NONCE, params["nc"], params["cnonce"], b"auth", ha2)
+    return md5(ha1, nonce, params["nc"], params["cnonce"], b"auth", ha2)
 
 
-async def _non_utf8_device(seen: list[tuple[str, str]]):
-    """A raw server, because aiohttp cannot put a non UTF-8 realm on the wire."""
+async def _strict_device(seen: list[tuple[str, str]], realm: bytes, nonce: bytes):
+    """A raw server, because aiohttp will not put these bytes in a header itself."""
+    challenge = _challenge(realm, nonce)
 
     async def handle(reader, writer):
         raw = await reader.readuntil(b"\r\n\r\n")
@@ -352,8 +357,8 @@ async def _non_utf8_device(seen: list[tuple[str, str]]):
         accepted = False
         if header.startswith("Digest "):
             params = {key: value.encode() for key, value in _parse_digest(header[7:]).items()}
-            accepted = params.get("uri") == target.encode() and params.get("response") == _non_utf8_expected(
-                method.encode(), params
+            accepted = params.get("uri") == target.encode() and params.get("response") == _expected(
+                method.encode(), params, realm, nonce
             )
 
         if accepted:
@@ -365,7 +370,7 @@ async def _non_utf8_device(seen: list[tuple[str, str]]):
         else:
             writer.write(
                 b"HTTP/1.1 401 Unauthorized\r\nConnection: close\r\n"
-                b"WWW-Authenticate: " + _NON_UTF8_CHALLENGE + b"\r\nContent-Length: 0\r\n\r\n"
+                b"WWW-Authenticate: " + challenge + b"\r\nContent-Length: 0\r\n\r\n"
             )
         await writer.drain()
         writer.close()
@@ -382,7 +387,7 @@ async def test_a_realm_that_is_not_utf8_still_authenticates(hass):
     entity went unavailable, and the card stayed grey until a reload.
     """
     seen: list[tuple[str, str]] = []
-    server = await _non_utf8_device(seen)
+    server = await _strict_device(seen, _NOT_UTF8_REALM, _NONCE)
     port = server.sockets[0].getsockname()[1]
     client = IsapiClient(hass, f"http://127.0.0.1:{port}", USERNAME, PASSWORD)
     try:
@@ -398,6 +403,31 @@ async def test_a_realm_that_is_not_utf8_still_authenticates(hass):
         await server.wait_closed()
 
     assert [header.startswith("Digest ") for _, header in seen] == [False, True, True]
+
+
+async def test_a_nonce_with_a_control_character_still_authenticates(hass):
+    """A nonce may carry a byte no header may hold.
+
+    aiohttp refuses to send a header with a control character, so echoing such a
+    nonce back verbatim raised ValueError before the request left: every entity
+    went unavailable and only the stream kept working. The echo is stripped, the
+    hash keeps the bytes the device sent.
+    """
+    seen: list[tuple[str, str]] = []
+    server = await _strict_device(seen, b"IP Camera(FW455)", _CONTROL_NONCE)
+    port = server.sockets[0].getsockname()[1]
+    client = IsapiClient(hass, f"http://127.0.0.1:{port}", USERNAME, PASSWORD)
+    try:
+        data = await client.get("System/deviceInfo")
+        assert data["DeviceInfo"]["model"] == "DS-7608NXI"
+        assert client._mode == "digest"
+    finally:
+        server.close()
+        await server.wait_closed()
+
+    assert [header.startswith("Digest ") for _, header in seen] == [False, True]
+    # aiohttp 3.14 refuses to send any of these, and says so only at send time.
+    assert not [char for _, header in seen for char in header if ord(char) < 0x20 or ord(char) == 0x7F]
 
 
 async def test_unreachable_device_raises_connection_error(hass):

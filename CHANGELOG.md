@@ -4,6 +4,31 @@ All notable changes to this integration are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [semantic versioning](https://semver.org/).
 
+## [0.6.15] - 2026-12-15
+
+A device that puts a control character in a Digest challenge no longer stops every request from leaving.
+
+### Fixed
+
+- **A still never arrived from two cameras, while their stream played.** aiohttp 3.14 refuses to
+  send a header carrying a control character and raises `ValueError` before the request leaves:
+  9 ms, no packet, no answer from the device. Firmware that answers with a nonce or a realm
+  holding such a byte therefore failed on the `Authorization` header this integration built, on
+  every request, and the card kept the last image it had — the night of 12–13 December on the
+  installation that reported it. The echo of a challenge field is now stripped of control
+  characters; the hash keeps the bytes the device sent, because that is what the device hashes.
+  Nothing changes on the device.
+
+- **A refused header now names the request, once.** `ValueError` is not an `IsapiError`, so it
+  arrived as `unexpected failure talking to <host>` with no URL and no headers, which is why
+  this took four rounds of logs to find. The first refusal per device logs the method, the URL
+  and the headers with their control characters spelled out.
+
+- **The diagnostics say why a still failed.** `snapshots` recorded `ok: false` and nothing else,
+  so a camera with a frozen card looked like a camera with a slow device. It now carries
+  `error`: the status and sub status when the device answers with a document, or the transport
+  error when the request never left.
+
 ## [0.6.14] - 2026-12-12
 
 A device that sends a Digest realm which is not UTF-8 no longer takes every entity down with it.

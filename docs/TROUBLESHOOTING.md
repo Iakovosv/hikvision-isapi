@@ -198,14 +198,18 @@ of the device.
 If a card is still grey:
 
 1. Download diagnostics and read `snapshots`: the last still per stream, with `ok`, the time it
-   took, its size in bytes, and the size that was asked for. A large `bytes` next to a small
-   `asked` means the device ignored the size parameter, which is what the stream choice in
-   0.6.13 works around.
-2. Set the integration's log level to debug and look for `Snapshot for camera.<name> failed` —
+   took, its size in bytes, the size that was asked for, and since 0.6.15 an `error` naming the
+   reason. A large `bytes` next to a small `asked` means the device ignored the size parameter,
+   which is what the stream choice in 0.6.13 works around.
+2. Read `error` first. `200 <subStatusCode>` means the device answered with a refusal document;
+   `401` means the account is out of sessions; `Cannot talk to <host>: Forbidden control
+   character detected in headers` means the request never left, and that is 0.6.15 or later
+   failing to strip a challenge field, which is a bug worth reporting with the log line.
+3. Set the integration's log level to debug and look for `Snapshot for camera.<name> failed` —
    the reason is in that line.
-3. If it says the device refused with `401`, the account is out of simultaneous sessions:
+4. If it says the device refused with `401`, the account is out of simultaneous sessions:
    another client (the web UI, an app, another integration) is holding them.
-4. If it says `503` or a timeout, the device is overloaded. Lower the main stream resolution,
+5. If it says `503` or a timeout, the device is overloaded. Lower the main stream resolution,
    or give the card the sub stream entity instead.
 
 ## Every entity of one device is unavailable, and the log repeats an error
@@ -224,6 +228,11 @@ older than that.
   Before 0.6.14 the header could not be built at all. Update; nothing on the device changes.
 - `Cannot reach <host>` — the device is off the network, or the account is out of sessions.
 - `Device rejected the credentials` — the password changed, or the account is locked.
+- `Cannot talk to <host>: Forbidden control character detected in headers` — aiohttp refused to
+  send the `Authorization` header because a field of the Digest challenge carried a control
+  character. Fixed in 0.6.15, which strips the echo and keeps the hash on the bytes the device
+  sent. A card that stays frozen while the stream plays, with `snapshots` showing `ok: false`
+  in single-digit milliseconds, is this: the request never reached the device.
 
 Reloading the entry brings the entities back until the next poll fails, which is why this
 looks like a stuck integration rather than a device that answers nothing.

@@ -222,6 +222,25 @@ entry, and everything below was reproduced on its owner's bench.
   port; `_is_our_entry()` deliberately does not, because removal has to take out an entry that
   an older version left on the wrong port.
 
+#### 0.6.15 — a challenge that cannot go back out
+
+aiohttp 3.14 refuses to send a header carrying a control character and raises `ValueError`
+before the request leaves. Firmware that answers with a nonce or a realm holding such a byte
+failed on the `Authorization` header built here, on every request, while the coordinator still
+reported success: `async_refresh_event_states` swallows `IsapiError` per detection, so the poll
+looks healthy and only the cards freeze. The tell is `snapshots` showing `ok: false` in 9 ms.
+
+The echo of a challenge field is now stripped of control characters; the hash keeps the bytes
+the device sent, because that is what the device hashes. `tests/test_http.py` covers it against
+a raw device, and `tests/test_digest.py` checks the header directly — the HTTP test only fails
+on aiohttp 3.14, so the assertion on the header is what holds the line on older versions.
+
+Two things learned the hard way and worth keeping: the browser and `curl` can both succeed on
+an endpoint the integration fails, because they build their own Digest header; and a broad
+`except Exception` that logs `unexpected failure talking to <host>` without the URL or the
+headers costs days. `snapshots` now carries `error`, and the first refused header per device
+logs the method, the URL and the headers.
+
 #### 0.6.14 — a realm that is not UTF-8
 
 - The Digest header is built in `digest.py`, not by aiohttp. `DigestAuthMiddleware` encodes the

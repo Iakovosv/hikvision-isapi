@@ -57,6 +57,14 @@ class IsapiConnectionError(IsapiError):
     """The device could not be reached."""
 
 
+def _readable(headers: dict[str, str]) -> dict[str, str]:
+    """Header values with their control characters spelled out, for a log line."""
+    return {
+        key: "".join(char if char.isprintable() else f"\\x{ord(char):02x}" for char in value)
+        for key, value in headers.items()
+    }
+
+
 def _sub_status(body: str) -> str:
     """Extract the ISAPI sub status code from an error document."""
     try:
@@ -117,6 +125,7 @@ class IsapiClient:
         self._mode: str | None = None
         self._session = async_get_clientsession(hass, verify_ssl=verify_ssl)
         self._challenge: dict[str, str] = {}
+        self._header_error_logged = False
         self._nonce_count = 0
         self._cnonce = secrets.token_hex(8)
         self.locked = False
@@ -179,6 +188,13 @@ class IsapiClient:
                 return response.status, body, response.headers.get(hdrs.WWW_AUTHENTICATE, "")
         except (TimeoutError, aiohttp.ClientError, OSError) as err:
             raise IsapiConnectionError(f"Cannot reach {self.host}: {err}") from err
+        except ValueError as err:
+            # aiohttp refuses a header that carries a control character and does
+            # not say which one, so name the request once and then stay quiet.
+            if not self._header_error_logged:
+                self._header_error_logged = True
+                _LOGGER.error("Cannot send %s %s: %s. Headers: %s", method, url, err, _readable(headers))
+            raise IsapiError(f"Cannot talk to {self.host}: {err}") from err
         except Exception as err:  # noqa: BLE001 - the transport must not leak
             # Anything else still belongs to this device alone. Letting it escape
             # turns one broken device into a traceback on every poll, and the

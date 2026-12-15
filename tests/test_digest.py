@@ -55,6 +55,35 @@ def test_a_realm_that_is_not_utf8_is_hashed_as_bytes_and_echoed_printable():
     assert "nc=00000001" in header
 
 
+def test_a_nonce_with_a_control_character_is_echoed_clean():
+    """A header may not carry a control character, and a nonce may hold one.
+
+    aiohttp 3.14 refuses to send such a header and raises ValueError at send
+    time, which took every entity down while the stream kept working. The echo
+    is stripped; the hash keeps the bytes the device sent.
+    """
+    challenge = digest.parse_challenge('Digest realm="IP Camera(FW455)", nonce="ab\x0bcd", qop="auth"')
+    header = digest.authorization(
+        method="GET",
+        target="/ISAPI/Streaming/channels/101/picture",
+        challenge=challenge,
+        username="admin",
+        password="Secret123",
+        nonce_count=1,
+        cnonce="0123456789abcdef",
+    )
+
+    def md5(*parts: bytes) -> str:
+        return hashlib.md5(b":".join(parts)).hexdigest()
+
+    ha1 = md5(b"admin", b"IP Camera(FW455)", b"Secret123")
+    ha2 = md5(b"GET", b"/ISAPI/Streaming/channels/101/picture")
+    expected = md5(ha1.encode(), b"ab\x0bcd", b"00000001", b"0123456789abcdef", b"auth", ha2.encode())
+
+    assert not [char for char in header if ord(char) < 0x20 or ord(char) == 0x7F]
+    assert f'response="{expected}"' in header
+
+
 def test_a_challenge_without_qop_uses_the_old_response():
     """RFC 2069 firmware sends no qop and expects the short form."""
     header = digest.authorization(

@@ -23,15 +23,27 @@ from .const import (
     FAMILY_THERMAL,
 )
 from .models import Alert, Camera, EventChannel, Identity, IoOutput, StorageVolume, Stream
-from .xmlutil import ISAPI_NS, as_bool, as_float, as_int, as_list, dig, parse, serialize, set_text
+from .xmlutil import ISAPI_NS, as_bool, as_float, as_int, as_list, dig, load, parse, serialize, set_text
 
 _LOGGER = logging.getLogger(__name__)
 
 MAX_PARALLEL = 4
+
+
 # Snapshots are heavier for the device than a document read, and a dashboard asks for every
 # camera at once. Three at a time keeps the queue short without exhausting its connections.
 SNAPSHOT_CONCURRENCY = 3
 MAX_ALARM_HOSTS = 3
+
+
+def _refusal(data: bytes) -> str:
+    """Why a body that is not a JPEG was not one, for the diagnostics."""
+    try:
+        sub = str(dig(load(data), "ResponseStatus.subStatusCode", "") or "")
+    except Exception:  # noqa: BLE001 - a refusal need not be XML
+        sub = ""
+    return f"200 {sub}" if sub else f"200, {len(data)} bytes, not a JPEG"
+
 
 # What a device that refuses an empty alert host list is left with instead: an
 # entry that posts nowhere, so the slot is free for the next registration.
@@ -1250,6 +1262,7 @@ class HikvisionHub:
             f"ContentMgmt/StreamingProxy/channels/{stream.id}/picture",
         )
         started = time.monotonic()
+        reason = "nothing asked"
         # A device serves a handful of connections; a dashboard asks for every camera at
         # once, and the requests that lose the race come back empty.
         async with self._snapshot_gate:
@@ -1263,22 +1276,27 @@ class HikvisionHub:
                     else {}
                 )
                 for path in paths:
-                    with suppress(IsapiError):
+                    try:
                         data = await self.client.get_bytes(path, **params)
-                        if data and not data.startswith(b"<?xml"):
-                            self.snapshot_health[stream.id] = {
-                                "ok": True,
-                                "at": dt_util.utcnow().isoformat(),
-                                "ms": round((time.monotonic() - started) * 1000),
-                                "bytes": len(data),
-                                "asked": list(size) if size else None,
-                            }
-                            return data
+                    except IsapiError as err:
+                        reason = str(err)
+                        continue
+                    if data and not data.startswith(b"<?xml"):
+                        self.snapshot_health[stream.id] = {
+                            "ok": True,
+                            "at": dt_util.utcnow().isoformat(),
+                            "ms": round((time.monotonic() - started) * 1000),
+                            "bytes": len(data),
+                            "asked": list(size) if size else None,
+                        }
+                        return data
+                    reason = _refusal(data)
         self.snapshot_health[stream.id] = {
             "ok": False,
             "at": dt_util.utcnow().isoformat(),
             "ms": round((time.monotonic() - started) * 1000),
             "asked": list(sizes[0]) if sizes[0] else None,
+            "error": reason,
         }
         raise IsapiError(f"No snapshot available for stream {stream.id}")
 

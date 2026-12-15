@@ -30,9 +30,18 @@ def _raw(value: str) -> bytes:
     return value.encode("utf-8", "surrogateescape")
 
 
+_CONTROL = {code: None for code in range(0x20)} | {0x7F: None}
+
+
 def _printable(value: str) -> str:
-    """A field that can go back out on the wire."""
-    return _raw(value).decode("utf-8", "replace")
+    """A field that can go back out on the wire.
+
+    aiohttp refuses to send a header carrying a control character, and a device
+    is free to put one in a challenge field: firmware sends nonces that are not
+    plain hex. The hash keeps the bytes the device sent, because that is what
+    the device hashes; only the echo is stripped.
+    """
+    return _raw(value).decode("utf-8", "replace").translate(_CONTROL)
 
 
 def _quoted(value: str) -> str:
@@ -67,6 +76,7 @@ def authorization(
     `target` is the path and query exactly as they go on the wire, because that
     is what the device hashes.
     """
+    target = target.translate(_CONTROL)
     algorithm = challenge.get("algorithm", "MD5").upper()
     hash_name = "sha256" if algorithm.startswith("SHA-256") else "md5"
     realm = _raw(challenge.get("realm", ""))
