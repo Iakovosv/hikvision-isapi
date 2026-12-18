@@ -57,6 +57,7 @@ class FakeClient:
         self.refuse_extra_hosts = False
         self.ignore_empty_list = False
         self.host_limit: int | None = None
+        self.unsupported: set[str] = set()
         self.writes: list[tuple[str, str]] = []
         self.documents: dict[str, str] = {
             "System/deviceInfo": DEVICE_INFO,
@@ -82,6 +83,9 @@ class FakeClient:
     async def get(self, path: str, **params: str) -> dict:
         from custom_components.hikvision_isapi.api import IsapiError
         from custom_components.hikvision_isapi.xmlutil import load
+
+        if path in self.unsupported:
+            raise IsapiError(f"Device refused {path} (notSupport)", status=403, sub_status="notSupport")
 
         document = self.documents.get(path)
         if document is None:

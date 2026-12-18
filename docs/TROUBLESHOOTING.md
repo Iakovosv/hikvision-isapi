@@ -237,6 +237,31 @@ older than that.
 Reloading the entry brings the entities back until the next poll fails, which is why this
 looks like a stuck integration rather than a device that answers nothing.
 
+## The integration page says "Some things need a look"
+
+That is a count of entities without a value, not an error. The log says nothing because nothing
+failed.
+
+- A channel the device lists but answers `notSupport` for is not a camera, and since 0.6.16 no
+  entities are built for it. The entities an earlier version created for such a channel stay in
+  the entity registry without a state. Since 0.6.16 the log says which channel and how many
+  entities it left, and the diagnostics list them by name under
+  `discovery.leftover_entities`, next to `discovery.absent_channels`. Delete them once:
+  **Settings → Devices & Services → Entities**, filter by this integration, select them,
+  delete. They do not come back.
+- An entity the device never answers for stays unavailable. Download the diagnostics and read
+  the section it belongs to before assuming the integration is at fault.
+
+## Home Assistant offers to add a camera that is already configured
+
+The DHCP lease carries an address, and before 0.6.16 it was compared with the text stored in the
+entry. An entry saved as `http://192.168.1.64` never matched the lease for `192.168.1.64`, so the
+device was offered as new on every restart. Update. Until then, **Ignore** the card: Home
+Assistant remembers the network card and stops asking.
+
+If the device really did take a new address, the offer is correct: add it, or open the entry's
+**Reconfigure** and give it the new address.
+
 ## PTZ does nothing
 
 The channel must appear in `GET /ISAPI/PTZCtrl/channels`. If it does, the buttons exist. If a

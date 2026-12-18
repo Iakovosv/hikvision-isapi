@@ -520,6 +520,56 @@ async def test_a_proxy_channel_without_a_number_is_reported(fake_client, caplog)
     assert "carries no channel number" in caplog.text
 
 
+SPARE_CHANNEL_PROXY = """<?xml version="1.0" encoding="UTF-8"?>
+<InputProxyChannelList version="2.0" xmlns="http://www.hikvision.com/ver20/XMLSchema">
+  <InputProxyChannel>
+    <id>1</id>
+    <name>Front Door</name>
+  </InputProxyChannel>
+  <InputProxyChannel>
+    <id>2</id>
+    <name>Driveway</name>
+  </InputProxyChannel>
+  <InputProxyChannel>
+    <id>3</id>
+    <name>Spare</name>
+  </InputProxyChannel>
+</InputProxyChannelList>
+"""
+
+
+async def test_a_channel_the_device_does_not_support_is_not_a_camera(fake_client, caplog):
+    """A recorder that keeps a spare slot answers notSupport for it, and it is not a camera."""
+    fake_client.documents["ContentMgmt/InputProxy/channels"] = SPARE_CHANNEL_PROXY
+    fake_client.documents["System/Video/inputs/channels"] = NO_CHANNELS
+    fake_client.unsupported = {
+        "Streaming/channels/301",
+        "Streaming/channels/302",
+        "Streaming/channels/303",
+    }
+
+    hub = HikvisionHub(fake_client)
+    with caplog.at_level("WARNING"):
+        await hub.async_setup()
+
+    assert sorted(hub.cameras) == [1, 2]
+    assert "assuming" not in caplog.text
+
+
+async def test_a_channel_that_stays_silent_is_kept(fake_client, caplog):
+    """Firmware that does not answer for a channel keeps the fallback: the camera stays."""
+    fake_client.documents["ContentMgmt/InputProxy/channels"] = SPARE_CHANNEL_PROXY
+    fake_client.documents["System/Video/inputs/channels"] = NO_CHANNELS
+
+    hub = HikvisionHub(fake_client)
+    with caplog.at_level("WARNING"):
+        await hub.async_setup()
+
+    assert sorted(hub.cameras) == [1, 2, 3]
+    assert hub.cameras[3].main_stream.id == 301
+    assert "assuming Streaming/channels/301" in caplog.text
+
+
 async def test_a_standalone_camera_ignores_extra_stream_channels(fake_client):
     fake_client.documents["System/deviceInfo"] = STANDALONE_INFO
     fake_client.documents["ContentMgmt/InputProxy/channels"] = EMPTY_PROXY

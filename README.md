@@ -26,12 +26,14 @@ no code was copied into it.
 
 ## Where this stands
 
-Current version **0.6.15** — a Digest challenge a device cannot legally be echoed back stops
-nothing any more, so a camera whose card was frozen shows the room again; a realm that is not
-UTF-8 no longer takes every entity down with it; a camera no longer goes unavailable because
-the worker decoding its live stream stopped; stills come from the smallest stream that covers
-the size a card asks for; and an alert is routed by the serial it carries so a camera cannot
-report a neighbour's detections.
+Current version **0.6.16** — an empty channel is no longer a camera with dozens of entities
+that can never have a value, and a camera is no longer offered for adding again on every
+restart; a Digest challenge a device cannot legally be echoed back stops nothing any more, so
+a camera whose card was frozen shows the room again; a realm that is not UTF-8 no longer takes
+every entity down with it; a camera no longer goes unavailable because the worker decoding its
+live stream stopped; stills come from the smallest stream that covers the size a card asks
+for; and an alert is routed by the serial it carries so a camera cannot report a neighbour's
+detections.
 Diagnostics record the last alert that arrived and every alert host the device holds, so
 "nothing happened" can be told apart from "nothing arrived". Three
 documents answer "what changed, what is left, and on which hardware":

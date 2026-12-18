@@ -222,6 +222,29 @@ entry, and everything below was reproduced on its owner's bench.
   port; `_is_our_entry()` deliberately does not, because removal has to take out an entry that
   an older version left on the wrong port.
 
+#### 0.6.16 — a spare channel, and an address stored as typed
+
+A recorder lists every channel it has a slot for, and answers `notSupport` for the empty ones.
+The fallback that assumes `Streaming/channels/{channel}01` exists for a silent channel was
+right for silent firmware and wrong for a device that says so out loud: two spare slots became
+52 entities that could never have a value, and a health page that says "Some things need a
+look". `_probe_streams` now returns `None` only for `notSupport` on the first stream, and the
+caller drops that channel before the platforms see it. Silence, a timeout or a 403 without that
+sub status keeps the old fallback.
+
+Dropping the channel does **not** remove the entities an earlier version already registered.
+Verified in a test: the registry keeps them, without a state, so the health page still counts
+them. Removing them automatically was rejected: a device that answers `notSupport` for a
+channel for a moment would take a camera's name, area and history with it. So they are named
+instead: `hub.leftover_entities()` reads the registry by the camera's serial prefix, one INFO
+line per channel carries the count, and the diagnostics carry `absent_channels` and
+`leftover_entities`.
+
+The DHCP discovery compared `entry.data[CONF_HOST]` with the lease address. An entry saved as
+`http://192.168.1.64` therefore never matched, and the device was offered as new on every
+restart, because the flow then set `unique_id` to the MAC while the entry's `unique_id` is the
+serial. Compare addresses: `host_address()` in `alerts.py` is now public for that.
+
 #### 0.6.15 — a challenge that cannot go back out
 
 aiohttp 3.14 refuses to send a header carrying a control character and raises `ValueError`

@@ -10,6 +10,8 @@ from contextlib import suppress
 from typing import Any
 from urllib.parse import quote, urlsplit
 
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 
 from .api import IsapiClient, IsapiError
@@ -177,6 +179,9 @@ class HikvisionHub:
         self.proxy_channels: list[dict] = []
         self.analog_channels: list[dict] = []
         self.stream_channels: list[int] = []
+        # Channels the device says it does not have. Entities an earlier version made
+        # for them stay in the registry, so they are reported rather than removed.
+        self.absent_cameras: list[Camera] = []
         self.input_ports: dict[str, int] = {"analog": 0, "proxy": 0}
         self.io_ports: dict[str, int] = {"inputs": 0, "outputs": 0}
 
@@ -331,13 +336,18 @@ class HikvisionHub:
             )
 
         ptz_channels = await self._ptz_channels()
+        absent: list[int] = []
         for camera in cameras.values():
             camera.streams = streams.get(camera.channel, {})
             if camera.channel and not camera.streams:
                 # Some firmware leaves channels out of the Streaming/channels list while
                 # still answering for them one at a time, so ask per channel before
                 # concluding that the channel has no streams at all.
-                camera.streams = await self._probe_streams(camera.channel)
+                probed = await self._probe_streams(camera.channel)
+                if probed is None:
+                    absent.append(camera.channel)
+                    continue
+                camera.streams = probed
             if (capabilities := ptz_channels.get(camera.channel)) is not None:
                 camera.ptz = True
                 camera.ptz_pan, camera.ptz_tilt, camera.ptz_zoom = capabilities
@@ -356,6 +366,15 @@ class HikvisionHub:
                     camera.channel,
                     camera.channel,
                 )
+
+        # A spare slot in a recorder's channel list is not a camera: the device answers
+        # notSupport for it, and every entity built from it would sit unavailable for
+        # as long as the entry exists. Drop it before the platforms see it.
+        if absent and len(absent) < len(cameras):
+            self.absent_cameras = [cameras[channel] for channel in absent if channel in cameras]
+            for channel in absent:
+                cameras.pop(channel, None)
+            _LOGGER.debug("%s has no channel %s", self.identity.name, absent)
 
         _LOGGER.debug(
             "Channels discovered on %s: %s; channels with streams: %s",
@@ -431,13 +450,20 @@ class HikvisionHub:
             )
         return cameras
 
-    async def _probe_streams(self, channel: int) -> dict[int, Stream]:
-        """Read the streams of one channel, one request per stream."""
+    async def _probe_streams(self, channel: int) -> dict[int, Stream] | None:
+        """Read the streams of one channel, one request per stream.
+
+        None means the device said the channel does not exist. A device that stays
+        silent, or refuses for another reason, keeps the fallback: a camera is not
+        worth losing over a firmware that does not answer.
+        """
         streams: dict[int, Stream] = {}
         for index in (1, 2, 3):
             try:
                 data = await self.client.get(f"Streaming/channels/{channel}0{index}")
-            except IsapiError:
+            except IsapiError as err:
+                if index == 1 and (err.sub_status or "").lower() == "notsupport":
+                    return None
                 continue
             stream = self._stream(dig(data, "StreamingChannel", {}) or {})
             if stream is not None:
@@ -774,6 +800,23 @@ class HikvisionHub:
             raise IsapiError(f"{spec.url} has no enabled flag to change")
         await self.client.put(spec.url, serialize(element))
         self.event_states[(spec.channel, spec.signal_key)] = enabled
+
+    def leftover_entities(self, entry: ConfigEntry) -> dict[int, list[str]]:
+        """Entities the registry still holds for a channel the device does not have.
+
+        Nothing removes them: a device that answers notSupport for a channel for a
+        moment would otherwise take a real camera's name, area and history with it.
+        Naming them lets the user delete them in one go.
+        """
+        if not self.absent_cameras:
+            return {}
+        registry = er.async_get(self.client.hass)
+        existing = er.async_entries_for_config_entry(registry, entry.entry_id)
+        found: dict[int, list[str]] = {}
+        for camera in self.absent_cameras:
+            prefix = f"{camera.serial}_"
+            found[camera.channel] = sorted(item.entity_id for item in existing if item.unique_id.startswith(prefix))
+        return {channel: ids for channel, ids in found.items() if ids}
 
     # ------------------------------------------------------------------- storage
 

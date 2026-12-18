@@ -83,10 +83,24 @@ async def async_setup_entry(hass: HomeAssistant, entry: HikvisionConfigEntry) ->
     await _async_configure_alarm_server(hass, entry, hub)
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    _report_leftovers(entry, hub)
     async_register_services(hass)
 
     entry.async_on_unload(entry.add_update_listener(_async_reload_entry))
     return True
+
+
+def _report_leftovers(entry: HikvisionConfigEntry, hub: HikvisionHub) -> None:
+    """Name the entities a channel the device no longer has left in the registry."""
+    for channel, entities in hub.leftover_entities(entry).items():
+        _LOGGER.info(
+            "Channel %s of %s is not there; %s entities from an earlier version are left over "
+            "and can be deleted in Settings, Devices and Services, Entities",
+            channel,
+            entry.title,
+            len(entities),
+        )
+        _LOGGER.debug("Left over on channel %s: %s", channel, entities)
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: HikvisionConfigEntry) -> bool:

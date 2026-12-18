@@ -330,6 +330,43 @@ async def test_diagnostics_carry_the_device_level_detections(hass, entry):
     assert "password" not in str(diagnostics)
 
 
+async def test_the_entities_of_a_channel_the_device_drops_are_named(hass, entry, caplog):
+    """A channel the device does not have leaves entities behind, and they are named."""
+    from custom_components.hikvision_isapi.diagnostics import (
+        async_get_config_entry_diagnostics,
+    )
+
+    from .conftest import FakeClient
+
+    client = FakeClient(hass, "http://192.168.1.100", "admin", "secret")
+    client.unsupported = {
+        "Streaming/channels/301",
+        "Streaming/channels/302",
+        "Streaming/channels/303",
+    }
+
+    with (
+        caplog.at_level("INFO"),
+        patch("custom_components.hikvision_isapi.IsapiClient", lambda *args, **kwargs: client),
+    ):
+        await hass.config_entries.async_reload(entry.entry_id)
+        await hass.async_block_till_done()
+
+    diagnostics = await async_get_config_entry_diagnostics(hass, entry)
+
+    assert diagnostics["discovery"]["absent_channels"] == [3]
+    leftover = diagnostics["discovery"]["leftover_entities"][3]
+    assert leftover
+    assert all(
+        entity_id.startswith(("camera.", "binary_sensor.", "sensor.", "switch.", "image.")) for entity_id in leftover
+    )
+    # Named once, so the user knows what to delete and how many.
+    assert "Channel 3 of Test NVR is not there" in caplog.text
+    assert f"{len(leftover)} entities from an earlier version are left over" in caplog.text
+    # And the camera that is there is untouched.
+    assert hass.states.get("camera.front_door") is not None
+
+
 async def test_alarm_host_sensors(hass, entry):
     assert hass.states.get("sensor.test_nvr_alarm_server_protocol").state == "HTTP"
     assert hass.states.get("sensor.test_nvr_alarm_server_path").state.endswith("/api/hikvision_isapi/alert")

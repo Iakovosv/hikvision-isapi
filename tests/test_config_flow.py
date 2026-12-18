@@ -111,6 +111,28 @@ async def test_dhcp_discovery_can_be_ignored(hass, custom_integrations):
         assert flows[0]["context"]["unique_id"] == "44:19:b6:aa:bb:cc"
 
 
+async def test_dhcp_discovery_ignores_an_address_stored_with_a_scheme(hass, custom_integrations):
+    """An entry saved as http://192.168.1.100 is the camera the lease for 192.168.1.100 names."""
+    with patch("custom_components.hikvision_isapi.config_flow.IsapiClient", FakeClient):
+        result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {**USER_INPUT, CONF_HOST: "http://192.168.1.100"}
+        )
+        await hass.async_block_till_done()
+
+        assert result["type"] is FlowResultType.CREATE_ENTRY
+        assert result["data"][CONF_HOST] == "http://192.168.1.100"
+
+        result = await hass.config_entries.flow.async_init(
+            DOMAIN,
+            context={"source": config_entries.SOURCE_DHCP},
+            data=DhcpServiceInfo(ip="192.168.1.100", hostname="hikvision", macaddress="4419b6aabbcc"),
+        )
+
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "already_configured"
+
+
 async def test_dhcp_discovery_ignores_a_known_address(hass, custom_integrations):
     with patch("custom_components.hikvision_isapi.config_flow.IsapiClient", FakeClient):
         result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})

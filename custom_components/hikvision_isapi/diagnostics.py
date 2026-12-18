@@ -46,6 +46,10 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: ConfigE
             "proxy_channels": hub.proxy_channels,
             "analog_channels": hub.analog_channels,
             "stream_channels": hub.stream_channels,
+            # Channels the device answers notSupport for. Entities an earlier version
+            # made for them are still in the registry, and are named here to be deleted.
+            "absent_channels": [camera.channel for camera in hub.absent_cameras],
+            "leftover_entities": hub.leftover_entities(entry),
         },
         "alarm_host": hub.alarm_host,
         "alarm_hosts": hub.alarm_hosts,

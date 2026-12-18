@@ -4,6 +4,34 @@ All notable changes to this integration are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [semantic versioning](https://semver.org/).
 
+## [0.6.16] - 2026-12-18
+
+A spare channel is no longer a camera, and a camera is no longer offered for adding twice.
+
+### Fixed
+
+- **A recorder's empty channel became a camera with 52 unavailable entities.** A four channel
+  DVR with two cameras lists all four channels and describes streams for two. The other two
+  were kept on the assumption that firmware sometimes leaves a channel out of
+  `Streaming/channels` while still answering for it, which turned two empty slots into 52
+  entities that could never have a value, a health page that says "Some things need a look",
+  and 6.7 s of setup. A channel the device answers `notSupport` for is now dropped before the
+  platforms see it. A device that stays silent, or refuses for another reason, keeps the old
+  fallback: a camera is not worth losing over firmware that does not answer.
+
+  The entities the dropped channel already has stay in the entity registry without a state
+  until they are deleted once. The integration does not delete them itself: a device that
+  answers `notSupport` for a channel for a moment would otherwise lose a camera's name, its
+  history and its area for good. It does name them, so nothing has to be guessed: one log line
+  per channel with the count, and `discovery.absent_channels` with `discovery.leftover_entities`
+  in the diagnostics, listing the entity ids.
+
+- **Two cameras were offered for adding again on every restart.** The DHCP discovery compared
+  the address in the lease with the text stored in the entry. An entry saved as
+  `http://192.168.1.64` never matched the lease for `192.168.1.64`, so the flow could not tell
+  the device was already configured and offered it as new. The comparison is now made between
+  addresses, so a scheme, a port or a trailing slash no longer hides an entry.
+
 ## [0.6.15] - 2026-12-15
 
 A device that puts a control character in a Digest challenge no longer stops every request from leaving.

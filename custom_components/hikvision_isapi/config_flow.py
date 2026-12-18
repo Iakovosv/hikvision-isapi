@@ -11,6 +11,7 @@ from homeassistant.core import callback
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.service_info.dhcp import DhcpServiceInfo
 
+from .alerts import host_address
 from .api import IsapiAuthError, IsapiClient, IsapiError
 from .const import CONF_ALARM_SERVER, CONF_ALERT_URL, CONF_RTSP_PORT, DEFAULT_RTSP_PORT, DOMAIN
 from .models import Identity
@@ -50,7 +51,9 @@ class IsapiConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_dhcp(self, discovery_info: DhcpServiceInfo) -> ConfigFlowResult:
         """A recorder or camera with a Hikvision network card asked for a lease."""
         for entry in self._async_current_entries():
-            if entry.data.get(CONF_HOST) == discovery_info.ip:
+            # The stored host is whatever was typed: http://192.168.1.64, a port, a name.
+            # A lease only carries the address, so compare addresses.
+            if host_address(entry.data.get(CONF_HOST)) == discovery_info.ip:
                 return self.async_abort(reason="already_configured")
 
         # The serial is only readable once an account is entered, so the network

@@ -22,7 +22,7 @@ from .xmlutil import as_int, dig, load
 _LOGGER = logging.getLogger(__name__)
 
 
-def _host_address(host: str | None) -> str:
+def host_address(host: str | None) -> str:
     """The bare address of a device, without scheme, port or path."""
     if not host:
         return ""
@@ -192,7 +192,7 @@ class AlertView(HomeAssistantView):
                     return entry_id
         if source:
             for entry_id, runtime in entries.items():
-                if _host_address(runtime.hub.client.host) == source:
+                if host_address(runtime.hub.client.host) == source:
                     return entry_id
         return None
 
