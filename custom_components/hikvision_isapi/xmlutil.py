@@ -143,10 +143,25 @@ def get_text(element: ET.Element, name: str) -> str | None:
     return None
 
 
+def namespace_of(element: ET.Element) -> str:
+    """The namespace the document itself declares, or an empty string."""
+    tag = element.tag
+    if isinstance(tag, str) and tag.startswith("{"):
+        return tag[1:].split("}", 1)[0]
+    return ""
+
+
 def serialize(element: ET.Element) -> str:
     """Serialise back to an ISAPI-acceptable document.
 
     No XML declaration: some firmware counts it as a tag and answers a write with
     "Tag 1 is invalid (two root tags)", and no device needs it.
+
+    The document's own namespace is written as the default one. A device that
+    answers with `xmlns="http://www.isapi.org/ver20/XMLSchema"` writes it without a
+    prefix, and a parser that is not namespace aware reads `ns0:MotionDetection` as
+    a tag it does not know: that write came back as badXmlContent.
     """
+    if namespace := namespace_of(element):
+        ET.register_namespace("", namespace)
     return ET.tostring(element, encoding="unicode")

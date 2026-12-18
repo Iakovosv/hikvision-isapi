@@ -222,6 +222,19 @@ entry, and everything below was reproduced on its owner's bench.
   port; `_is_our_entry()` deliberately does not, because removal has to take out an entry that
   an older version left on the wrong port.
 
+#### 0.6.17 — the namespace the device actually used
+
+`ET.register_namespace("", ISAPI_NS)` covers `http://www.hikvision.com/ver20/XMLSchema` only.
+An HWN-4104MH-4P answers its InputProxy documents in `http://www.isapi.org/ver20/XMLSchema`, so
+`serialize()` wrote `<ns0:MotionDetection ...>` and the device, whose parser is not namespace
+aware, answered 400 `badXmlContent` — with `subStatusString: "Tag 3 is invalid (two root tags)"`
+when a required tag was missing, which is what sent the first reading down the wrong path.
+`serialize()` now registers the namespace it finds on the root as the default before writing.
+Reading is unaffected, which is why only the switches failed.
+
+The lesson: a write that fails while the read succeeds is a document-shape problem, and the
+first thing to compare is the bytes we send against the bytes the device sent us.
+
 #### 0.6.16 — a spare channel, and an address stored as typed
 
 A recorder lists every channel it has a slot for, and answers `notSupport` for the empty ones.

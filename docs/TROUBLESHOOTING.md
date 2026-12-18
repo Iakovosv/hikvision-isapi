@@ -237,6 +237,18 @@ older than that.
 Reloading the entry brings the entities back until the next poll fails, which is why this
 looks like a stuck integration rather than a device that answers nothing.
 
+## A detection switch answers "Invalid XML Content" (badXmlContent)
+
+The device parsed the document and refused its content, so the connection, the credentials and
+the account are fine. Until 0.6.17 this happened on firmware whose documents are in
+`xmlns="http://www.isapi.org/ver20/XMLSchema"`: the integration wrote them back with a prefix
+(`<ns0:MotionDetection ...>`) and the device read the prefixed tag as one it does not know.
+Update; nothing changes on the device.
+
+If it still happens after 0.6.17, the diagnostics and the device's own answer are what decide
+it: `GET` the same path in a browser, `PUT` that exact document back, and compare with what the
+integration sends at debug level.
+
 ## The integration page says "Some things need a look"
 
 That is a count of entities without a value, not an error. The log says nothing because nothing

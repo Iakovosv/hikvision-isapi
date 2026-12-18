@@ -4,6 +4,23 @@ All notable changes to this integration are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [semantic versioning](https://semver.org/).
 
+## [0.6.17] - 2026-12-18
+
+A switch now writes the document the device gave us, with the namespace it used.
+
+### Fixed
+
+- **Every detection switch on an HWN-4104MH-4P answered `badXmlContent`.** The device writes its
+  InputProxy documents in `xmlns="http://www.isapi.org/ver20/XMLSchema"`, and ElementTree only
+  had `http://www.hikvision.com/ver20/XMLSchema` registered as the default namespace. Every tag
+  it wrote back came out prefixed — `<ns0:MotionDetection xmlns:ns0="...">` — and a parser that
+  is not namespace aware reads `ns0:MotionDetection` as a tag it does not know, so the write
+  failed with HTTP 400 and the switch stayed where it was. The document's own namespace is now
+  registered as the default before writing, so what goes back is shaped exactly like what came.
+
+  Reading was never affected, which is why the sensors and the streams worked while only the
+  switches failed.
+
 ## [0.6.16] - 2026-12-18
 
 A spare channel is no longer a camera, and a camera is no longer offered for adding twice.

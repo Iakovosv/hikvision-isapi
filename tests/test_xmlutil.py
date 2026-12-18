@@ -57,6 +57,31 @@ def test_serialize_leaves_the_declaration_out():
     assert "<?xml" not in document
 
 
+def test_serialize_writes_the_documents_own_namespace_without_a_prefix():
+    """A device whose parser is not namespace aware reads ns0: as an unknown tag."""
+    document = (
+        '<MotionDetection version="2.0" xmlns="http://www.isapi.org/ver20/XMLSchema">'
+        "<enabled>true</enabled>"
+        '<MotionDetectionLayout version="2.0"><sensitivityLevel>20</sensitivityLevel></MotionDetectionLayout>'
+        "</MotionDetection>"
+    )
+    element = parse(document)
+    set_text(element, "enabled", "false")
+
+    written = serialize(element)
+
+    assert written.startswith('<MotionDetection xmlns="http://www.isapi.org/ver20/XMLSchema"')
+    assert "ns0" not in written
+    assert "<enabled>false</enabled>" in written
+    assert "<sensitivityLevel>20</sensitivityLevel>" in written
+
+
+def test_serialize_keeps_a_document_without_a_namespace_plain():
+    element = parse("<Empty><a>1</a></Empty>")
+
+    assert serialize(element) == "<Empty><a>1</a></Empty>"
+
+
 def test_set_text_reports_missing_flag():
     element = parse("<Empty><a>1</a></Empty>")
     assert set_text(element, "enabled", "true") is False

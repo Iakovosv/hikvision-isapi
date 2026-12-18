@@ -26,7 +26,9 @@ no code was copied into it.
 
 ## Where this stands
 
-Current version **0.6.16** — an empty channel is no longer a camera with dozens of entities
+Current version **0.6.17** — a detection switch writes back the document the device gave us,
+namespace and all, so firmware that answers in `isapi.org` rather than `hikvision.com` accepts
+it; an empty channel is no longer a camera with dozens of entities
 that can never have a value, and a camera is no longer offered for adding again on every
 restart; a Digest challenge a device cannot legally be echoed back stops nothing any more, so
 a camera whose card was frozen shows the room again; a realm that is not UTF-8 no longer takes
